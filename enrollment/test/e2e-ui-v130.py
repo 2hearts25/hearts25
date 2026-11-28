@@ -26,6 +26,7 @@ def fill_field(page, f, v, path):
     i = fid(path); t = f['t']
     if v is None or v == '' or v == [] or t == 'upload': return
     if page.locator('#' + i).count() == 0 and page.locator(f'[id^="{i}-"]').count() == 0: return
+    if path == 'nl.choice': page.check('#nl-' + v); return  # newsletter radios have their own ids on the Communication step
     if t in ('text', 'textarea', 'email', 'tel', 'date', 'time'): page.fill('#' + i, v)
     elif t == 'textna':
         if v == 'N/A': page.check(f'#{i}-na')
@@ -83,7 +84,8 @@ def run_lang(browser, lang, mobile):
     order = []
     for step in SCHEMA['steps']:
         if step['id'] in ('intro', 'review', 'sign'): continue
-        if page.locator('#step-h').inner_text() != tr['steps'][step['id']]: continue
+        # The Communication step is headed by its own title rather than the short step name.
+        if page.locator('#step-h').inner_text() != (tr['ui']['cmHeading'] if step['id'] == 'comms' else tr['steps'][step['id']]): continue
         order.append(step['id'])
         if step['id'] == 'health':
             body = page.inner_text('#enroll-app')
@@ -108,10 +110,13 @@ def run_lang(browser, lang, mobile):
         if step['id'] == 'contract':
             body = page.inner_text('#enroll-app')
             check(f'{name}: contract shows in-effect and not-yet-in-effect sections in {lang}', tr['ui']['ctFinal'] in body and tr['ui']['ctPending'] in body and tr['ct']['pfcc']['p'][0][:40] in body and tr['ui']['ctPendingNote'][:40] in body)
-            check(f'{name}: contract shows no fee amounts, no late-pickup charge', not re.search(r'\$\s?(10|2|20|40|60)\b', body))
+            check(f'{name}: contract shows the approved late-pickup schedule (management 11/25/2026) and no weekly tuition amounts', tr['ct']['latePickup']['p'][0][:40] in body and tr['ct']['latePickup']['p'][1][:20] in body and not re.search(r'\$\s?(40|60|150|200)\b', body))
+        if step['id'] == 'financial':
+            check(f'{name}: with card collection off, the payment step offers no card entry', page.locator('.enroll input[autocomplete^=cc-], .enroll #f-fin-card-number').count() == 0 and page.locator('#f-fin-consent').count() == 0)
         next_btn(page).click(); page.wait_for_timeout(120)
+        if page.locator('#fin-continue').count(): page.click('#fin-continue'); page.wait_for_timeout(200)
         if page.locator('#errsum').count(): print('   errors on step', step['id'], page.inner_text('#errsum')[:400]); break
-    check(f'{name}: the Parent/Provider Contract is the last page before Review', order[-1] == 'contract' and page.locator('.review').count() == 1, order[-3:])
+    check(f'{name}: Contract, then the optional payment step, then Review', order[-2:] == ['contract', 'financial'] and page.locator('.review').count() == 1, order[-3:])
     check(f'{name}: nothing stored on the device', page.evaluate('localStorage.length===0 && sessionStorage.length===0 && document.cookie===""'))
     next_btn(page).click(); page.wait_for_selector('#sn-parent1')
     for a in page.locator('[id^=ack-]').all(): a.check()
@@ -133,9 +138,9 @@ def run_lang(browser, lang, mobile):
         if rows and rows[0]['family_email_status'] == 'sent' and rows[0]['status'] == 'complete': break
         time.sleep(0.4)
     row = rows[0] if rows else {}
-    check(f'{name}: stored as 1.3.0-E2 with contract version, evidence (4), copay status, 3 attached documents', row.get('form_version') == '1.3.0-E2' and row.get('agreements') == 4 and row.get('documents') == 3 and row.get('copay_status') == 'parent_reported' and row.get('wt_ack_status') == 'acknowledged', row)
+    check(f'{name}: stored as 1.3.0-E2 with contract version, evidence (5, incl. late pickup), copay status, 3 attached documents', row.get('form_version') == '1.3.0-E2' and row.get('agreements') == 5 and row.get('documents') == 3 and row.get('copay_status') == 'parent_reported' and row.get('wt_ack_status') == 'acknowledged', row)
     staff = [e for e in st['emails'] if ref in (e['subject'] or '') and e['to'] == ['hearttoheart3095@yahoo.com']]
-    check(f'{name}: Director email has exactly the two PDFs', len(staff) == 1 and len(staff[0]['attachments']) == 2)
+    check(f'{name}: Director email has the two PDFs and the three stored supporting files', len(staff) == 1 and len(staff[0]['attachments']) == 5, [len(e['attachments']) for e in staff])
     if staff:
         h = pdf_text(staff[0]['i'], 1); o = pdf_text(staff[0]['i'], 0)
         check(f'{name}: H2H PDF ends with the Parent/Provider Contract before signatures', h.find('28. Parent/Provider Contract') > h.find('27. Policy revisions') > 0 and h.find('Electronic signatures') > h.find('28. Parent/Provider Contract'))
