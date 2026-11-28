@@ -507,20 +507,22 @@ function commsStep(step) {
   const who = (p, i) => (S.data[p + '.name'] || '').trim() || t('cmAdult', { n: i + 1 });
   const typeName = k => t(k === 'mobile' ? 'cmMobile' : k === 'home' ? 'cmHome' : 'cmWork');
   const block = (kind) => adults.map((p, i) => {
-    const f = step.fields.find(x => x.id === p + (kind === 'tel' ? '.authTel' : '.authEmail'));
+    const f = step.fields.find(x => x.id === p + { tel: '.authTel', mail: '.authEmail', emergency: '.emergencyOptOut' }[kind]);
     const wrap = h('div', { class: 'card' });
     if (adults.length > 1) wrap.append(h('h4', {}, who(p, i)));
     wrap.append(control(f, { get: () => S.data[f.id], set: v => { S.data[f.id] = v; }, ctx: { label: labelOf(f.id), optId: f.id }, path: f.id }));
     if (kind === 'tel') { const ap = adultPhone(S.data, p); wrap.append(h('p', { class: 'help' }, ap ? t('cmAppTel', { v: ap.number, k: typeName(ap.type) }) : t('cmAppTelNo'))); }
-    else { const em = (S.data[p + '.email'] || '').trim(); wrap.append(h('p', { class: 'help' }, em ? t('cmAppMail', { v: em }) : t('cmAppMailNo'))); }
+    else if (kind === 'mail') { const em = (S.data[p + '.email'] || '').trim(); wrap.append(h('p', { class: 'help' }, em ? t('cmAppMail', { v: em }) : t('cmAppMailNo'))); }
     return wrap;
   });
   out.push(h('h3', {}, t('cmTelHeading')), ...block('tel'), h('p', { class: 'help' }, t('cmTelNote')));
   out.push(h('h3', {}, t('cmMailHeading')), ...block('mail'));
+  // EM-1.0: emergency email notices are on unless this adult ticks the opt-out. The server records the lead and label exactly as shown here.
+  out.push(h('h3', {}, t('cmEmergencyHeading')), h('p', { class: 'help' }, t('cmEmergencyLead')), ...block('emergency'));
   out.push(newsletterBlock());
   out.push(h('h3', {}, t('cmPrefHeading')), h('p', {}, t('cmPref1')), h('p', {}, t('cmPref2')), h('p', {}, t('cmPref3')));
   out.push(navRow(step, () => {
-    for (const p of adults) for (const k of ['.authTel', '.authEmail']) S.data[p + k] = S.data[p + k] === true;   // reviewed: unchecked = not authorized
+    for (const p of adults) for (const k of ['.authTel', '.authEmail', '.emergencyOptOut']) S.data[p + k] = S.data[p + k] === true;   // reviewed: unchecked = not authorized (EM-1.0: no new opt-out)
     const errs = errorsForStep(step);
     if (Object.keys(errs).length) { S.errors = errs; S.summary = summaryOf(errs, step); render({ focusSummary: true }); return; }
     const target = S.returnToReview ? 'review' : nextStepId(step.id); S.returnToReview = false; goto(target);
@@ -580,7 +582,7 @@ function renderReview(step) {
       }
       const v = showValue(f, S.data[f.id]);
       if (v === null && f.r === undefined) continue;
-      const cm = /^(p[12])\.auth(Tel|Email)$/.exec(f.id), dtl = cm ? ((S.data[cm[1] + '.name'] || '').trim() || t('cmAdult', { n: cm[1] === 'p1' ? 1 : 2 })) + ' — ' + t(cm[2] === 'Tel' ? 'cmShortTel' : 'cmShortMail') : labelOf(f.id);
+      const cm = /^(p[12])\.(authTel|authEmail|emergencyOptOut)$/.exec(f.id), dtl = cm ? ((S.data[cm[1] + '.name'] || '').trim() || t('cmAdult', { n: cm[1] === 'p1' ? 1 : 2 })) + ' — ' + (cm[2] === 'emergencyOptOut' ? labelOf(f.id) : t(cm[2] === 'authTel' ? 'cmShortTel' : 'cmShortMail')) : labelOf(f.id);
       dl.append(h('dt', {}, dtl), h('dd', { class: v === null ? 'muted' : '' }, v ?? t('notAnswered')));
     }
     sec.append(h('div', { class: 'head' }, h('h3', {}, tr.steps[st.id]), h('button', { type: 'button', class: 'linkish', onclick: () => { S.returnToReview = true; goto(st.id); } }, t('edit'))), dl);
