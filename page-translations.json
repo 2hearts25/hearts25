@@ -10,7 +10,8 @@
     },
     "programs": {
       "title": "Explora nuestros programas",
-      "intro": "Cada familia busca algo distinto. Consulta con el centro sobre las opciones y los cupos actuales."
+      "intro": "Cada familia busca algo distinto. Consulta con el centro sobre las opciones y los cupos actuales.",
+      "local": "Nuestro centro de aprendizaje temprano con licencia en West 25th Street ofrece guardería y preescolar en Cleveland, además de cuidado antes y después de la escuela para niños en edad escolar."
     },
     "programs/infants-toddlers": {
       "title": "Bebés y niños pequeños",
@@ -18,11 +19,13 @@
     },
     "programs/preschool": {
       "title": "Preescolar",
-      "intro": "Pregunta por los cupos y por las actividades de aprendizaje, juego y convivencia."
+      "intro": "Pregunta por los cupos y por las actividades de aprendizaje, juego y convivencia.",
+      "local": "Nuestro programa preescolar en West 25th Street, Cleveland, incluye actividades de preparación para el kínder que desarrollan las primeras habilidades de aprendizaje."
     },
     "programs/school-age": {
       "title": "Cuidado para niños de edad escolar",
-      "intro": "Pregunta por las opciones de cuidado, horarios y cupos actuales."
+      "intro": "Pregunta por las opciones de cuidado, horarios y cupos actuales.",
+      "local": "Nuestro cuidado para niños en edad escolar en West 25th Street apoya a los niños antes y después de la escuela."
     },
     "our-day": {
       "title": "Un día en Heart to Heart",
@@ -146,6 +149,9 @@
           "El centro podrá confirmar la admisión y la fecha de inicio después de revisar tu información de inscripción."
         ]
       ]
+    },
+    "contact": {
+      "local": "Estamos en el West Side de Cleveland (44113), cerca del campus principal de MetroHealth y de los barrios Clark-Fulton, Tremont, Ohio City, Brooklyn Centre y Stockyards."
     }
   },
   "ar": {
@@ -159,7 +165,8 @@
     },
     "programs": {
       "title": "استكشف برامج رعاية الأطفال",
-      "intro": "تختلف احتياجات الرعاية من أسرة لأخرى. تواصل مع المركز للاستفسار عن الخيارات والأماكن المتاحة."
+      "intro": "تختلف احتياجات الرعاية من أسرة لأخرى. تواصل مع المركز للاستفسار عن الخيارات والأماكن المتاحة.",
+      "local": "يقدّم مركزنا المرخّص للتعلّم المبكر في شارع ويست 25 الحضانة ورعاية ما قبل المدرسة في كليفلاند، إضافةً إلى الرعاية قبل الدوام المدرسي وبعده لأطفال سن المدرسة."
     },
     "programs/infants-toddlers": {
       "title": "الرضّع وصغار الأطفال",
@@ -167,11 +174,13 @@
     },
     "programs/preschool": {
       "title": "مرحلة ما قبل المدرسة",
-      "intro": "اسأل عن الأماكن المتاحة وأنشطة اللعب والتعلّم وبناء الصداقات."
+      "intro": "اسأل عن الأماكن المتاحة وأنشطة اللعب والتعلّم وبناء الصداقات.",
+      "local": "يتضمّن برنامج ما قبل المدرسة لدينا في شارع ويست 25 بكليفلاند أنشطة للاستعداد لرياض الأطفال تنمّي مهارات التعلّم المبكر."
     },
     "programs/school-age": {
       "title": "رعاية الأطفال في سن المدرسة",
-      "intro": "اسأل عن خيارات الرعاية والمواعيد والأماكن المتاحة حاليًا."
+      "intro": "اسأل عن خيارات الرعاية والمواعيد والأماكن المتاحة حاليًا.",
+      "local": "تدعم رعاية أطفال سن المدرسة لدينا في شارع ويست 25 الأطفال قبل الدوام المدرسي وبعده."
     },
     "our-day": {
       "title": "يوم في مركز هارت تو هارت",
@@ -295,6 +304,9 @@
           "يمكن للمركز تأكيد القبول وتاريخ البدء بعد مراجعة معلومات التسجيل."
         ]
       ]
+    },
+    "contact": {
+      "local": "نقع في الجانب الغربي من كليفلاند (44113)، بالقرب من المجمّع الرئيسي لـ MetroHealth وأحياء Clark-Fulton وTremont وOhio City وBrooklyn Centre وStockyards."
     }
   },
   "sw": {
@@ -308,7 +320,8 @@
     },
     "programs": {
       "title": "Fahamu programu za malezi",
-      "intro": "Kila familia ina mahitaji tofauti. Uliza kituo kuhusu chaguo na nafasi zilizopo."
+      "intro": "Kila familia ina mahitaji tofauti. Uliza kituo kuhusu chaguo na nafasi zilizopo.",
+      "local": "Kituo chetu chenye leseni cha kujifunza mapema kwenye West 25th Street kinatoa malezi ya mchana na elimu ya awali ya shule Cleveland, pamoja na malezi kabla na baada ya shule kwa watoto wa umri wa shule."
     },
     "programs/infants-toddlers": {
       "title": "Watoto wachanga na wadogo",
@@ -316,11 +329,13 @@
     },
     "programs/preschool": {
       "title": "Chekechea",
-      "intro": "Uliza kuhusu nafasi, michezo, ujifunzaji na kujenga urafiki."
+      "intro": "Uliza kuhusu nafasi, michezo, ujifunzaji na kujenga urafiki.",
+      "local": "Programu yetu ya awali ya shule kwenye West 25th Street, Cleveland, inajumuisha shughuli za kujiandaa kwa chekechea zinazojenga ujuzi wa mwanzo wa kujifunza."
     },
     "programs/school-age": {
       "title": "Malezi kwa watoto wa umri wa shule",
-      "intro": "Uliza kuhusu chaguo, ratiba na nafasi zilizopo."
+      "intro": "Uliza kuhusu chaguo, ratiba na nafasi zilizopo.",
+      "local": "Malezi yetu ya watoto wa umri wa shule kwenye West 25th Street huwasaidia watoto kabla na baada ya shule."
     },
     "our-day": {
       "title": "Siku katika Heart to Heart",
@@ -444,6 +459,9 @@
           "Kituo kinaweza kuthibitisha kukubaliwa na tarehe ya kuanza baada ya kupitia maelezo yako ya usajili."
         ]
       ]
+    },
+    "contact": {
+      "local": "Tuko West Side ya Cleveland (44113), karibu na kampasi kuu ya MetroHealth na mitaa ya Clark-Fulton, Tremont, Ohio City, Brooklyn Centre na Stockyards."
     }
   },
   "fr": {
@@ -457,7 +475,8 @@
     },
     "programs": {
       "title": "Découvrez nos programmes",
-      "intro": "Chaque famille a des besoins différents. Renseignez-vous auprès du centre sur les options et les places disponibles."
+      "intro": "Chaque famille a des besoins différents. Renseignez-vous auprès du centre sur les options et les places disponibles.",
+      "local": "Notre centre d’éveil et d’apprentissage agréé sur West 25th Street propose la garderie et le préscolaire à Cleveland, ainsi que la garde avant et après l’école pour les enfants d’âge scolaire."
     },
     "programs/infants-toddlers": {
       "title": "Bébés et tout-petits",
@@ -465,11 +484,13 @@
     },
     "programs/preschool": {
       "title": "Préscolaire",
-      "intro": "Renseignez-vous sur les places disponibles, les jeux, les apprentissages et la vie en groupe."
+      "intro": "Renseignez-vous sur les places disponibles, les jeux, les apprentissages et la vie en groupe.",
+      "local": "Notre programme préscolaire sur West 25th Street à Cleveland comprend des activités de préparation à la maternelle qui développent les premières compétences d’apprentissage."
     },
     "programs/school-age": {
       "title": "Garde des enfants d’âge scolaire",
-      "intro": "Renseignez-vous sur les options, les horaires et les places disponibles."
+      "intro": "Renseignez-vous sur les options, les horaires et les places disponibles.",
+      "local": "Notre accueil des enfants d’âge scolaire sur West 25th Street les accompagne avant et après l’école."
     },
     "our-day": {
       "title": "Une journée à Heart to Heart",
@@ -593,6 +614,9 @@
           "Le centre pourra confirmer l’admission et la date de début après avoir examiné vos informations d’inscription."
         ]
       ]
+    },
+    "contact": {
+      "local": "Nous sommes dans le West Side de Cleveland (44113), près du campus principal de MetroHealth et des quartiers Clark-Fulton, Tremont, Ohio City, Brooklyn Centre et Stockyards."
     }
   }
 }

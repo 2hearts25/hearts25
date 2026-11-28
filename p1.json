@@ -35,7 +35,7 @@
     ],
     [
      "Free School Transportation",
-     "School pickup offered within 10 miles of the center, subject to route availability."
+     "Free school transportation on eligible routes within 10 miles of our center, subject to eligible schools and route availability."
     ],
     [
      "Multicultural Community",
@@ -72,7 +72,7 @@
    ],
    "direct": [
     "What we provide directly and what we refer",
-    "Directly: childcare, free meals for children in our care, free school transportation within our pickup area, homework time and help, and help with questions about our programs and enrollment. Through referrals and resource navigation: public benefits, health care, food assistance and other community services provided by outside organizations. Heart to Heart is not a government agency, a licensed benefits advisor or a legal representative, and it does not decide benefits eligibility."
+    "Directly: childcare, free meals for children in our care, free school transportation on eligible routes within 10 miles (subject to eligible schools and route availability), homework time and help, and help with questions about our programs and enrollment. Through referrals and resource navigation: public benefits, health care, food assistance and other community services provided by outside organizations. Heart to Heart is not a government agency, a licensed benefits advisor or a legal representative, and it does not decide benefits eligibility."
    ],
    "res": {
     "h": "Public benefits and community resources",
@@ -147,7 +147,7 @@
     "We encourage responsibility, positive study habits, teamwork and confidence, and we help children build friendships.",
     "Children enjoy play, creative activities and time to relax and socialize after a long school day.",
     "Staff care for children through the afternoon routine and keep families informed.",
-    "Homework time and assistance when needed, free school transportation with pickup within 10 miles of the center (subject to school and route availability), free meals for children in our care, and family support. PFCC families are welcome."
+    "Homework time and assistance when needed, free school transportation with pickup within 10 miles of the center (subject to eligible schools and route availability), free meals for children in our care, and family support. PFCC families are welcome."
    ]
   },
   "hw": {
@@ -221,12 +221,12 @@
    ],
    [
     "Do you offer school transportation?",
-    "Yes. We offer free school transportation for school-age children.",
+    "Yes, for school-age children. Free school transportation on eligible routes within 10 miles of our center, subject to eligible schools and route availability.",
     "programs"
    ],
    [
     "How far does your school pickup service extend?",
-    "School pickup is offered within 10 miles of the center, subject to school and route availability. Contact us to confirm your school.",
+    "Free school transportation on eligible routes within 10 miles of our center, subject to eligible schools and route availability. Contact us to confirm your school.",
     "contact"
    ],
    [
@@ -291,7 +291,7 @@
    "meta": {
     "programs": [
      "Child Care Programs in Cleveland, OH",
-     "Early childhood education in Cleveland: infant, toddler, preschool and school-age care on West 25th Street, with free meals and school transportation.",
+     "Early childhood education in Cleveland for infants to school age. Free meals and free school transportation on eligible routes within 10 miles.",
      "Child Care Programs in Cleveland, OH | Heart to Heart"
     ],
     "programs/infants-toddlers": [
@@ -301,12 +301,12 @@
     ],
     "programs/preschool": [
      "Preschool in Cleveland, OH",
-     "Preschool in Cleveland with learning through play and early learning skills for kindergarten readiness. Free meals. PFCC families welcome.",
+     "Preschool in Cleveland with learning through play and kindergarten readiness activities. Free meals. PFCC families welcome.",
      "Preschool in Cleveland, OH | Heart to Heart"
     ],
     "programs/school-age": [
      "School-Age Child Care in Cleveland",
-     "Before- and after-school care in Cleveland with free meals and homework help. Free pickup within 10 miles, subject to school and route availability.",
+     "Before- and after-school care in Cleveland with free meals and homework help. Free school transportation on eligible routes within 10 miles.",
      "School-Age Child Care in Cleveland | Heart to Heart"
     ],
     "family-support": [
@@ -412,7 +412,7 @@
     ],
     [
      "Transporte escolar gratis",
-     "Recogida en la escuela dentro de 10 millas del centro, sujeta a la disponibilidad de rutas."
+     "Transporte escolar gratis en rutas elegibles dentro de 10 millas del centro, sujeto a escuelas elegibles y a la disponibilidad de rutas."
     ],
     [
      "Comunidad multicultural",
@@ -449,7 +449,7 @@
    ],
    "direct": [
     "Lo que ofrecemos directamente y lo que derivamos",
-    "Directamente: cuidado infantil, comidas gratis para los niños a nuestro cuidado, transporte escolar gratis dentro de nuestra zona de recogida, tiempo y ayuda con las tareas, y ayuda con preguntas sobre nuestros programas y la inscripción. Mediante derivaciones y orientación sobre recursos: beneficios públicos, atención médica, asistencia alimentaria y otros servicios comunitarios que ofrecen organizaciones externas. Heart to Heart no es una agencia gubernamental, ni un asesor autorizado en beneficios, ni un representante legal, y no decide la elegibilidad para beneficios."
+    "Directamente: cuidado infantil, comidas gratis para los niños a nuestro cuidado, transporte escolar gratis en rutas elegibles dentro de 10 millas (sujeto a escuelas elegibles y a la disponibilidad de rutas), tiempo y ayuda con las tareas, y ayuda con preguntas sobre nuestros programas y la inscripción. Mediante derivaciones y orientación sobre recursos: beneficios públicos, atención médica, asistencia alimentaria y otros servicios comunitarios que ofrecen organizaciones externas. Heart to Heart no es una agencia gubernamental, ni un asesor autorizado en beneficios, ni un representante legal, y no decide la elegibilidad para beneficios."
    ],
    "res": {
     "h": "Beneficios públicos y recursos comunitarios",
@@ -524,7 +524,7 @@
     "Fomentamos la responsabilidad, los buenos hábitos de estudio, el trabajo en equipo y la confianza, y ayudamos a los niños a hacer amistades.",
     "Los niños disfrutan del juego, de actividades creativas y de tiempo para relajarse y convivir después de un largo día escolar.",
     "El personal atiende a los niños durante la rutina de la tarde y mantiene informadas a las familias.",
-    "Tiempo para las tareas y ayuda cuando se necesite, transporte escolar gratis con recogida dentro de 10 millas del centro (sujeta a la disponibilidad de escuela y ruta), comidas gratis para los niños a nuestro cuidado y apoyo familiar. Las familias PFCC son bienvenidas."
+    "Tiempo para las tareas y ayuda cuando se necesite, transporte escolar gratis con recogida dentro de 10 millas del centro (sujeto a escuelas elegibles y a la disponibilidad de rutas), comidas gratis para los niños a nuestro cuidado y apoyo familiar. Las familias PFCC son bienvenidas."
    ]
   },
   "hw": {
@@ -598,12 +598,12 @@
    ],
    [
     "¿Ofrecen transporte escolar?",
-    "Sí. Ofrecemos transporte escolar gratis para niños en edad escolar.",
+    "Sí, para niños en edad escolar. Transporte escolar gratis en rutas elegibles dentro de 10 millas del centro, sujeto a escuelas elegibles y a la disponibilidad de rutas.",
     "programs"
    ],
    [
     "¿Hasta dónde llega el servicio de recogida escolar?",
-    "La recogida escolar se ofrece dentro de 10 millas del centro, sujeta a la disponibilidad de escuela y ruta. Contáctanos para confirmar tu escuela.",
+    "Transporte escolar gratis en rutas elegibles dentro de 10 millas del centro, sujeto a escuelas elegibles y a la disponibilidad de rutas. Contáctanos para confirmar tu escuela.",
     "contact"
    ],
    [
@@ -664,11 +664,11 @@
   ],
   "seo": {
    "home_title": "Cuidado infantil y guardería en Cleveland, OH | Heart to Heart",
-   "home_desc": "Guardería en West 25th Street, Cleveland. Aceptamos la ayuda PFCC de Ohio, ofrecemos comidas gratis y recogida escolar gratis en rutas disponibles.",
+   "home_desc": "Guardería en West 25th Street, Cleveland. Aceptamos PFCC. Comidas gratis y transporte escolar gratis en rutas elegibles dentro de 10 millas.",
    "meta": {
     "programs": [
      "Programas de cuidado infantil en Cleveland",
-     "Bebés, niños pequeños, preescolar y edad escolar en West 25th Street, Cleveland, con comidas gratis, transporte escolar y ayuda con las tareas.",
+     "Educación infantil temprana en Cleveland. Comidas gratis y transporte escolar gratis en rutas elegibles dentro de 10 millas.",
      "Programas de cuidado infantil en Cleveland | Heart to Heart"
     ],
     "programs/infants-toddlers": [
@@ -678,12 +678,12 @@
     ],
     "programs/preschool": [
      "Preescolar en Cleveland",
-     "Cuidado preescolar en Cleveland, Ohio, con aprendizaje a través del juego, comidas gratis y apoyo familiar. Familias PFCC bienvenidas.",
+     "Preescolar en Cleveland con juego, actividades de preparación para el kínder y comidas gratis. Familias PFCC bienvenidas.",
      "Preescolar en Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
      "Cuidado extraescolar en Cleveland",
-     "Cuidado en edad escolar en Cleveland con comidas gratis y ayuda con las tareas. Recogida gratis en un radio de 10 millas, según la escuela y la ruta.",
+     "Cuidado antes y después de la escuela en Cleveland, con comidas gratis y ayuda con tareas. Transporte escolar gratis en rutas elegibles dentro de 10 millas.",
      "Cuidado extraescolar en Cleveland | Heart to Heart"
     ],
     "family-support": [
@@ -703,7 +703,7 @@
     ],
     "about": [
      "Centro infantil con licencia en Cleveland",
-     "Conoce Heart to Heart, centro de cuidado infantil con licencia en West 25th Street, Cleveland, con calificación Bronce en Step Up To Quality.",
+     "Conoce Heart to Heart, centro de aprendizaje temprano con licencia en West 25th Street, Cleveland, con calificación Bronce en Step Up To Quality.",
      "Centro infantil con licencia en Cleveland | Heart to Heart"
     ],
     "enrollment": [
@@ -713,7 +713,7 @@
     ],
     "contact": [
      "Contacta con la guardería en Cleveland",
-     "Heart to Heart: 3095 W. 25th Street, Cleveland, OH 44113. Llama al (216) 938-6771 para pedir indicaciones y consultar cupos.",
+     "Guardería en West 25th Street, en el West Side de Cleveland (44113), cerca de MetroHealth. Llama al (216) 938-6771 para indicaciones y cupos.",
      "Contacta con la guardería en Cleveland | Heart to Heart"
     ],
     "tour": [
@@ -789,7 +789,7 @@
     ],
     [
      "Transport scolaire gratuit",
-     "Ramassage à l’école dans un rayon de 10 miles autour du centre, selon les trajets disponibles."
+     "Transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles autour du centre, sous réserve des écoles admissibles et de la disponibilité des trajets."
     ],
     [
      "Communauté multiculturelle",
@@ -826,7 +826,7 @@
    ],
    "direct": [
     "Ce que nous offrons directement et ce vers quoi nous orientons",
-    "Directement : la garde d’enfants, les repas gratuits pour les enfants que nous accueillons, le transport scolaire gratuit dans notre zone de ramassage, le temps et l’aide pour les devoirs, et de l’aide pour vos questions sur nos programmes et l’inscription. Par orientation et accompagnement vers les ressources : prestations publiques, santé, aide alimentaire et autres services communautaires offerts par des organismes extérieurs. Heart to Heart n’est ni un organisme gouvernemental, ni un conseiller agréé en prestations, ni un représentant légal, et ne décide pas de l’admissibilité aux prestations."
+    "Directement : la garde d’enfants, les repas gratuits pour les enfants que nous accueillons, le transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles (sous réserve des écoles admissibles et de la disponibilité des trajets), le temps et l’aide pour les devoirs, et de l’aide pour vos questions sur nos programmes et l’inscription. Par orientation et accompagnement vers les ressources : prestations publiques, santé, aide alimentaire et autres services communautaires offerts par des organismes extérieurs. Heart to Heart n’est ni un organisme gouvernemental, ni un conseiller agréé en prestations, ni un représentant légal, et ne décide pas de l’admissibilité aux prestations."
    ],
    "res": {
     "h": "Prestations publiques et ressources communautaires",
@@ -901,7 +901,7 @@
     "Nous encourageons le sens des responsabilités, de bonnes habitudes de travail, l’esprit d’équipe et la confiance, et nous aidons les enfants à se faire des amis.",
     "Les enfants profitent du jeu, d’activités créatives et de moments pour se détendre et échanger après une longue journée d’école.",
     "L’équipe encadre les enfants pendant la routine de l’après-midi et tient les familles informées.",
-    "Temps consacré aux devoirs et aide au besoin, transport scolaire gratuit avec ramassage dans un rayon de 10 miles du centre (selon l’école et les trajets disponibles), repas gratuits pour les enfants que nous accueillons et soutien aux familles. Les familles PFCC sont les bienvenues."
+    "Temps consacré aux devoirs et aide au besoin, transport scolaire gratuit avec ramassage dans un rayon de 10 miles du centre (sous réserve des écoles admissibles et de la disponibilité des trajets), repas gratuits pour les enfants que nous accueillons et soutien aux familles. Les familles PFCC sont les bienvenues."
    ]
   },
   "hw": {
@@ -975,12 +975,12 @@
    ],
    [
     "Proposez-vous un transport scolaire ?",
-    "Oui. Nous offrons un transport scolaire gratuit pour les enfants d’âge scolaire.",
+    "Oui, pour les enfants d’âge scolaire. Transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles autour du centre, sous réserve des écoles admissibles et de la disponibilité des trajets.",
     "programs"
    ],
    [
     "Jusqu’où va votre service de ramassage scolaire ?",
-    "Le ramassage scolaire est offert dans un rayon de 10 miles autour du centre, selon l’école et les trajets disponibles. Contactez-nous pour confirmer votre école.",
+    "Transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles autour du centre, sous réserve des écoles admissibles et de la disponibilité des trajets. Contactez-nous pour confirmer votre école.",
     "contact"
    ],
    [
@@ -1041,11 +1041,11 @@
   ],
   "seo": {
    "home_title": "Garde d’enfants et garderie à Cleveland, OH | Heart to Heart",
-   "home_desc": "Garderie sur West 25th Street à Cleveland. Nous acceptons l’aide PFCC de l’Ohio et offrons des repas gratuits et le transport scolaire gratuit selon le trajet.",
+   "home_desc": "Garderie sur West 25th Street à Cleveland. PFCC accepté. Repas gratuits et transport scolaire gratuit sur les trajets admissibles à 10 miles ou moins.",
    "meta": {
     "programs": [
      "Programmes de garderie à Cleveland",
-     "Bébés, tout-petits, préscolaire et âge scolaire sur West 25th Street à Cleveland : repas gratuits, transport scolaire et aide aux devoirs.",
+     "Éducation de la petite enfance à Cleveland. Repas gratuits et transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles.",
      "Programmes de garderie à Cleveland | Heart to Heart"
     ],
     "programs/infants-toddlers": [
@@ -1055,12 +1055,12 @@
     ],
     "programs/preschool": [
      "Préscolaire à Cleveland",
-     "Garde préscolaire à Cleveland, Ohio, avec apprentissage par le jeu, repas gratuits et soutien aux familles. Familles PFCC bienvenues.",
+     "Préscolaire à Cleveland : apprentissage par le jeu, activités de préparation à la maternelle et repas gratuits. Familles PFCC bienvenues.",
      "Préscolaire à Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
      "Garde périscolaire à Cleveland",
-     "Garde d’enfants à Cleveland avec repas gratuits et aide aux devoirs. Transport gratuit depuis les écoles à 10 miles ou moins, selon l’école et le trajet.",
+     "Garde avant et après l’école à Cleveland, repas gratuits et aide aux devoirs. Transport scolaire gratuit sur les trajets admissibles à 10 miles ou moins.",
      "Garde périscolaire à Cleveland | Heart to Heart"
     ],
     "family-support": [
@@ -1080,7 +1080,7 @@
     ],
     "about": [
      "Garderie agréée à Cleveland",
-     "Découvrez Heart to Heart, un centre de garde agréé sur West 25th Street à Cleveland, classé Bronze par Step Up To Quality.",
+     "Découvrez Heart to Heart, un centre d’éveil et d’apprentissage agréé sur West 25th Street à Cleveland, classé Bronze par Step Up To Quality.",
      "Garderie agréée à Cleveland | Heart to Heart"
     ],
     "enrollment": [
@@ -1090,7 +1090,7 @@
     ],
     "contact": [
      "Contacter la garderie à Cleveland",
-     "Heart to Heart : 3095 W. 25th Street, Cleveland, OH 44113. Appelez le (216) 938-6771 pour l’itinéraire et les places.",
+     "Garderie sur West 25th Street, dans le West Side de Cleveland (44113), près de MetroHealth. Appelez le (216) 938-6771 : itinéraire et places.",
      "Contacter la garderie à Cleveland | Heart to Heart"
     ],
     "tour": [
@@ -1166,7 +1166,7 @@
     ],
     [
      "نقل مدرسي مجاني",
-     "استقبال الأطفال من المدرسة ضمن 10 أميال من المركز، بحسب توفّر المسارات."
+     "نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال من المركز، بحسب المدارس المؤهلة وتوفّر المسارات."
     ],
     [
      "مجتمع متعدد الثقافات",
@@ -1203,7 +1203,7 @@
    ],
    "direct": [
     "ما نقدّمه مباشرة وما نحيل إليه",
-    "مباشرة: رعاية الأطفال، والوجبات المجانية للأطفال في رعايتنا، والنقل المدرسي المجاني ضمن منطقة الاستقبال لدينا، ووقت الواجبات والمساعدة فيها، والمساعدة في أسئلتك حول برامجنا والتسجيل. عبر الإحالة والإرشاد إلى الموارد: المنافع العامة والرعاية الصحية والمساعدة الغذائية وخدمات مجتمعية أخرى تقدّمها جهات خارجية. Heart to Heart ليس جهة حكومية ولا مستشارًا مرخّصًا في المنافع ولا ممثلًا قانونيًا، ولا يقرّر أهلية الحصول على المنافع."
+    "مباشرة: رعاية الأطفال، والوجبات المجانية للأطفال في رعايتنا، والنقل المدرسي المجاني على المسارات المؤهلة ضمن 10 أميال (بحسب المدارس المؤهلة وتوفّر المسارات)، ووقت الواجبات والمساعدة فيها، والمساعدة في أسئلتك حول برامجنا والتسجيل. عبر الإحالة والإرشاد إلى الموارد: المنافع العامة والرعاية الصحية والمساعدة الغذائية وخدمات مجتمعية أخرى تقدّمها جهات خارجية. Heart to Heart ليس جهة حكومية ولا مستشارًا مرخّصًا في المنافع ولا ممثلًا قانونيًا، ولا يقرّر أهلية الحصول على المنافع."
    ],
    "res": {
     "h": "المنافع العامة وموارد المجتمع",
@@ -1278,7 +1278,7 @@
     "نشجّع المسؤولية وعادات الدراسة الإيجابية والعمل الجماعي والثقة، ونساعد الأطفال على تكوين الصداقات.",
     "يستمتع الأطفال باللعب والأنشطة الإبداعية ووقت للاسترخاء والتواصل بعد يوم دراسي طويل.",
     "يرعى الفريق الأطفال خلال روتين فترة ما بعد الظهر ويُبقي الأسر على اطّلاع.",
-    "وقت مخصّص للواجبات ومساعدة عند الحاجة، ونقل مدرسي مجاني مع استقبال الأطفال ضمن 10 أميال من المركز (بحسب توفّر المدرسة والمسار)، ووجبات مجانية للأطفال في رعايتنا، ودعم للأسرة. أسر PFCC مرحَّب بها."
+    "وقت مخصّص للواجبات ومساعدة عند الحاجة، ونقل مدرسي مجاني مع استقبال الأطفال ضمن 10 أميال من المركز (بحسب المدارس المؤهلة وتوفّر المسارات)، ووجبات مجانية للأطفال في رعايتنا، ودعم للأسرة. أسر PFCC مرحَّب بها."
    ]
   },
   "hw": {
@@ -1352,12 +1352,12 @@
    ],
    [
     "هل تقدّمون نقلًا مدرسيًا؟",
-    "نعم. نقدّم نقلًا مدرسيًا مجانيًا لأطفال المرحلة المدرسية.",
+    "نعم، لأطفال سن المدرسة. نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال من المركز، بحسب المدارس المؤهلة وتوفّر المسارات.",
     "programs"
    ],
    [
     "إلى أي مدى تمتد خدمة الاستقبال من المدرسة؟",
-    "نستقبل الأطفال من المدارس ضمن 10 أميال من المركز، بحسب توفّر المدرسة والمسار. تواصل معنا لتأكيد مدرستك.",
+    "نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال من المركز، بحسب المدارس المؤهلة وتوفّر المسارات. تواصل معنا لتأكيد مدرستك.",
     "contact"
    ],
    [
@@ -1418,11 +1418,11 @@
   ],
   "seo": {
    "home_title": "رعاية الأطفال والحضانة في كليفلاند، أوهايو | Heart to Heart",
-   "home_desc": "رعاية أطفال في شارع ويست 25 بكليفلاند تقبل دعم أوهايو لرعاية الأطفال (PFCC)، وتقدم وجبات مجانية ونقلًا مجانيًا من المدرسة حسب المسارات المتاحة.",
+   "home_desc": "رعاية أطفال في شارع ويست 25 بكليفلاند تقبل PFCC، مع وجبات مجانية ونقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال.",
    "meta": {
     "programs": [
      "برامج رعاية الأطفال في كليفلاند",
-     "رعاية الرضّع والأطفال الصغار وما قبل المدرسة وسن المدرسة في شارع ويست 25 بكليفلاند، مع وجبات مجانية ونقل مدرسي ومساعدة في الواجبات.",
+     "تعليم الطفولة المبكرة في كليفلاند من الرضّع حتى سن المدرسة. وجبات مجانية ونقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال.",
      "برامج رعاية الأطفال في كليفلاند | Heart to Heart"
     ],
     "programs/infants-toddlers": [
@@ -1432,12 +1432,12 @@
     ],
     "programs/preschool": [
      "رعاية ما قبل المدرسة في كليفلاند",
-     "رعاية ما قبل المدرسة في كليفلاند، أوهايو، مع التعلّم من خلال اللعب ووجبات مجانية ودعم للأسرة. أسر PFCC مرحَّب بها.",
+     "رعاية ما قبل المدرسة في كليفلاند: تعلّم باللعب وأنشطة للاستعداد لرياض الأطفال ووجبات مجانية. أسر PFCC مرحَّب بها.",
      "رعاية ما قبل المدرسة في كليفلاند | Heart to Heart"
     ],
     "programs/school-age": [
      "رعاية سن المدرسة في كليفلاند",
-     "رعاية لأطفال سن المدرسة في كليفلاند مع وجبات مجانية ومساعدة في الواجبات. نقل مجاني من المدارس ضمن 10 أميال، حسب المدرسة والمسار المتاح.",
+     "رعاية قبل الدوام المدرسي وبعده في كليفلاند مع وجبات مجانية ومساعدة في الواجبات. نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال.",
      "رعاية سن المدرسة في كليفلاند | Heart to Heart"
     ],
     "family-support": [
@@ -1457,7 +1457,7 @@
     ],
     "about": [
      "مركز مرخّص لرعاية الأطفال في كليفلاند",
-     "تعرّفوا على Heart to Heart، مركز مرخّص لرعاية الأطفال في شارع ويست 25 بكليفلاند، بتصنيف برونزي في Step Up To Quality.",
+     "تعرّفوا على Heart to Heart، مركز مرخّص للتعلّم المبكر في شارع ويست 25 بكليفلاند، بتصنيف برونزي في Step Up To Quality.",
      "مركز مرخّص لرعاية الأطفال في كليفلاند | Heart to Heart"
     ],
     "enrollment": [
@@ -1467,7 +1467,7 @@
     ],
     "contact": [
      "تواصلوا مع الحضانة في كليفلاند",
-     "Heart to Heart: 3095 W. 25th Street, Cleveland, OH 44113. اتصلوا على 216-938-6771 لمعرفة الاتجاهات والأماكن المتاحة.",
+     "حضانتنا في شارع ويست 25 بالجانب الغربي من كليفلاند (44113)، قرب MetroHealth. اتصلوا على 216-938-6771 لمعرفة الاتجاهات والأماكن المتاحة.",
      "تواصلوا مع الحضانة في كليفلاند | Heart to Heart"
     ],
     "tour": [
@@ -1543,7 +1543,7 @@
     ],
     [
      "Usafiri wa shule bila malipo",
-     "Kuchukua watoto shuleni ndani ya maili 10 kutoka kituoni, kulingana na upatikanaji wa njia."
+     "Usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 kutoka kituoni, kulingana na shule zinazostahiki na upatikanaji wa njia."
     ],
     [
      "Jamii ya tamaduni mbalimbali",
@@ -1580,7 +1580,7 @@
    ],
    "direct": [
     "Tunachotoa moja kwa moja na tunachoelekeza",
-    "Moja kwa moja: malezi ya watoto, chakula bila malipo kwa watoto walio katika uangalizi wetu, usafiri wa shule bila malipo ndani ya eneo letu la kuchukua watoto, muda na msaada wa kazi za nyumbani, na msaada kwa maswali kuhusu programu zetu na usajili. Kupitia rufaa na kuelekeza kwa rasilimali: misaada ya umma, huduma za afya, msaada wa chakula na huduma nyingine za jamii zinazotolewa na mashirika ya nje. Heart to Heart si shirika la serikali, si mshauri aliyeidhinishwa wa misaada, wala si mwakilishi wa kisheria, na haiamui kustahili misaada."
+    "Moja kwa moja: malezi ya watoto, chakula bila malipo kwa watoto walio katika uangalizi wetu, usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 (kulingana na shule zinazostahiki na upatikanaji wa njia), muda na msaada wa kazi za nyumbani, na msaada kwa maswali kuhusu programu zetu na usajili. Kupitia rufaa na kuelekeza kwa rasilimali: misaada ya umma, huduma za afya, msaada wa chakula na huduma nyingine za jamii zinazotolewa na mashirika ya nje. Heart to Heart si shirika la serikali, si mshauri aliyeidhinishwa wa misaada, wala si mwakilishi wa kisheria, na haiamui kustahili misaada."
    ],
    "res": {
     "h": "Misaada ya umma na rasilimali za jamii",
@@ -1655,7 +1655,7 @@
     "Tunahimiza uwajibikaji, tabia nzuri za kusoma, kazi ya pamoja na kujiamini, na tunawasaidia watoto kupata marafiki.",
     "Watoto hufurahia mchezo, shughuli za ubunifu na muda wa kupumzika na kushirikiana baada ya siku ndefu ya shule.",
     "Wafanyakazi huwatunza watoto katika ratiba ya alasiri na kuwajulisha familia.",
-    "Muda wa kazi za nyumbani na msaada unapohitajika, usafiri wa shule bila malipo na kuchukua watoto ndani ya maili 10 kutoka kituoni (kulingana na upatikanaji wa shule na njia), chakula bila malipo kwa watoto walio katika uangalizi wetu, na msaada kwa familia. Familia za PFCC zinakaribishwa."
+    "Muda wa kazi za nyumbani na msaada unapohitajika, usafiri wa shule bila malipo na kuchukua watoto ndani ya maili 10 kutoka kituoni (kulingana na shule zinazostahiki na upatikanaji wa njia), chakula bila malipo kwa watoto walio katika uangalizi wetu, na msaada kwa familia. Familia za PFCC zinakaribishwa."
    ]
   },
   "hw": {
@@ -1729,12 +1729,12 @@
    ],
    [
     "Je, mnatoa usafiri wa shule?",
-    "Ndiyo. Tunatoa usafiri wa shule bila malipo kwa watoto wa umri wa shule.",
+    "Ndiyo, kwa watoto wa umri wa shule. Usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 kutoka kituoni, kulingana na shule zinazostahiki na upatikanaji wa njia.",
     "programs"
    ],
    [
     "Huduma yenu ya kuchukua watoto shuleni inafika umbali gani?",
-    "Kuchukua watoto shuleni hutolewa ndani ya maili 10 kutoka kituoni, kulingana na upatikanaji wa shule na njia. Wasiliana nasi kuthibitisha shule yako.",
+    "Usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 kutoka kituoni, kulingana na shule zinazostahiki na upatikanaji wa njia. Wasiliana nasi kuthibitisha shule yako.",
     "contact"
    ],
    [
@@ -1795,11 +1795,11 @@
   ],
   "seo": {
    "home_title": "Malezi ya Watoto Cleveland, OH | Heart to Heart",
-   "home_desc": "Malezi ya watoto West 25th Street, Cleveland. Tunakubali msaada wa PFCC wa Ohio, tunatoa milo bila malipo na usafiri wa bure kutoka shuleni kwa njia zinazopatikana.",
+   "home_desc": "Malezi West 25th Street, Cleveland. Tunakubali PFCC. Chakula bure na usafiri wa shule bure kwa njia zinazostahiki ndani ya maili 10.",
    "meta": {
     "programs": [
      "Programu za malezi ya watoto Cleveland",
-     "Watoto wachanga, wadogo, awali ya shule na umri wa shule West 25th Street, Cleveland: chakula bila malipo, usafiri na msaada wa masomo.",
+     "Elimu ya awali ya watoto Cleveland. Chakula bure na usafiri wa shule bure kwa njia zinazostahiki ndani ya maili 10.",
      "Programu za malezi ya watoto Cleveland | Heart to Heart"
     ],
     "programs/infants-toddlers": [
@@ -1809,12 +1809,12 @@
     ],
     "programs/preschool": [
      "Malezi ya awali ya shule Cleveland",
-     "Malezi ya awali ya shule Cleveland, Ohio yenye kujifunza kupitia mchezo, chakula bila malipo na msaada kwa familia. Familia za PFCC zinakaribishwa.",
+     "Awali ya shule Cleveland: kujifunza kwa mchezo, shughuli za kujiandaa kwa chekechea na chakula bure. Familia za PFCC zinakaribishwa.",
      "Malezi ya awali ya shule Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
      "Malezi ya umri wa shule Cleveland",
-     "Malezi ya umri wa shule Cleveland: milo bure na msaada wa masomo. Usafiri bure kutoka shuleni ndani ya maili 10, kutegemea shule na njia.",
+     "Malezi kabla na baada ya shule Cleveland, chakula bure na msaada wa masomo. Usafiri wa shule bure kwa njia zinazostahiki ndani ya maili 10.",
      "Malezi ya umri wa shule Cleveland | Heart to Heart"
     ],
     "family-support": [
@@ -1834,7 +1834,7 @@
     ],
     "about": [
      "Kituo cha malezi chenye leseni Cleveland",
-     "Fahamu Heart to Heart, kituo cha malezi chenye leseni kwenye West 25th Street, Cleveland, chenye daraja la Shaba la Step Up To Quality.",
+     "Fahamu Heart to Heart, kituo chenye leseni cha kujifunza mapema West 25th Street, Cleveland, chenye daraja la Shaba la Step Up To Quality.",
      "Kituo cha malezi chenye leseni Cleveland | Heart to Heart"
     ],
     "enrollment": [
@@ -1844,7 +1844,7 @@
     ],
     "contact": [
      "Wasiliana nasi Cleveland",
-     "Heart to Heart: 3095 W. 25th Street, Cleveland, OH 44113. Piga (216) 938-6771 kuuliza maelekezo na nafasi zilizopo.",
+     "Tuko West 25th Street, West Side ya Cleveland (44113), karibu na MetroHealth. Piga (216) 938-6771 kuuliza maelekezo na nafasi.",
      "Wasiliana nasi Cleveland | Heart to Heart"
     ],
     "tour": [

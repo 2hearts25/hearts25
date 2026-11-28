@@ -205,7 +205,7 @@
       ],
       [
         "Is school pickup available?",
-        "Yes. We provide free school transportation. Call the center to ask about routes and schedules."
+        "Yes. Free school transportation on eligible routes within 10 miles of our center, subject to eligible schools and route availability. Call the center to ask about routes and schedules."
       ],
       [
         "What should I bring on the first day?",
@@ -310,7 +310,7 @@
     "intro": "Ask about preschool availability and how children spend their time learning, playing, and making friends.",
     "age": "preschool",
     "h1": "Preschool in Cleveland, Ohio",
-    "local": "Our Cleveland preschool program on West 25th Street builds the early learning skills that help children get ready for kindergarten.",
+    "local": "Our Cleveland preschool program on West 25th Street includes kindergarten readiness activities that build early learning skills.",
     "localLink": [
       "Child care assistance and PFCC",
       "tuition-assistance"
