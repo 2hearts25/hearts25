@@ -19,7 +19,18 @@ const mock = createServer(async (req, res) => {
       const p = u.pathname.slice(7); R.calls.push(req.method + ' ' + p); const b = body ? JSON.parse(body) : {};
       if (p === '/contacts' && req.method === 'POST') { if ([...R.contacts.values()].some(c => c.email === b.email)) return send(409, { message: 'exists' }); const id = 'rc_' + (R.contacts.size + 1); R.contacts.set(id, { id, unsubscribed: false, ...b }); return send(200, { id }); }
       if (p === '/contacts' && req.method === 'GET') return send(200, { data: [...R.contacts.values()], has_more: false });
-      let m = /^\/contacts\/(.+)$/.exec(p);
+      // Topic and segment routes shaped like the official SDK: the topics PATCH body is a bare array.
+      let m = /^\/contacts\/([^/]+)\/(topics|segments)(?:\/([^/]+))?$/.exec(p);
+      if (m) {
+        const c = R.contacts.get(m[1]) ?? [...R.contacts.values()].find(c => c.email === decodeURIComponent(m[1])); if (!c) return send(404, {});
+        c.topics ??= []; c.segments ??= [];
+        if (m[2] === 'topics' && req.method === 'GET') return send(200, { data: c.topics, has_more: false });
+        if (m[2] === 'topics' && req.method === 'PATCH') { if (!Array.isArray(b)) return send(422, { name: 'validation_error' }); for (const x of b) c.topics = [...c.topics.filter(y => y.id !== x.id), x]; return send(200, { id: c.id }); }
+        if (m[2] === 'segments' && req.method === 'GET') return send(200, { data: c.segments, has_more: false });
+        if (m[2] === 'segments' && req.method === 'POST') { c.segments = [...c.segments.filter(y => y.id !== m[3]), { id: m[3] }]; return send(200, { id: m[3] }); }
+        if (m[2] === 'segments' && req.method === 'DELETE') { c.segments = c.segments.filter(y => y.id !== m[3]); return send(200, { id: m[3] }); }
+      }
+      m = /^\/contacts\/(.+)$/.exec(p);
       if (m && req.method === 'GET') { const c = R.contacts.get(m[1]) ?? [...R.contacts.values()].find(c => c.email === decodeURIComponent(m[1])); return c ? send(200, c) : send(404, {}); }
       if (m && req.method === 'PATCH') { const c = R.contacts.get(m[1]); if (!c) return send(404, {}); Object.assign(c, b); return send(200, { id: c.id }); }
       if (p === '/emails' && req.method === 'POST') { const id = 'em_' + crypto.randomUUID(); R.emails.push({ id, ...b }); return send(200, { id }); }
@@ -91,13 +102,23 @@ try {
     const id = (await C('imp.one@example.com')).id; assert.equal((await adm('relationship_set', { id, kind: 'enrollment', ref: 'import:test', status: 'withdrawn' })).body.ok, true);
     const ex = await adm('export', { filter: { role: 'parent_guardian' } }); assert.equal(ex.body.ok, true); assert.ok(ex.body.rows.some(r => r.email === 'imp.one@example.com' && r.enrollment_status === 'withdrawn'));
   });
-  await t('Resend sync: flag OFF skipped; ON pushes ONLY consented contacts (with segment + topic), idempotent; unsubscribe is pushed; register wins over a provider re-subscribe', async () => {
+  await t('Resend sync: flag OFF skipped; newsletter and emergency membership are independent; unsubscribe becomes a topic opt-out; global unsubscribe is never set', async () => {
+    const NL = 'aaaaaaaa-1111-4111-8111-111111111111', EM = 'bee4c6d7-4ff3-4f59-b166-4b4dc973963a', TOPIC = 'bbbbbbbb-2222-4222-8222-222222222222';
+    const find = e => [...R.contacts.values()].find(c => c.email === e), segs = e => find(e).segments.map(x => x.id).sort();
     assert.equal((await adm('sync')).body.skipped, 'flag_off'); await flag('comms_resend_sync', true);
-    const s = await adm('sync'); assert.ok(s.body.synced >= 1 && s.body.failed === 0); const pushed = [...R.contacts.values()].map(c => c.email);
-    assert.ok(pushed.includes('imp.two@example.com') && !pushed.includes('imp.one@example.com') && !pushed.includes('brand.new@example.com'), 'non-consented contacts are never uploaded'); assert.deepEqual(R.contacts.get('rc_1').segments, [{ id: 'aaaaaaaa-1111-4111-8111-111111111111' }, { id: 'bee4c6d7-4ff3-4f59-b166-4b4dc973963a' }]);
+    const s = await adm('sync'); assert.ok(s.body.synced >= 1 && s.body.failed === 0, JSON.stringify(s.body)); const pushed = [...R.contacts.values()].map(c => c.email);
+    assert.ok(pushed.includes('imp.two@example.com') && !pushed.includes('imp.one@example.com') && !pushed.includes('brand.new@example.com'), 'contacts with neither permission are never uploaded'); assert.deepEqual(segs('imp.two@example.com'), [NL]);
     assert.equal((await adm('sync')).body.synced, 0, 'nothing left to push (no duplicate creates)');
-    const two = await C('imp.two@example.com'); await adm('marketing', { id: two.id, op: 'unsubscribe' }); await adm('sync'); const rc = [...R.contacts.values()].find(c => c.email === 'imp.two@example.com'); assert.equal(rc.unsubscribed, true, 'unsubscribe pushed');
-    rc.unsubscribed = false; const rec = await adm('reconcile'); assert.equal(rec.body.pushed_unsubscribes, 1); assert.equal(rc.unsubscribed, true, 'stale provider subscription is overridden'); assert.equal((await C('imp.two@example.com')).status, 'unsubscribed', 'never restored in the register');
+    const two = await C('imp.two@example.com'); await adm('relationship_set', { id: two.id, kind: 'enrollment', ref: 'import:two', status: 'active' }); assert.equal((await adm('sync')).body.failed, 0); assert.deepEqual(segs('imp.two@example.com'), [NL, EM].sort());
+    await adm('marketing', { id: two.id, op: 'unsubscribe' }); const u = await adm('sync'); assert.equal(u.body.failed, 0, 'topic update accepted');
+    assert.equal(find('imp.two@example.com').topics.find(x => x.id === TOPIC).subscription, 'opt_out'); assert.deepEqual(segs('imp.two@example.com'), [EM], 'emergency membership survives a newsletter opt-out');
+    assert.equal(find('imp.two@example.com').unsubscribed, false, 'global unsubscribe untouched');
+    assert.equal((await adm('emergency_preference_set', { id: two.id, opt_out: true, evidence: 'signed request (synthetic)' }, 'tok-limited')).status, 403);
+    assert.equal((await adm('emergency_preference_set', { id: two.id, opt_out: 'yes', evidence: 'x' })).body.error, 'invalid_preference');
+    assert.equal((await adm('emergency_preference_set', { id: two.id, opt_out: true, evidence: 'signed request (synthetic)' })).body.opted_out, true); await adm('sync'); assert.deepEqual(segs('imp.two@example.com'), []);
+    assert.equal((await adm('emergency_preference', { id: two.id })).body.eligible, false);
+    assert.equal((await adm('emergency_preference_set', { id: two.id, opt_out: false, evidence: 'signed re-authorization (synthetic)' })).body.eligible, true); await adm('sync'); assert.deepEqual(segs('imp.two@example.com'), [EM]);
+    find('imp.two@example.com').topics = [{ id: TOPIC, subscription: 'opt_in' }]; const rec = await adm('reconcile'); assert.equal(rec.body.pushed_unsubscribes, 0); assert.equal((await C('imp.two@example.com')).status, 'unsubscribed', 'never restored in the register');
   });
   await t('webhooks: unsigned/stale/wrong-secret refused; complaint + permanent bounce suppress; provider unsubscribe applied; duplicates ignored; soft bounce ignored', async () => {
     const ev = { type: 'email.complained', data: { email_id: 'x', to: ['imp.one@example.com'] } };
@@ -117,7 +138,8 @@ try {
     assert.equal((await adm('campaign_approve', { id: cid }, 'tok-limited')).status, 403); assert.equal((await adm('campaign_approve', { id: cid })).body.ok, true);
     await q("update website_private.campaigns set scheduled_at = now() - interval '1 minute' where id=$1", [cid]);
     assert.equal((await adm('campaign_run', { id: cid })).body.error, 'sending_disabled'); assert.equal(R.broadcasts.length, 0);
-    await flag('comms_newsletter_send', true); await q("update website_private.marketing_contacts set status='subscribed' where email='fran.fan@example.com'"); await q("update website_private.marketing_contacts set deliverability='ok' where email='imp.one@example.com'");
+    await flag('comms_newsletter_send', true); // Resubscribe through the real double-opt-in path: a bare database flip is not consent and the provider opt-out would win.
+    const fran = await C('fran.fan@example.com'); await pg.rpc('contact_verified_p4', { p_id: fran.id, p_action: 'confirm', p_lang: 'en', p_event_key: 'fran-fresh' }); assert.equal((await C('fran.fan@example.com')).status, 'subscribed'); await q("update website_private.marketing_contacts set deliverability='ok' where email='imp.one@example.com'");
     const [a, b] = await Promise.all([adm('campaign_run', { id: cid }), adm('campaign_run', { id: cid })]); assert.equal([a, b].filter(x => x.body.ok).length, 1, 'exactly one run'); assert.equal(R.broadcasts.length, 1); assert.equal(R.sends.length, 1);
     assert.equal(R.broadcasts[0].segment_id, 'aaaaaaaa-1111-4111-8111-111111111111'); assert.equal(R.broadcasts[0].topic_id, 'bbbbbbbb-2222-4222-8222-222222222222'); assert.ok(R.broadcasts[0].html.includes('{{{RESEND_UNSUBSCRIBE_URL}}}'));
     const row = (await q('select status, recipients_at_send, resend_broadcast_id from website_private.campaigns where id=$1', [cid]))[0]; assert.equal(row.status, 'sent'); assert.ok(row.recipients_at_send >= 1); assert.equal((await adm('campaign_run', { id: cid })).body.error, 'nothing_due');

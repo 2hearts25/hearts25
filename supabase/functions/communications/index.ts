@@ -130,7 +130,7 @@ async function syncContact(r: any, api: any, onOptout: any, segments: string[], 
   // Never change provider global unsubscribe. A fresh, documented local grant may update only the newsletter topic.
   const target = wantNewsletter ? "opt_in" : "opt_out";
   if (subscription !== target) {
-    const p = await api(path + "/topics", "PATCH", { topics: [{ id: topic, subscription: target }] });
+    const p = await api(path + "/topics", "PATCH", [{ id: topic, subscription: target }]); // Resend takes a bare array here
     if (!p.ok) throw Error("topic preference " + p.status);
   }
   const l = await api(path + "/segments");
