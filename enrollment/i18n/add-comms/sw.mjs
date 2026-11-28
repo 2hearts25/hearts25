@@ -24,11 +24,14 @@ export default {
     "cmHome": "nyumbani",
     "cmWork": "kazini",
     "cmShortTel": "Idhini ya simu na ujumbe mfupi",
-    "cmShortMail": "Idhini ya barua pepe"
+    "cmShortMail": "Idhini ya barua pepe",
+    "cmEmergencyHeading": "Taarifa za dharura kwa barua pepe",
+    "cmEmergencyLead": "Heart to Heart hutuma kwa wazazi na walezi taarifa muhimu kwa barua pepe kuhusu kufungwa kwa dharura, hali mbaya ya hewa, kukatika kwa umeme na mabadiliko ya haraka ya saa za kazi. Utapokea taarifa hizi isipokuwa ukichagua wazi kutozipokea. Kisanduku kilichoachwa wazi au kisichowekwa alama hakibatilishi uamuzi wa awali wa kutozipokea. Mapendeleo ya jarida ni tofauti. Wasiliana na Mkurugenzi ili kubadilisha chaguo lako."
   },
   "f": {
     "p1.authTel": "Naruhusu Heart to Heart Enrichment Center kuwasiliana nami kwa simu na kunitumia ujumbe mfupi wa maandishi, ikiwa ni pamoja na ujumbe wa kiotomatiki, kuhusu malezi ya mtoto wangu, mahudhurio, kufungwa kwa kituo, mabadiliko ya ratiba, dharura na shughuli nyingine muhimu za kituo.",
-    "p1.authEmail": "Naruhusu Heart to Heart Enrichment Center kunitumia barua pepe kuhusu usajili, malezi ya mtoto wangu, mahudhurio, uendeshaji wa kituo, kufungwa, mabadiliko ya ratiba, dharura na taarifa nyingine muhimu zinazohusu malezi ya mtoto wangu."
+    "p1.authEmail": "Naruhusu Heart to Heart Enrichment Center kunitumia barua pepe kuhusu usajili, malezi ya mtoto wangu, mahudhurio, uendeshaji wa kituo, kufungwa, mabadiliko ya ratiba, dharura na taarifa nyingine muhimu zinazohusu malezi ya mtoto wangu.",
+    "p1.emergencyOptOut": "Ninachagua kutopokea taarifa za dharura kwa barua pepe."
   },
   "err": {
     "authTelNeeded": "Ili kuruhusu simu na ujumbe mfupi, weka namba ya simu halali ya mzazi au mlezi huyu katika hatua ya wazazi na walezi, au ondoa alama kwenye kisanduku.",
@@ -39,6 +42,8 @@ export default {
     "tel": "Naruhusu Heart to Heart Enrichment Center kuwasiliana nami kwa simu na kunitumia ujumbe mfupi wa maandishi, ikiwa ni pamoja na ujumbe wa kiotomatiki, kuhusu malezi ya mtoto wangu, mahudhurio, kufungwa kwa kituo, mabadiliko ya ratiba, dharura na shughuli nyingine muhimu za kituo.",
     "telNote": "Idadi ya ujumbe hutofautiana. Gharama za ujumbe na data zinaweza kutumika. Ujumbe wa kiotomatiki utakapopatikana, unaweza kujibu STOP ili kuacha kupokea ujumbe wa kiotomatiki.",
     "mail": "Naruhusu Heart to Heart Enrichment Center kunitumia barua pepe kuhusu usajili, malezi ya mtoto wangu, mahudhurio, uendeshaji wa kituo, kufungwa, mabadiliko ya ratiba, dharura na taarifa nyingine muhimu zinazohusu malezi ya mtoto wangu.",
-    "heading": "Mapendeleo ya Mawasiliano na Idhini"
+    "heading": "Mapendeleo ya Mawasiliano na Idhini",
+    "emergencyVersion": "EM-1.0",
+    "emergency": "Ninachagua kutopokea taarifa za dharura kwa barua pepe."
   }
 };

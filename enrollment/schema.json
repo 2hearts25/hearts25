@@ -2890,6 +2890,12 @@
      "pdf": "h2h"
     },
     {
+     "id": "p1.emergencyOptOut",
+     "t": "check",
+     "src": "EM-1",
+     "pdf": "h2h"
+    },
+    {
      "id": "p2.authTel",
      "t": "check",
      "s": [
@@ -2909,6 +2915,17 @@
       "yes"
      ],
      "src": "COMMS-1",
+     "pdf": "h2h"
+    },
+    {
+     "id": "p2.emergencyOptOut",
+     "t": "check",
+     "s": [
+      "eq",
+      "p2.has",
+      "yes"
+     ],
+     "src": "EM-1",
      "pdf": "h2h"
     },
     {

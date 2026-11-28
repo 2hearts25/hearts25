@@ -259,8 +259,10 @@ export const schema = {
     { id: 'comms', fields: [
       F('p1.authTel', 'check', { src: 'COMMS-1', pdf: 'h2h' }),
       F('p1.authEmail', 'check', { src: 'COMMS-1', pdf: 'h2h' }),
+      F('p1.emergencyOptOut', 'check', { src: 'EM-1', pdf: 'h2h' }),
       F('p2.authTel', 'check', { s: yes('p2.has'), src: 'COMMS-1', pdf: 'h2h' }),
       F('p2.authEmail', 'check', { s: yes('p2.has'), src: 'COMMS-1', pdf: 'h2h' }),
+      F('p2.emergencyOptOut', 'check', { s: yes('p2.has'), src: 'EM-1', pdf: 'h2h' }),
       R('nl.choice', ['yes', 'no'], { src: 'NL-1', pdf: 'h2h' }),
     ] },
     // The Parent/Provider Contract is its own step and the LAST page before Review and Sign (B§5, management 11/25/2026).

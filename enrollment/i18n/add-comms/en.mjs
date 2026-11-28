@@ -24,11 +24,14 @@ export default {
     "cmHome": "home",
     "cmWork": "work",
     "cmShortTel": "Telephone and text authorization",
-    "cmShortMail": "Email authorization"
+    "cmShortMail": "Email authorization",
+    "cmEmergencyHeading": "Emergency Email Notifications",
+    "cmEmergencyLead": "Heart to Heart sends parents and guardians essential email notices about emergency closures, severe weather, power outages and urgent changes in operating hours. You will receive these notices unless you explicitly opt out. A blank or unchecked box does not cancel a previous opt-out. Newsletter preferences are separate. Contact the Director to change your preference."
   },
   "f": {
     "p1.authTel": "I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages, including automated text messages, regarding my child's care, attendance, center closures, schedule changes, emergencies and other essential center operations.",
-    "p1.authEmail": "I authorize Heart to Heart Enrichment Center to send me emails regarding enrollment, my child's care, attendance, center operations, closures, schedule changes, emergencies and other important information related to my child's care."
+    "p1.authEmail": "I authorize Heart to Heart Enrichment Center to send me emails regarding enrollment, my child's care, attendance, center operations, closures, schedule changes, emergencies and other important information related to my child's care.",
+    "p1.emergencyOptOut": "I choose to opt out of emergency email notifications."
   },
   "err": {
     "authTelNeeded": "To authorize telephone and text messages, enter a valid telephone number for this parent or guardian on the Parents and guardians step, or clear the box.",
@@ -39,6 +42,8 @@ export default {
     "tel": "I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages, including automated text messages, regarding my child's care, attendance, center closures, schedule changes, emergencies and other essential center operations.",
     "telNote": "Message frequency varies. Message and data rates may apply. Once automated text messaging becomes available, you may reply STOP to opt out of automated text messages.",
     "mail": "I authorize Heart to Heart Enrichment Center to send me emails regarding enrollment, my child's care, attendance, center operations, closures, schedule changes, emergencies and other important information related to my child's care.",
-    "heading": "Communication Preferences and Authorization"
+    "heading": "Communication Preferences and Authorization",
+    "emergencyVersion": "EM-1.0",
+    "emergency": "I choose to opt out of emergency email notifications."
   }
 };

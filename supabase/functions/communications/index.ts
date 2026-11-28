@@ -103,35 +103,44 @@ async function limited(key: string, limit: number, window: number) { try { retur
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
 
 // ---------- Resend synchronization (register → Resend; the register always wins) ----------
-async function syncContact(r: any,api: any,onOptout: any,segments: string[],topic: string) {
-  let rid=r.resend_contact_id??null;
-  const get=await api("/contacts/"+encodeURIComponent(r.email));
-  if(get.status===404){
-    if(r.unsubscribed)return {rid:null,unsub:true};
-    const created=await api("/contacts","POST",{email:r.email,first_name:r.first_name??undefined,last_name:r.last_name??undefined,unsubscribed:false,segments:segments.map(id=>({id})),topics:[{id:topic,subscription:"opt_in"}]});
-    if(!created.ok||!created.data?.id)throw Error("create "+created.status);
-    return {rid:created.data.id,unsub:false};
+async function syncContact(r: any, api: any, onOptout: any, segments: string[], topic: string) {
+  const [newsletterSegment, emergencySegment] = segments;
+  const wantEmergency = r.emergency === true;
+  let wantNewsletter = r.newsletter === true;
+  let rid = r.resend_contact_id ?? null;
+  const get = await api("/contacts/" + encodeURIComponent(r.email));
+  if (get.status === 404) {
+    if (!wantEmergency && !wantNewsletter) return { rid: null, unsub: true };
+    const memberships = [ ...(wantNewsletter ? [newsletterSegment] : []), ...(wantEmergency ? [emergencySegment] : []) ];
+    const created = await api("/contacts", "POST", { email: r.email, first_name: r.first_name ?? undefined, last_name: r.last_name ?? undefined, unsubscribed: false, segments: memberships.map(id => ({ id })), topics: [{ id: topic, subscription: wantNewsletter ? "opt_in" : "opt_out" }] });
+    if (!created.ok || !created.data?.id) throw Error("create " + created.status);
+    return { rid: created.data.id, unsub: !wantNewsletter };
   }
-  if(!get.ok||!get.data?.id)throw Error("retrieve "+get.status);
-  rid=get.data.id;const path="/contacts/"+encodeURIComponent(rid);
-  let unsub=!!r.unsubscribed||get.data.unsubscribed===true;
-  if(!unsub){
-    const t=await api(path+"/topics");
-    if(!t.ok||!Array.isArray(t.data?.data)||t.data.has_more)throw Error("topics "+t.status);
-    const subscription=t.data.data.find((x: any)=>x.id===topic)?.subscription;
-    if(subscription!=="opt_in")unsub=true;
+  if (!get.ok || !get.data?.id) throw Error("retrieve " + get.status);
+  rid = get.data.id;
+  const path = "/contacts/" + encodeURIComponent(rid);
+  const providerGlobalOptout = get.data.unsubscribed === true;
+  const t = await api(path + "/topics");
+  if (!t.ok || !Array.isArray(t.data?.data) || t.data.has_more) throw Error("topics " + t.status);
+  const subscription = t.data.data.find((x: any) => x.id === topic)?.subscription;
+  if (wantNewsletter && (providerGlobalOptout || (subscription !== "opt_in" && r.fresh_newsletter_consent !== true))) {
+    await onOptout();
+    wantNewsletter = false;
   }
-  if(unsub&&!r.unsubscribed)await onOptout();
-  // Never set an existing provider contact to subscribed automatically: a provider opt-out wins.
-  if(unsub&&get.data.unsubscribed!==true){const p=await api(path,"PATCH",{unsubscribed:true});if(!p.ok)throw Error("unsubscribe "+p.status);}
-  const l=await api(path+"/segments");
-  if(!l.ok||!Array.isArray(l.data?.data)||l.data.has_more)throw Error("segments "+l.status);
-  const present=new Set(l.data.data.map((x: any)=>x.id));
-  for(const id of segments){
-    if(unsub&&present.has(id)){const x=await api(path+"/segments/"+id,"DELETE");if(!x.ok&&x.status!==404)throw Error("remove segment "+x.status);}
-    if(!unsub&&!present.has(id)){const x=await api(path+"/segments/"+id,"POST");if(!x.ok)throw Error("add segment "+x.status);}
+  // Never change provider global unsubscribe. A fresh, documented local grant may update only the newsletter topic.
+  const target = wantNewsletter ? "opt_in" : "opt_out";
+  if (subscription !== target) {
+    const p = await api(path + "/topics", "PATCH", { topics: [{ id: topic, subscription: target }] });
+    if (!p.ok) throw Error("topic preference " + p.status);
   }
-  return {rid,unsub};
+  const l = await api(path + "/segments");
+  if (!l.ok || !Array.isArray(l.data?.data) || l.data.has_more) throw Error("segments " + l.status);
+  const present = new Set(l.data.data.map((x: any) => x.id));
+  for (const [id, wanted] of [[newsletterSegment, wantNewsletter], [emergencySegment, wantEmergency]] as [string, boolean][]) {
+    if (!wanted && present.has(id)) { const x = await api(path + "/segments/" + id, "DELETE"); if (!x.ok && x.status !== 404) throw Error("remove segment " + x.status); }
+    if (wanted && !present.has(id)) { const x = await api(path + "/segments/" + id, "POST"); if (!x.ok) throw Error("add segment " + x.status); }
+  }
+  return { rid, unsub: !wantNewsletter };
 }
 const allSegment = () => env("COMMS_RESEND_ALL_SEGMENT_ID","bee4c6d7-4ff3-4f59-b166-4b4dc973963a");
 const commsSegments = () => [env("COMMS_RESEND_SEGMENT_ID"),allSegment()];
@@ -162,7 +171,7 @@ async function reconcile() {
     const list = (g.data?.data ?? []) as any[]; if (!list.length) break;
     const res = await rpc("resend_reconcile_p4", { p: list.map(c => ({ id: c.id, email: c.email, unsubscribed: !!c.unsubscribed })) });
     applied += res.applied_provider_unsubs; unknown += res.unknown_in_register;
-    for (const p of res.push_unsub as any[]) { await resend("/contacts/" + p.resend_id, "PATCH", { unsubscribed: true }); pushed++; await sleep(600); }
+    // Global opt-outs are respected; local newsletter choices never set global unsubscribe.
     if (!g.data?.has_more) break; after = list[list.length - 1].id;
   }
   return { pushed_unsubscribes: pushed, applied_provider_unsubscribes: applied, unknown_in_register: unknown };
@@ -291,6 +300,8 @@ async function admin(a: string, b: any, who: { email: string; can_manage: boolea
       return { ok: true, sent: true };
     }
     case "consents": return await rpc("channel_consents_p5", { p_contact: b.id });
+    case "emergency_preference": return await rpc("emergency_preference_get_p6", { p_contact: b.id });
+    case "emergency_preference_set": need(who.can_manage); if (typeof b.opt_out !== "boolean") return { ok: false, error: "invalid_preference" }; return await rpc("emergency_preference_set_p6", { p_contact: b.id, p_opt_out: b.opt_out, p_evidence: b.evidence ?? null, p_actor: actor });
     case "consent_set": need(who.can_manage); return await rpc("channel_consent_set_p5", { p_contact: b.id, p_channel: b.channel, p_action: b.op, p_destination: b.destination ?? null, p_type: b.type ?? null, p_actor: actor, p_evidence: b.evidence ?? null });
     case "deliverability": need(who.can_manage); return await rpc("contact_deliverability_p4", { p_id: b.id, p_value: b.value, p_actor: actor });
     case "import": need(who.can_manage); return await rpc("contact_import_p4", { p_rows: b.rows ?? [], p_dry: b.dry !== false, p_actor: actor, p_label: b.label ?? "import" });

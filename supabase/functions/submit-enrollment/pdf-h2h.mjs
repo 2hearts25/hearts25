@@ -184,6 +184,8 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
     k.kv('Applies to telephone number', ap ? `${ap.number} (entered as ${ap.type === 'mobile' ? 'a cell/mobile number — the only kind usable for future automated texts' : ap.type === 'home' ? 'a home number' : 'a work number'})` : 'No valid telephone number entered');
     k.kv('Operational email authorization', st(d[p + '.authEmail']), { pending: d[p + '.authEmail'] !== true });
     k.kv('Applies to email address', d[p + '.email'] || 'No email address entered');
+    k.kv('Emergency email notifications (EM-1.0)', d[p + '.emergencyOptOut'] === true ? 'EXPLICIT OPT-OUT — use alternative contact method for emergency notices' : d[p + '.emergencyOptOut'] === false ? 'NO NEW OPT-OUT — default eligible; previous opt-outs remain in effect' : 'NOT RECORDED — default eligible; previous opt-outs remain in effect');
+    if (typeof d[p + '.emergencyOptOut'] === 'boolean') k.printed.add(p + '.emergencyOptOut');
     if (typeof d[p + '.authTel'] === 'boolean') k.printed.add(p + '.authTel'); if (typeof d[p + '.authEmail'] === 'boolean') k.printed.add(p + '.authEmail');
   });
   const nlc = d['nl.choice'];
@@ -195,6 +197,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Consent wording versions', `${en.comms.version} (telephone/text, email) · ${en.nl.version} (newsletter)`);
   k.para(en.comms.tel + ' ' + en.comms.telNote, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.comms.mail, { size: 8.5, color: [0.36, 0.4, 0.48] });
+  k.para(en.ui.cmEmergencyLead + ' ' + en.comms.emergency, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.nl.heading + ' — ' + en.nl.lead + ' ' + en.nl.note, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para('Authorization may be changed or withdrawn by contacting the Director; every change is kept in a private consent history. Declining optional communications does not affect enrollment, eligibility or care, and essential care and safety communications are separate from newsletter preferences. No automated text messaging is active.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   const acked = new Set(meta.acks || []);

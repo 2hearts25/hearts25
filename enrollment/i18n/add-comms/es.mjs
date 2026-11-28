@@ -24,11 +24,14 @@ export default {
     "cmHome": "casa",
     "cmWork": "trabajo",
     "cmShortTel": "Autorización de teléfono y mensajes de texto",
-    "cmShortMail": "Autorización de correo electrónico"
+    "cmShortMail": "Autorización de correo electrónico",
+    "cmEmergencyHeading": "Notificaciones de emergencia por correo electrónico",
+    "cmEmergencyLead": "Heart to Heart envía a padres, madres y tutores avisos esenciales por correo electrónico sobre cierres de emergencia, condiciones meteorológicas severas, cortes de electricidad y cambios urgentes de horario. Recibirá estos avisos salvo que opte expresamente por no recibirlos. Una casilla en blanco o sin marcar no cancela una exclusión anterior. Las preferencias del boletín son independientes. Comuníquese con la directora para cambiar su preferencia."
   },
   "f": {
     "p1.authTel": "Autorizo a Heart to Heart Enrichment Center a comunicarse conmigo por teléfono y a enviarme mensajes de texto, incluidos mensajes de texto automatizados, sobre el cuidado y la asistencia de mi hijo o hija, los cierres del centro, los cambios de horario, las emergencias y otras operaciones esenciales del centro.",
-    "p1.authEmail": "Autorizo a Heart to Heart Enrichment Center a enviarme correos electrónicos sobre la inscripción, el cuidado y la asistencia de mi hijo o hija, las operaciones del centro, los cierres, los cambios de horario, las emergencias y otra información importante relacionada con el cuidado de mi hijo o hija."
+    "p1.authEmail": "Autorizo a Heart to Heart Enrichment Center a enviarme correos electrónicos sobre la inscripción, el cuidado y la asistencia de mi hijo o hija, las operaciones del centro, los cierres, los cambios de horario, las emergencias y otra información importante relacionada con el cuidado de mi hijo o hija.",
+    "p1.emergencyOptOut": "Elijo no recibir notificaciones de emergencia por correo electrónico."
   },
   "err": {
     "authTelNeeded": "Para autorizar llamadas y mensajes de texto, ingrese un número de teléfono válido de este padre, madre o tutor en el paso de padres y tutores, o desmarque la casilla.",
@@ -39,6 +42,8 @@ export default {
     "tel": "Autorizo a Heart to Heart Enrichment Center a comunicarse conmigo por teléfono y a enviarme mensajes de texto, incluidos mensajes de texto automatizados, sobre el cuidado y la asistencia de mi hijo o hija, los cierres del centro, los cambios de horario, las emergencias y otras operaciones esenciales del centro.",
     "telNote": "La frecuencia de los mensajes varía. Pueden aplicarse tarifas de mensajes y datos. Cuando los mensajes de texto automatizados estén disponibles, podrá responder STOP para dejar de recibir mensajes de texto automatizados.",
     "mail": "Autorizo a Heart to Heart Enrichment Center a enviarme correos electrónicos sobre la inscripción, el cuidado y la asistencia de mi hijo o hija, las operaciones del centro, los cierres, los cambios de horario, las emergencias y otra información importante relacionada con el cuidado de mi hijo o hija.",
-    "heading": "Preferencias de comunicación y autorización"
+    "heading": "Preferencias de comunicación y autorización",
+    "emergencyVersion": "EM-1.0",
+    "emergency": "Elijo no recibir notificaciones de emergencia por correo electrónico."
   }
 };

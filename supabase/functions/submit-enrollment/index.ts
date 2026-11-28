@@ -264,9 +264,10 @@ async function captureContacts(keys: any, applicationId: string, answers: Record
       if (typeof tel === "boolean") consents.telephone = { choice: tel ? "granted" : "not_provided", number: ap?.number ?? null, type: ap?.type ?? "unknown" };
       if (typeof mail === "boolean") consents.email = { choice: mail ? "granted" : "not_provided" };
     }
+    const emergency = answers[`${p}.emergencyOptOut`] === true && C?.emergencyVersion ? { choice: "opt_out", version: C.emergencyVersion, sha: await sha256Hex(utf8([(I18N as any)[lang]?.ui?.cmEmergencyLead ?? (I18N as any).en?.ui?.cmEmergencyLead, C.emergency].join("\n"))) } : undefined;
     try {
       await rpc("contact_capture_p4", { p: { gated: "true", email, name: answers[`${p}.name`] || null, phone: answers[`${p}.cell`] || answers[`${p}.home`] || answers[`${p}.workPhone`] || null, language: lang, source: "enrollment-application",
-        roles: ["parent_guardian", "applicant"], relationship: { kind: "enrollment", status: "pending", ref: "app:" + String(applicationId).slice(0, 8) }, ...(consents ? { consents } : {}) } });
+        roles: ["parent_guardian", "applicant"], relationship: { kind: "enrollment", status: "pending", ref: "app:" + String(applicationId).slice(0, 8) }, ...(consents ? { consents } : {}), ...(emergency ? { emergency } : {}) } });
     } catch (e) { console.error("contact capture failed:", errName(e)); }
   }
 }
