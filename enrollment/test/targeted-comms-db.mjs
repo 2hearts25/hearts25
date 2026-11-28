@@ -36,7 +36,7 @@ try {
   await t('application → PENDING applicant relationship (not active); admin confirms active; multiple guardians', async () => {
     await cap({ email: 'guardian1@example.com', name: 'Gina Guardian', source: 'enrollment-application', roles: ['parent_guardian', 'applicant'], relationship: { kind: 'enrollment', status: 'pending', ref: 'app:11111111' } });
     await cap({ email: 'guardian2@example.com', name: 'Gus Guardian', source: 'enrollment-application', roles: ['parent_guardian', 'applicant'], relationship: { kind: 'enrollment', status: 'pending', ref: 'app:11111111' } });
-    assert.deepEqual((await rels('guardian1@example.com')).map(r => r.status), ['pending']); assert.ok(!(await elig('critical')).includes('guardian1@example.com'));
+    assert.deepEqual((await rels('guardian1@example.com')).map(r => r.status), ['pending']); assert.ok((await elig('critical')).includes('guardian1@example.com'), 'EM-1.0: a pending applicant receives emergency email unless opted out');
     assert.ok((await elig('operational')).includes('guardian1@example.com'));
     const id = (await C('guardian1@example.com')).id; const rid = (await rels('guardian1@example.com'))[0];
     assert.equal((await rpc('relationship_set_p4', { p_contact: id, p_kind: 'enrollment', p_ref: 'app:11111111', p_status: 'active', p_actor: 'ebony' })).ok, true);
@@ -136,13 +136,33 @@ try {
   });
   await t('Resend sync batch: only consented+deliverable contacts are pushed; unsubscribes pushed for known Resend contacts; stale mark does not hide a newer change', async () => {
     const c0 = await rpc('resend_sync_batch_p4', { p_limit: 100 }); const emails = c0.map(x => x.email);
-    assert.ok(!emails.includes('maria.lopez@example.com') && !emails.includes('guardian1@example.com'), 'non-subscribers are never uploaded');
+    for (const x of c0.filter(r => ['maria.lopez@example.com', 'guardian1@example.com'].includes(r.email))) assert.equal(x.newsletter, false, 'non-subscribers never get newsletter membership');
+    assert.ok(c0.filter(r => r.email === 'maria.lopez@example.com').every(r => r.emergency === false), 'no enrollment/employment relationship → no emergency membership');
+    assert.equal(c0.find(r => r.email === 'guardian1@example.com')?.emergency, true);
     const sub = c0.find(x => x.email === 'old.parent@example.com'); assert.equal(sub.unsubscribed, false);
     await rpc('resend_sync_mark_p4', { p_id: sub.id, p_resend_id: 'rc_1', p_unsub: false, p_as_of: sub.as_of, p_error: null }); assert.equal((await C('old.parent@example.com')).resend_sync_state, 'synced');
     await rpc('contact_marketing_p4', { p_id: sub.id, p_action: 'unsubscribe', p_evidence: null, p_actor: 'ebony' });
     const c1 = await rpc('resend_sync_batch_p4', { p_limit: 100 }); const u = c1.find(x => x.email === 'old.parent@example.com'); assert.equal(u.unsubscribed, true); assert.equal(u.resend_contact_id, 'rc_1');
     await rpc('resend_sync_mark_p4', { p_id: u.id, p_resend_id: 'rc_1', p_unsub: true, p_as_of: '2000-01-01T00:00:00Z', p_error: null }); assert.equal((await C('old.parent@example.com')).resend_sync_state, 'pending', 'stale mark leaves it pending');
     await rpc('resend_sync_mark_p4', { p_id: u.id, p_resend_id: 'rc_1', p_unsub: true, p_as_of: u.as_of, p_error: null }); assert.equal((await C('old.parent@example.com')).resend_sync_state, 'synced');
+  });
+  await t('EM-1.0: only a signed application records an opt-out; a blank box never clears it; staff change needs evidence; newsletter is independent', async () => {
+    const e = 'optout@example.com', rel = { kind: 'enrollment', status: 'pending', ref: 'app:33333333' }, em = { choice: 'opt_out', version: 'EM-1.0', sha: 'a'.repeat(64) };
+    await cap({ email: e, source: 'website-contact', relationship: rel, emergency: em }); assert.equal((await C(e)).emergency_opt_out_at, null, 'a public form cannot opt anyone out');
+    assert.ok((await elig('critical')).includes(e));
+    await cap({ email: e, source: 'enrollment-application', relationship: rel, emergency: em, newsletter: { choice: 'yes', trust: 'public', source: 'enrollment-application', version: 'NL-1.0', event_key: 'em1' } });
+    const first = (await C(e)).emergency_opt_out_at; assert.ok(first); assert.ok(!(await elig('critical')).includes(e));
+    await cap({ email: e, source: 'enrollment-application', relationship: rel }); await cap({ email: e, source: 'enrollment-application', relationship: rel, emergency: em });
+    assert.equal((await C(e)).emergency_opt_out_at.getTime(), first.getTime(), 'preserved, first date kept');
+    const id = (await C(e)).id, newsletter = (await C(e)).status;
+    const prep = await rpc('critical_prepare_p4', { p_template: 'closure', p_subject: null, p_body: null, p_actor: 'ebony' });
+    assert.equal((await q('select error from website_private.critical_deliveries where send_id=$1 and contact_id=$2', [prep.send_id, id]))[0].error, 'emergency email opted out', 'listed for another contact method');
+    assert.equal((await rpc('emergency_preference_set_p6', { p_contact: id, p_opt_out: false, p_evidence: '', p_actor: 'ebony' })).error, 'evidence_required');
+    const back = await rpc('emergency_preference_set_p6', { p_contact: id, p_opt_out: false, p_evidence: 'signed request (synthetic)', p_actor: 'ebony' }); assert.equal(back.opted_out, false); assert.equal(back.eligible, true);
+    assert.equal((await C(e)).status, newsletter, 'newsletter state untouched');
+    assert.equal((await rpc('emergency_preference_get_p6', { p_contact: id })).opted_out, false);
+    const grants = (await q("select has_function_privilege('anon','public.emergency_preference_set_p6(uuid,boolean,text,text)','execute') a, has_function_privilege('authenticated','public.emergency_preference_set_p6(uuid,boolean,text,text)','execute') b"))[0];
+    assert.deepEqual(grants, { a: false, b: false });
   });
   await t('capture failure is queued and retried separately; never raises to the caller', async () => {
     const bad = await cap({ email: 'queue@example.com', source: 'website-contact', roles: ['not-a-role'] }); assert.equal(bad.queued, true);

@@ -2,7 +2,7 @@
 // (Deno), the REAL SQL migrations/functions (local PostgreSQL 16) and mocked Storage/Auth/Resend. Synthetic data only.
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { startPg } from './pg-local.mjs';
@@ -165,6 +165,21 @@ try {
     assert.match(h1, /Communication Preferences and Authorization/); assert.match(h1, /AUTHORIZED/); assert.match(h1, /NOT AUTHORIZED \(box not checked/); assert.match(h1, /Applies to telephone number\s+\(216\) 555-0144/); assert.match(h1, /Applies to email address\s+pdf\.one@example\.com/);
     assert.match(h1, /Parent \/ guardian 1/); assert.match(h1, /Parent \/ guardian 2/); assert.match(h1, /COMMS-1\.0 \(telephone\/text, email\)/); assert.match(h1, /NL-1\.0 \(newsletter\)/); assert.match(h1, /Recorded \(authorization date and time\)/); assert.match(h1, /I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages/);
     assert.match(h1, /DECLINED — not subscribed/); assert.match(h0, /NOT RECORDED/);
+  });
+
+  await t('EM-1.0: the opt-out box records an opt-out per adult with the wording shown (family language), prints in the H2H PDF only, and a later blank box does not clear it', async () => {
+    const e1 = 'em.one@example.com', e2 = 'em.two@example.com', lang = 'es';
+    const dict = (await import('../i18n/es.mjs')).default;
+    const r = await post('', body130(A({ 'p1.email': e1, 'p2.email': e2, 'p1.emergencyOptOut': true, 'p2.emergencyOptOut': false, 'nl.choice': 'yes' }), { lang })); const j = await r.json(); assert.equal(r.status, 201, JSON.stringify(j));
+    assert.ok(await until(async () => (await appRow(j.reference))?.status === 'complete' && (await ctc(e2))), log.slice(-800));
+    assert.ok((await ctc(e1)).emergency_opt_out_at); assert.equal((await ctc(e2)).emergency_opt_out_at, null);
+    const audit = (await q("select detail from website_private.comms_audit_log where action='emergency_email_opt_out' and contact_id=$1", [(await ctc(e1)).id]))[0].detail;
+    assert.equal(audit.version, 'EM-1.0'); assert.equal(audit.sha, createHash('sha256').update([dict.ui.cmEmergencyLead, dict.comms.emergency].join('\n')).digest('hex'), 'hash matches the text the screen shows');
+    const eligible = (await pg.rpc('comms_recipients_p4', { p_category: 'critical' })).map(x => x.email); assert.ok(!eligible.includes(e1) && eligible.includes(e2));
+    const staff = mailsTo('hearttoheart3095@yahoo.com').filter(m => m.body.attachments?.length === 2).at(-1); const [o, h] = [0, 1].map(i => text(Buffer.from(staff.body.attachments[i].content, 'base64')));
+    assert.match(h, /EXPLICIT OPT-OUT/); assert.match(h, /NO NEW OPT-OUT/); assert.ok(!/EM-1\.0/.test(o));
+    const again = await post('', body130(A({ 'c.first': 'Later', 'p1.email': e1, 'p2.has': 'no', 'p1.emergencyOptOut': false }, ['p2.name', 'p2.email']))); assert.equal(again.status, 201); await new Promise(r => setTimeout(r, 1500));
+    assert.ok((await ctc(e1)).emergency_opt_out_at, 'blank box keeps the earlier opt-out');
   });
 
   await t('17: existing submission functions intact — staff email still carries exactly two PDFs; signatures stored', async () => {
