@@ -142,12 +142,13 @@ try {
     assert.deepEqual(agr.map(a => a.kind), ['acknowledgments', 'attendance', 'contract', 'financial-information', 'withdrawal-termination']); assert.ok(agr.every(a => a.language === 'es'));
     const terms = await q('select * from website_private.enrollment_financial_terms where application_id = $1', [row130.id]); assert.equal(terms.length, 1); assert.equal(terms[0].copay_cents, 1250); assert.equal(terms[0].copay_source, 'parent_reported'); assert.equal(terms[0].status, 'parent_reported');
   });
-  await t('Director email: same two-PDF attachment set plus a status summary with no names, health details or files', async () => {
+  await t('Director email: two PDFs plus the validated supporting documents (management decision 2026-11-25); no names or health details in text or filenames', async () => {
     staffMail = mock.emails.find(e => e.body.subject === `New Child Enrollment Application — ${ref130}`);
-    assert.equal(staffMail.body.attachments.length, 2); assert.deepEqual(staffMail.body.to, ['hearttoheart3095@yahoo.com']); assert.deepEqual(staffMail.body.bcc, ['tohearts25@gmail.com']);
-    const tx = staffMail.body.text; for (const s of ['Parent language: Spanish', 'Contract: PPC-', 'PFCC copayment: Parent-reported amount — NOT confirmed', 'Withdrawal & Termination Policy: Acknowledged', 'Immunization record: 1 file', 'Insurance card (front): 1 file', 'Custody / guardianship / court documents: 1 file', 'staff document page']) assert.ok(tx.includes(s), 'missing: ' + s);
+    assert.equal(staffMail.body.attachments.length, 6, 'two PDFs + four stored supporting files'); assert.deepEqual(staffMail.body.to, ['hearttoheart3095@yahoo.com']); assert.deepEqual(staffMail.body.bcc, ['tohearts25@gmail.com']);
+    const tx = staffMail.body.text; for (const s of ['Parent language: Spanish', 'Contract: PPC-', 'PFCC copayment: Parent-reported amount — NOT confirmed', 'Withdrawal & Termination Policy: Acknowledged', 'Immunization record: 1 file', 'Insurance card (front): 1 file', 'Custody / guardianship / court documents: 1 file', 'Attachment inventory for ' + ref130, 'Confidential enrollment records']) assert.ok(tx.includes(s), 'missing: ' + s);
     for (const s of ['Amira130', 'Okonkwo', 'Peanut', '2022-06-14', '12.50', 'SYN-0000', 'court order']) assert.ok(!tx.includes(s) && !staffMail.body.html.includes(s), 'leaked into staff email: ' + s);
-    assert.ok(!staffMail.body.attachments.some(a => /jpg|png|immun|custody/i.test(a.filename)), 'uploaded files are never attached');
+    for (const a of staffMail.body.attachments.slice(2)) assert.match(a.filename, new RegExp('^' + ref130 + '_(immunization|insurance-front|insurance-back|custody)_[0-9a-f-]{36}\\.(pdf|png|jpg)$'), 'system filename only: ' + a.filename);
+    assert.ok(!staffMail.body.attachments.some(a => /amira|okonkwo|IMG_0001/i.test(a.filename)), 'family filenames are never reused');
   });
   await t('PDFs: contract is the final section; pending sections are marked; insurance stays out of the Ohio PDF', async () => {
     const o = text(Buffer.from(staffMail.body.attachments[0].content, 'base64')), h = text(Buffer.from(staffMail.body.attachments[1].content, 'base64'));
@@ -228,7 +229,7 @@ try {
     assert.equal((await q('select count(*)::int n from website_private.enrollment_agreements where application_id = $1', [row.id]))[0].n, 5);
   });
   await t('optional insurance omitted, private pay, no email: accepted; parent email skipped without harming the application', async () => {
-    const d = structuredClone(sample130); for (const k of Object.keys(d)) if (/^(ins|up|pf)\./.test(k)) delete d[k]; d['c.payment'] = 'private'; d['p1.contactPath'] = 'phone'; delete d['p1.email']; d['c.first'] = 'NoMail';
+    const d = structuredClone(sample130); for (const k of Object.keys(d)) if (/^(ins|up|pf)\./.test(k)) delete d[k]; d['c.payment'] = 'private'; d['p1.contactPath'] = 'phone'; delete d['p1.email']; d['nl.choice'] = 'no'; d['c.first'] = 'NoMail'; // a newsletter 'yes' requires an email (NL-1.0)
     const r = await post('', body130(d)); const j = await r.json(); assert.equal(r.status, 201, JSON.stringify(j));
     assert.ok(await until(async () => (await appRow(j.reference))?.family_email_status === 'skipped'));
     const row = await appRow(j.reference); assert.equal(row.status, 'complete'); assert.equal(row.copay_status, 'not_pfcc');

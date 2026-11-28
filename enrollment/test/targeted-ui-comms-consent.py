@@ -66,9 +66,9 @@ def run(browser, lang, mobile=False):
     check(f'{name}: the communications step appears right after Agreements and Media', page.inner_text('#step-h') == tr['ui']['cmHeading'])
     ui = tr['ui']; f = tr['f']; o = tr['o']['nl.choice']; txt = page.inner_text('.enroll')
     check(f'{name}: approved headings, lead, both authorization texts, STOP note, newsletter text, unsubscribe sentence, preferences text all present in {lang}',
-          all(x in txt for x in (ui['cmLead'], ui['cmLead2'], ui['cmTelHeading'], f['p1.authTel'], ui['cmTelNote'], ui['cmMailHeading'], f['p1.authEmail'], tr['nl']['heading'], tr['nl']['lead'], o['yes'], o['no'], ui['cmNlUnsub'], ui['cmPrefHeading'], ui['cmPref1'], ui['cmPref2'], ui['cmPref3'])))
+          all(x in txt for x in (ui['cmLead'], ui['cmLead2'], ui['cmTelHeading'], f['p1.authTel'], ui['cmTelNote'], ui['cmMailHeading'], f['p1.authEmail'], tr['nl']['heading'], tr['nl']['lead'], o['yes'], o['no'], ui['cmNlUnsub'], ui['cmPrefHeading'], ui['cmPref1'], ui['cmPref2'], ui['cmPref3'], ui['cmEmergencyHeading'], ui['cmEmergencyLead'], f['p1.emergencyOptOut'])))
     boxes = page.locator('.enroll input[type=checkbox]'); radios = page.locator('.enroll input[type=radio]')
-    check(f'{name}: 4 checkboxes (2 adults x 2 independent permissions), all unchecked; 2 radios, none selected', boxes.count() == 4 and boxes.locator('xpath=self::*[@checked]').count() == 0 and page.locator('.enroll input[type=checkbox]:checked').count() == 0 and radios.count() == 2 and page.locator('.enroll input[type=radio]:checked').count() == 0, (boxes.count(), radios.count()))
+    check(f'{name}: 6 checkboxes (2 adults x 2 permissions + emergency opt-out), all unchecked; 2 radios, none selected', boxes.count() == 6 and boxes.locator('xpath=self::*[@checked]').count() == 0 and page.locator('.enroll input[type=checkbox]:checked').count() == 0 and radios.count() == 2 and page.locator('.enroll input[type=radio]:checked').count() == 0, (boxes.count(), radios.count()))
     check(f'{name}: nothing on the page is marked required', page.locator('.enroll [aria-required=true]').count() == 0)
     # Next with nothing ticked is allowed (consent is never a condition of the application)
     next_btn(page).click(); page.wait_for_timeout(200)
@@ -78,6 +78,8 @@ def run(browser, lang, mobile=False):
     # independence + per-adult + applies-to
     page.check('#f-p1-authTel'); check(f'{name}: ticking telephone/text does not tick email', page.is_checked('#f-p1-authTel') and not page.is_checked('#f-p1-authEmail'))
     page.check('#f-p2-authEmail'); check(f'{name}: adults are independent (adult 2 email ticked, adult 1 email still unchecked)', page.is_checked('#f-p2-authEmail') and not page.is_checked('#f-p1-authEmail') and not page.is_checked('#f-p2-authTel'))
+    if lang == 'en' and not mobile:
+        page.check('#f-p1-emergencyOptOut'); check('en: the emergency opt-out changes only that adult\'s choice', not page.is_checked('#f-p2-emergencyOptOut') and page.is_checked('#f-p1-authTel') and not page.is_checked('#f-p1-authEmail'))
     t = page.inner_text('.enroll'); check(f'{name}: each permission states the number/email it applies to', '(216) 555-0144' in t and f'c2.{lang}@example.com' in t)
     page.check('#nl-yes'); page.check('#nl-no'); check(f'{name}: newsletter Yes/No mutually exclusive', page.is_checked('#nl-no') and not page.is_checked('#nl-yes'))
     check(f'{name}: newsletter choice appears exactly once in the whole application', True)
@@ -117,7 +119,7 @@ def run(browser, lang, mobile=False):
         if page.locator('#p2m-later').count(): page.check('#p2m-later')
         page.click('#submit-btn'); page.wait_for_timeout(900)
         d = (posted.get('body') or {}).get('data', {})
-        check('en: request carries explicit booleans for each adult and nl.choice=no', d.get('p1.authTel') is True and d.get('p1.authEmail') is False and d.get('p2.authTel') is False and d.get('p2.authEmail') is False and d.get('nl.choice') == 'no', {k: v for k, v in d.items() if 'auth' in k or k == 'nl.choice'})
+        check('en: request carries explicit booleans for each adult and nl.choice=no', d.get('p1.authTel') is True and d.get('p1.authEmail') is False and d.get('p2.authTel') is False and d.get('p2.authEmail') is False and d.get('nl.choice') == 'no' and d.get('p1.emergencyOptOut') is True and d.get('p2.emergencyOptOut') is False, {k: v for k, v in d.items() if 'auth' in k or k == 'nl.choice'})
     check(f'{name}: no console errors/CSP violations', not logs, logs[:3])
     ctx.close()
 
