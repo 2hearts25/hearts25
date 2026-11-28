@@ -30,7 +30,23 @@
     },
     "tuition-assistance": {
       "title": "Costos y ayuda para el cuidado infantil",
-      "intro": "Llama para consultar las tarifas y la ayuda que acepta el centro. El condado de Cuyahoga puede explicar las opciones y cómo solicitar ayuda."
+      "intro": "Heart to Heart acepta el programa de cuidado infantil con fondos públicos de Ohio (PFCC). Llama al centro para consultar las tarifas actuales. El condado de Cuyahoga puede explicar las opciones de financiamiento y cómo solicitarlas.",
+      "sections": [
+        [
+          "Cuidado infantil con fondos públicos",
+          "El programa Publicly Funded Child Care (PFCC) de Ohio puede ayudar a las familias elegibles a pagar el cuidado infantil. La agencia de tu condado puede explicar cómo solicitarlo y determina la elegibilidad."
+        ]
+      ],
+      "links": [
+        [
+          "Ayuda para el cuidado infantil del condado de Cuyahoga",
+          "county"
+        ],
+        [
+          "Información sobre cuidado infantil en Ohio",
+          "ohio"
+        ]
+      ]
     },
     "family-support": {
       "title": "Apoyo familiar y recursos comunitarios",
@@ -42,11 +58,31 @@
     },
     "about": {
       "title": "Acerca de Heart to Heart",
-      "intro": "Somos un centro infantil en West 25th Street, Cleveland. Damos la bienvenida a padres, abuelos y cuidadores que quieran conocernos."
+      "intro": "Somos un centro infantil en West 25th Street, Cleveland. Damos la bienvenida a padres, abuelos y cuidadores que quieran conocernos.",
+      "sections": [
+        [
+          "Conoce el centro",
+          "Una visita te permite ver las instalaciones, conocer al equipo y hablar sobre lo que busca tu familia."
+        ],
+        [
+          "Lo que las familias pueden preguntarnos",
+          "El cuidado, la comunicación, el aprendizaje a través del juego y cómo trabajamos con las familias."
+        ]
+      ]
     },
     "faq": {
       "title": "Preguntas frecuentes",
-      "intro": "Encuentra respuestas iniciales sobre visitas, inscripción y ayuda para el cuidado infantil."
+      "intro": "Encuentra respuestas iniciales sobre visitas, inscripción y ayuda para el cuidado infantil.",
+      "links": [
+        [
+          "Tarifas y ayuda para el cuidado infantil",
+          "tuition-assistance"
+        ],
+        [
+          "Seguridad y licencia",
+          "safety"
+        ]
+      ]
     },
     "virtual-tour": {
       "title": "Visita virtual",
@@ -54,7 +90,17 @@
     },
     "parents": {
       "title": "Recursos para padres",
-      "intro": "Consulta al centro sobre formularios, políticas y avisos. Los documentos aprobados se añadirán cuando estén disponibles."
+      "intro": "Consulta al centro sobre formularios, políticas y avisos. Los documentos aprobados se añadirán cuando estén disponibles.",
+      "links": [
+        [
+          "Inscripción",
+          "enrollment"
+        ],
+        [
+          "Ayuda para el cuidado infantil",
+          "tuition-assistance"
+        ]
+      ]
     },
     "community": {
       "title": "Comunidad y eventos",
@@ -80,6 +126,26 @@
     "nondiscrimination": {
       "title": "Declaración de no discriminación",
       "intro": "Consulta al centro sobre sus prácticas de no discriminación o para hablar de una inquietud."
+    },
+    "enrollment": {
+      "sections": [
+        [
+          "Empieza con una conversación",
+          "Inscríbete en línea para compartir tus datos de contacto o llama al centro para hablar de tus necesidades de cuidado infantil."
+        ],
+        [
+          "Visita el centro",
+          "Habla con el equipo y pregunta por las rutinas, los horarios y lo que necesita tu hijo."
+        ],
+        [
+          "Prepara tus documentos",
+          "Pregunta al centro qué documentos necesita y cómo entregarlos de forma segura."
+        ],
+        [
+          "Confirma el inicio",
+          "El centro podrá confirmar la admisión y la fecha de inicio después de revisar tu información de inscripción."
+        ]
+      ]
     }
   },
   "ar": {
@@ -113,7 +179,23 @@
     },
     "tuition-assistance": {
       "title": "الرسوم والمساعدة في رعاية الأطفال",
-      "intro": "اتصل للاستفسار عن الرسوم والمساعدات التي يقبلها المركز. يمكن لمقاطعة كاياهوغا شرح طرق التمويل والتقديم."
+      "intro": "يقبل مركز Heart to Heart برنامج رعاية الأطفال الممولة من القطاع العام في أوهايو (PFCC). اتصلوا بالمركز لمعرفة الرسوم الحالية. يمكن لمقاطعة كوياهوغا شرح خيارات التمويل وكيفية التقديم.",
+      "sections": [
+        [
+          "رعاية الأطفال الممولة من القطاع العام",
+          "قد يساعد برنامج رعاية الأطفال الممولة من القطاع العام في أوهايو (PFCC) الأسر المؤهلة على دفع تكاليف الرعاية. يمكن لوكالة المقاطعة شرح طريقة التقديم وتحديد الأهلية."
+        ]
+      ],
+      "links": [
+        [
+          "مساعدة رعاية الأطفال في مقاطعة كوياهوغا",
+          "county"
+        ],
+        [
+          "معلومات عن رعاية الأطفال في أوهايو",
+          "ohio"
+        ]
+      ]
     },
     "family-support": {
       "title": "دعم الأسرة والموارد المجتمعية",
@@ -125,11 +207,31 @@
     },
     "about": {
       "title": "عن مركز هارت تو هارت",
-      "intro": "نحن مركز لرعاية الأطفال في شارع 25 الغربي في كليفلاند. نرحب بالآباء والأجداد ومقدمي الرعاية لزيارة المركز والتعرّف علينا."
+      "intro": "نحن مركز لرعاية الأطفال في شارع 25 الغربي في كليفلاند. نرحب بالآباء والأجداد ومقدمي الرعاية لزيارة المركز والتعرّف علينا.",
+      "sections": [
+        [
+          "تعرّفوا على المركز",
+          "تتيح لكم الزيارة رؤية المكان ولقاء الفريق والحديث عمّا تبحث عنه أسرتكم."
+        ],
+        [
+          "ما يمكن للأسر أن تسألنا عنه",
+          "الرعاية والتواصل والتعلّم من خلال اللعب وكيف نعمل مع الأسر."
+        ]
+      ]
     },
     "faq": {
       "title": "الأسئلة الشائعة",
-      "intro": "اطّلع على أسئلة شائعة حول الزيارات والتسجيل والمساعدة في رعاية الأطفال."
+      "intro": "اطّلع على أسئلة شائعة حول الزيارات والتسجيل والمساعدة في رعاية الأطفال.",
+      "links": [
+        [
+          "الرسوم والمساعدة في رعاية الأطفال",
+          "tuition-assistance"
+        ],
+        [
+          "السلامة والترخيص",
+          "safety"
+        ]
+      ]
     },
     "virtual-tour": {
       "title": "جولة افتراضية",
@@ -137,7 +239,17 @@
     },
     "parents": {
       "title": "موارد للأهل",
-      "intro": "اسأل المركز عن النماذج والسياسات والإعلانات. سنضيف المستندات المعتمدة عند توفرها."
+      "intro": "اسأل المركز عن النماذج والسياسات والإعلانات. سنضيف المستندات المعتمدة عند توفرها.",
+      "links": [
+        [
+          "التسجيل",
+          "enrollment"
+        ],
+        [
+          "المساعدة في رعاية الأطفال",
+          "tuition-assistance"
+        ]
+      ]
     },
     "community": {
       "title": "المجتمع والفعاليات",
@@ -163,6 +275,26 @@
     "nondiscrimination": {
       "title": "بيان عدم التمييز",
       "intro": "تواصل مع المركز للسؤال عن ممارسات عدم التمييز أو لمناقشة أي مخاوف."
+    },
+    "enrollment": {
+      "sections": [
+        [
+          "ابدؤوا بمحادثة",
+          "سجّلوا عبر الإنترنت لمشاركة بيانات التواصل، أو اتصلوا بالمركز لمناقشة احتياجاتكم من رعاية الأطفال."
+        ],
+        [
+          "زوروا المركز",
+          "تحدثوا مع الفريق واسألوا عن الروتين اليومي والمواعيد واحتياجات طفلكم."
+        ],
+        [
+          "جهّزوا أوراقكم",
+          "اسألوا المركز عن الوثائق المطلوبة وطريقة تقديمها بشكل آمن."
+        ],
+        [
+          "أكّدوا موعد البدء",
+          "يمكن للمركز تأكيد القبول وتاريخ البدء بعد مراجعة معلومات التسجيل."
+        ]
+      ]
     }
   },
   "sw": {
@@ -196,7 +328,23 @@
     },
     "tuition-assistance": {
       "title": "Ada na msaada wa malezi ya watoto",
-      "intro": "Piga simu uulize ada na msaada unaokubaliwa. Kaunti ya Cuyahoga inaweza kueleza jinsi ya kupata ufadhili."
+      "intro": "Heart to Heart inakubali mpango wa Ohio wa malezi ya watoto unaofadhiliwa na umma (PFCC). Piga simu kituoni kuuliza ada za sasa. Kaunti ya Cuyahoga inaweza kueleza chaguo za ufadhili na jinsi ya kutuma maombi.",
+      "sections": [
+        [
+          "Malezi ya watoto yanayofadhiliwa na umma",
+          "Mpango wa Ohio wa Publicly Funded Child Care (PFCC) unaweza kusaidia familia zinazostahiki kulipia malezi. Wakala wa kaunti yako anaweza kueleza jinsi ya kuomba na ndiye anayeamua ustahiki."
+        ]
+      ],
+      "links": [
+        [
+          "Msaada wa malezi ya watoto wa Kaunti ya Cuyahoga",
+          "county"
+        ],
+        [
+          "Maelezo ya malezi ya watoto Ohio",
+          "ohio"
+        ]
+      ]
     },
     "family-support": {
       "title": "Msaada kwa familia na huduma za jamii",
@@ -208,11 +356,31 @@
     },
     "about": {
       "title": "Kuhusu Heart to Heart",
-      "intro": "Sisi ni kituo cha malezi kwenye West 25th Street, Cleveland. Wazazi, babu na bibi, na walezi wanakaribishwa kututembelea."
+      "intro": "Sisi ni kituo cha malezi kwenye West 25th Street, Cleveland. Wazazi, babu na bibi, na walezi wanakaribishwa kututembelea.",
+      "sections": [
+        [
+          "Kifahamu kituo",
+          "Ziara inakupa nafasi ya kuona mazingira, kukutana na timu na kuzungumzia kile familia yako inatafuta."
+        ],
+        [
+          "Mambo ambayo familia zinaweza kutuuliza",
+          "Malezi, mawasiliano, kujifunza kupitia mchezo na jinsi tunavyoshirikiana na familia."
+        ]
+      ]
     },
     "faq": {
       "title": "Maswali yanayoulizwa mara kwa mara",
-      "intro": "Pata majibu ya awali kuhusu ziara, uandikishaji na msaada wa malezi."
+      "intro": "Pata majibu ya awali kuhusu ziara, uandikishaji na msaada wa malezi.",
+      "links": [
+        [
+          "Ada na msaada wa malezi ya watoto",
+          "tuition-assistance"
+        ],
+        [
+          "Usalama na leseni",
+          "safety"
+        ]
+      ]
     },
     "virtual-tour": {
       "title": "Ziara pepe",
@@ -220,7 +388,17 @@
     },
     "parents": {
       "title": "Rasilimali kwa wazazi",
-      "intro": "Uliza kituo kuhusu fomu, sera na matangazo. Nyaraka zilizoidhinishwa zitaongezwa zikipatikana."
+      "intro": "Uliza kituo kuhusu fomu, sera na matangazo. Nyaraka zilizoidhinishwa zitaongezwa zikipatikana.",
+      "links": [
+        [
+          "Usajili",
+          "enrollment"
+        ],
+        [
+          "Msaada wa malezi ya watoto",
+          "tuition-assistance"
+        ]
+      ]
     },
     "community": {
       "title": "Jamii na matukio",
@@ -246,6 +424,26 @@
     "nondiscrimination": {
       "title": "Taarifa ya kutobagua",
       "intro": "Wasiliana na kituo kuhusu utaratibu wa kutobagua au kueleza wasiwasi wako."
+    },
+    "enrollment": {
+      "sections": [
+        [
+          "Anza kwa mazungumzo",
+          "Jisajili mtandaoni ili kutupa maelezo yako ya mawasiliano, au piga simu kituoni kuzungumzia mahitaji yako ya malezi ya watoto."
+        ],
+        [
+          "Tembelea kituo",
+          "Zungumza na timu na uulize kuhusu ratiba za kila siku, saa na mahitaji ya mtoto wako."
+        ],
+        [
+          "Andaa nyaraka zako",
+          "Uliza kituo ni nyaraka gani zinahitajika na jinsi ya kuziwasilisha kwa usalama."
+        ],
+        [
+          "Thibitisha kuanza",
+          "Kituo kinaweza kuthibitisha kukubaliwa na tarehe ya kuanza baada ya kupitia maelezo yako ya usajili."
+        ]
+      ]
     }
   },
   "fr": {
@@ -279,7 +477,23 @@
     },
     "tuition-assistance": {
       "title": "Tarifs et aides à la garde d’enfants",
-      "intro": "Appelez pour connaître les tarifs actuels et les aides acceptées. Le comté de Cuyahoga peut expliquer comment demander un financement."
+      "intro": "Heart to Heart accepte le programme de garde d’enfants financée par l’État de l’Ohio (PFCC). Appelez le centre pour connaître les tarifs actuels. Le comté de Cuyahoga peut expliquer les aides possibles et la façon d’en faire la demande.",
+      "sections": [
+        [
+          "Garde d’enfants financée par des fonds publics",
+          "Le programme Publicly Funded Child Care (PFCC) de l’Ohio peut aider les familles admissibles à payer la garde. L’agence de votre comté peut expliquer comment faire la demande et détermine l’admissibilité."
+        ]
+      ],
+      "links": [
+        [
+          "Aide à la garde d’enfants du comté de Cuyahoga",
+          "county"
+        ],
+        [
+          "Informations sur la garde d’enfants en Ohio",
+          "ohio"
+        ]
+      ]
     },
     "family-support": {
       "title": "Soutien aux familles et ressources locales",
@@ -291,11 +505,31 @@
     },
     "about": {
       "title": "À propos de Heart to Heart",
-      "intro": "Nous sommes un centre de garde sur West 25th Street à Cleveland. Les parents, grands-parents et autres responsables sont les bienvenus."
+      "intro": "Nous sommes un centre de garde sur West 25th Street à Cleveland. Les parents, grands-parents et autres responsables sont les bienvenus.",
+      "sections": [
+        [
+          "Découvrez le centre",
+          "Une visite vous permet de voir les lieux, de rencontrer l’équipe et de parler de ce que recherche votre famille."
+        ],
+        [
+          "Les questions que les familles peuvent nous poser",
+          "L’accueil, la communication, l’apprentissage par le jeu et notre façon de travailler avec les familles."
+        ]
+      ]
     },
     "faq": {
       "title": "Questions fréquentes",
-      "intro": "Trouvez des réponses sur les visites, l’inscription et les aides à la garde d’enfants."
+      "intro": "Trouvez des réponses sur les visites, l’inscription et les aides à la garde d’enfants.",
+      "links": [
+        [
+          "Tarifs et aide à la garde d’enfants",
+          "tuition-assistance"
+        ],
+        [
+          "Sécurité et agrément",
+          "safety"
+        ]
+      ]
     },
     "virtual-tour": {
       "title": "Visite virtuelle",
@@ -303,7 +537,17 @@
     },
     "parents": {
       "title": "Ressources pour les parents",
-      "intro": "Demandez au centre les formulaires, politiques et avis en vigueur. Les documents approuvés seront ajoutés dès qu’ils seront disponibles."
+      "intro": "Demandez au centre les formulaires, politiques et avis en vigueur. Les documents approuvés seront ajoutés dès qu’ils seront disponibles.",
+      "links": [
+        [
+          "Inscription",
+          "enrollment"
+        ],
+        [
+          "Aide à la garde d’enfants",
+          "tuition-assistance"
+        ]
+      ]
     },
     "community": {
       "title": "Communauté et événements",
@@ -329,6 +573,26 @@
     "nondiscrimination": {
       "title": "Déclaration de non-discrimination",
       "intro": "Contactez le centre pour poser une question sur ses pratiques de non-discrimination ou faire part d’une préoccupation."
+    },
+    "enrollment": {
+      "sections": [
+        [
+          "Commencez par un échange",
+          "Inscrivez-vous en ligne pour nous transmettre vos coordonnées, ou appelez le centre pour parler de vos besoins de garde."
+        ],
+        [
+          "Visitez le centre",
+          "Échangez avec l’équipe et posez vos questions sur les routines, les horaires et les besoins de votre enfant."
+        ],
+        [
+          "Préparez vos documents",
+          "Demandez au centre quels documents sont nécessaires et comment les transmettre en toute sécurité."
+        ],
+        [
+          "Confirmez la date de début",
+          "Le centre pourra confirmer l’admission et la date de début après avoir examiné vos informations d’inscription."
+        ]
+      ]
     }
   }
 }

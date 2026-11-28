@@ -38,7 +38,7 @@ const moreLabels = {en:'More',es:'Más',ar:'المزيد',sw:'Zaidi',fr:'Plus'};
 const portalSlug = 'parent-portal';
 const brand = 'Heart to Heart Enrichment Center';
 const licenseNumber = '000000300622';
-const awardAsset = '/assets/ohio-sutq-bronze.png';
+const awardAsset = '/assets/ohio-sutq-bronze.webp';
 const tel = 'tel:+12169386771';
 const phone = '<bdi dir="ltr">(216) 938-6771</bdi>';
 const address = '<bdi dir="ltr">3095 W. 25th Street<br>Cleveland, OH 44113</bdi>';
@@ -68,6 +68,7 @@ const childcareBusiness = {
   '@id': site + '/#childcare-center',
   name: brand,
   url: site + '/',
+  logo: site + '/assets/logo-512.png',
   telephone: '+1-216-938-6771',
   address: {
     '@type': 'PostalAddress',
@@ -78,10 +79,14 @@ const childcareBusiness = {
     addressCountry: 'US'
   },
   identifier: {'@type':'PropertyValue',name:'Ohio child care center license number',value:licenseNumber},
+  foundingDate: '2014',
   award: 'Ohio Step Up To Quality Bronze',
   sameAs: [external.provider, external.startingPoint],
+  paymentAccepted: 'Ohio Publicly Funded Child Care (PFCC)',
   areaServed: {'@type':'City',name:'Cleveland, Ohio'}
 };
+// Programs listed in structured data are the same program cards and links shown on the homepage.
+const programCatalog = language => ({'@type':'OfferCatalog',name:locales[language].nav[0],itemListElement:locales[language].cards.map(([name],index) => ({'@type':'Offer',itemOffered:{'@type':'Service',name,url:site + path(language,agePages[index])}}))});
 const virtualStatus = {en:'Coming Soon',es:'Próximamente',ar:'قريبًا',sw:'Inakuja hivi karibuni',fr:'Bientôt disponible'};
 const path = (language, page = '') => '/' + [language === 'en' ? '' : language, page].filter(Boolean).map(part => part + '/').join('');
 const escape = str => String(str).replace(/[&<>"']/g, char => ({
@@ -176,8 +181,8 @@ function frame(language, slug, title, description, body, meta = {}) {
 ${indexable ? '' : '<meta name="robots" content="noindex,nofollow">'}
 <title>${escape(meta.fullTitle ?? (meta.metaTitle ?? title) + ' | ' + brand)}</title><meta name="description" content="${escape(description)}">
 ${indexable ? `<link rel="canonical" href="${url}">` + alternate : ''}
-<meta property="og:title" content="${escape(meta.fullTitle ?? meta.metaTitle ?? title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="${socialLocales[language]}">${socialAlternates}<meta property="og:site_name" content="${brand}"><meta property="og:image" content="${socialImage}"><meta property="og:image:alt" content="${escape(t.alts[0])}">${meta.jsonld ? '<script type="application/ld+json">' + JSON.stringify(meta.jsonld).replace(/</g,'\\u003c') + '</script>' : ''}
-<link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/language.js"></script>${showFooterNl ? '<script defer src="/assets/newsletter.js"></script>' : ''}${privatePages.includes(slug) ? '' : '<script defer src="/assets/analytics.js"></script>'}${formScript}
+<meta property="og:title" content="${escape(meta.fullTitle ?? meta.metaTitle ?? title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="${socialLocales[language]}">${socialAlternates}<meta name="twitter:card" content="summary_large_image"><meta property="og:site_name" content="${brand}"><meta property="og:image" content="${socialImage}"><meta property="og:image:alt" content="${escape(t.alts[0])}">${meta.jsonld ? '<script type="application/ld+json">' + JSON.stringify(meta.jsonld).replace(/</g,'\\u003c') + '</script>' : ''}
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/language.js"></script>${showFooterNl ? '<script defer src="/assets/newsletter.js"></script>' : ''}${privatePages.includes(slug) ? '' : '<script defer src="/assets/analytics.js"></script>'}${formScript}
 </head><body${showMobileBar ? ' class="has-mobile-bar"' : ''}>
 ${link('#main',t.skip,'class="skip"')}
 ${header(language,page,slug,{tour,register,portal,virtualNav})}
@@ -192,7 +197,7 @@ ${suggestion}
 }
 
 function photo(t, name, index, eager = false) {
-  return `<figure class="feature"><img src="/assets/${name}-1200.webp" srcset="/assets/${name}-640.webp 640w, /assets/${name}-1200.webp 1200w" sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1280px) 50vw, 630px" width="1200" height="${index ? 800 : 675}" alt="${escape(t.alts[index])}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}><figcaption>${escape(t.photos)}</figcaption></figure>`;
+  return `<figure class="feature"><img src="/assets/${name}-1200.webp" srcset="/assets/${name}-640.webp 640w, /assets/${name}-800.webp 800w, /assets/${name}-1200.webp 1200w" sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1280px) 50vw, 630px" width="1200" height="${index ? 800 : 675}" alt="${escape(t.alts[index])}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}><figcaption>${escape(t.photos)}</figcaption></figure>`;
 }
 
 function portalPage(language) {
@@ -239,7 +244,7 @@ function homepage(language) {
   const offer = p0[language];
   const route = key => path(language,key);
   return `<section class="hero-band"><div class="hero wrap">
-<div class="hero-copy"><span class="eyebrow">${escape(t.where)}</span><h1>${escape(t.home[0])}<em>${escape(t.home[1])}</em></h1><p>${escape(t.home[2])}</p>
+<div class="hero-copy"><h1><span class="eyebrow">${escape(t.where)}</span> ${escape(t.home[0])}<em>${escape(t.home[1])}</em></h1><p>${escape(t.home[2])}</p>
 <div class="actions">${button(route('register'),registrations[language].title)}<div class="tour-choices">${button(route('tour'),t.tour,true)}${link(route('virtual-tour'),virtualTour[language].title,'class="virtual-pill"')}</div>${button(route('request-information'),p0[language][0],true)}${button(tel,t.call,true)}</div></div>
 ${photo(t,'classroom',0,true)}</div></section>
 ${qualitySection(language,true)}
@@ -258,7 +263,7 @@ const overrides = await read('./page-translations.json');
 function qualitySection(language, onHome = false) {
   const q = trust[language];
   return `<section class="quality${onHome ? ' quality-summary' : ''}" aria-labelledby="quality-heading"><div class="${onHome ? 'wrap ' : ''}quality-inner">
-<img class="quality-award" src="${awardAsset}" width="256" height="364" alt="${escape(q.alt)}">
+<img class="quality-award"${onHome ? ' loading="lazy"' : ''} src="${awardAsset}" width="256" height="364" alt="${escape(q.alt)}">
 <div class="quality-copy">
 <h2 id="quality-heading">${escape(q.rating)}</h2>
 <p>${escape(onHome ? homeCopy[language].licensed : q.system)}</p>
@@ -339,11 +344,24 @@ function informationPage(language) {
   const form = requestInfoForm({ copy: { ...forms[language], type: p0[language][0], consent: p0[language][2] }, ui, language, path, locales, escape, action: formEndpoint });
   return { title: ui.h1, intro: ui.lead, body: '<article class="page section wrap"><h1>' + escape(ui.h1) + '</h1><p class="intro">' + escape(ui.lead) + '</p><section class="note" aria-labelledby="overview-heading"><h2 id="overview-heading">' + escape(ui.overview) + '</h2><ul>' + ui.items.map(item => '<li>' + escape(item) + '</li>').join('') + '</ul></section>' + form + '</article>' };
 }
+// The 2026 family dinner is listed only until it ends; builds made afterwards leave it out.
+const thanksgivingEnds = Date.parse('2026-11-25T15:00:00-05:00');
 function thanksgivingDinner([title, date, invitation, menu, closing, locationLabel, contactLabel]) {
   return `<section><h2>${escape(title)}</h2><p><strong>${escape(date)}</strong></p>
 <p>${escape(invitation)}</p><p>${escape(menu)}</p><p>${escape(closing)}</p>
 <p><strong>${escape(locationLabel)}</strong> <bdi dir="ltr">Heart to Heart Enrichment Center</bdi><br><bdi dir="ltr">3095 W. 25th Street</bdi><br><bdi dir="ltr">Cleveland, OH 44113</bdi></p>
-<p><strong>${escape(contactLabel)}</strong> <bdi dir="ltr">${link(tel, phone)}</bdi></p></section>`;
+<p><strong>${escape(contactLabel)}</strong> <a href="${tel}">${phone}</a></p></section>`;
+}
+// Search description for a policy page: the opening sentences of the approved policy text in the same language.
+function policySummary(copy) {
+  const opening = copy.split(/\r?\n\r?\n/).find(block => !/^(#|\*\*|- )/.test(block) && !block.includes('•') && block.length > 80);
+  if (!opening) return undefined;
+  const text = opening.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1');
+  const sentences = text.match(/[^.!?؟]+[.!?؟]+[”"»)]*\s*/g) ?? [text];
+  let summary = sentences.shift().trim();
+  while (sentences.length && summary.length + sentences[0].trim().length < 160) summary += ' ' + sentences.shift().trim();
+  // A single long opening sentence is shortened at a word boundary so search results do not cut it mid-word.
+  return summary.length > 165 ? summary.slice(0, summary.lastIndexOf(' ', 157)).replace(/[,;:،]$/,'') + '…' : summary;
 }
 function policyBody(copy) {
   const inline = text => {
@@ -373,7 +391,7 @@ function policyBody(copy) {
   return sections[0] + sections.slice(1).map(section => '<section>' + section + '</section>').join('');
 }
 function pageContent(language, slug) {
-  if (slug === 'virtual-tour') return {title:virtualTour[language].title,intro:virtualTour[language].visit,description:`${virtualStatus[language]}. ${virtualTour[language].visit}`,body:virtualTourPreview(language,true)};
+  if (slug === 'virtual-tour') return {title:virtualTour[language].title,fullTitle:p1[language].seo.meta[slug]?.[2],intro:virtualTour[language].visit,description:p1[language].seo.meta[slug]?.[1] ?? `${virtualStatus[language]}. ${virtualTour[language].visit}`,body:virtualTourPreview(language,true)};
   const t = locales[language];
   const q = trust[language];
   const english = pages[slug];
@@ -406,9 +424,9 @@ function pageContent(language, slug) {
   const seo = p1[language].seo.meta[slug];
   const policy = policies[language][slug];
   return {
-    title: page.title, intro:page.intro, metaTitle: seo?.[0], description: showRating ? `${q.rating}. ${seo?.[1] ?? page.intro}` : seo?.[1],
-    body: policy ? `<article class="page section wrap">${policyBody(policy)}${actions}</article>` : `<article class="page section wrap">${hasEnglish ? `<p class="note">${escape(t.fallback)}</p>` : ''}
-<h1>${escape(page.title)}</h1><p class="intro">${escape(page.intro)}</p>${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving ? thanksgivingDinner(page.thanksgiving) : ''}
+    title: page.title, intro:page.intro, metaTitle: seo?.[0], fullTitle: seo?.[2], description: policy ? policySummary(policy) : showRating && `${q.rating}. ${seo?.[1] ?? page.intro}`.length <= 165 ? `${q.rating}. ${seo?.[1] ?? page.intro}` : seo?.[1],
+    body: policy ? `<article class="page policy section wrap">${policyBody(policy)}${actions}</article>` : `<article class="page section wrap">${hasEnglish ? `<p class="note">${escape(t.fallback)}</p>` : ''}
+<h1>${escape(language === 'en' && page.h1 || page.title)}</h1><p class="intro">${escape(page.intro)}</p>${language === 'en' && page.local ? `<p>${escape(page.local)}${page.localLink ? ' ' + link(path(language,page.localLink[1]),page.localLink[0]) : ''}</p>` : ''}${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving && Date.now() < thanksgivingEnds ? thanksgivingDinner(page.thanksgiving) : ''}
 ${slug === 'about' ? `<section><h2>${escape(q.about[0])}</h2><p>${escape(q.about[1])}</p><p>${escape(q.about[2])}</p><p>${escape(p1[language].home.cards[7][1])}</p><p>${link(path(language,'community'),t.footer[6])}</p></section>` : ''}
 ${showRating && slug !== 'faq' ? `<p class="note">${link(path(language,'safety'),q.rating)}</p>` : ''}
 ${['enrollment','parents'].includes(slug) ? `<p class="actions">${button(path(language,portalSlug),portalByLocale[language].ui.title,true)}</p>` : ''}
@@ -446,12 +464,17 @@ await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('asse
 await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(portalByLocale),'utf8');
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
 for (const name of ['app.js','documents.js','staff.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
+// Search title/description overrides (p1.json) for pages that are not built by pageContent.
+function withSeo(language, slug, page) {
+  const entry = p1[language].seo.meta[slug];
+  return entry ? {...page, metaTitle:entry[0], description:entry[1], fullTitle:entry[2]} : page;
+}
 let count = 0;
 const indexable = [];
 for (const language of languages) {
   const t = locales[language];
   const seoHome = p1[language].seo;
-  const pagesForLocale = {'':{title:t.home.slice(0,2).join(''),description:seoHome.home_desc,fullTitle:seoHome.home_title,jsonld:childcareBusiness,body:homepage(language)},...registrationPages(language),'request-information':informationPage(language),[portalSlug]:portalPage(language)};
+  const pagesForLocale = {'':{title:t.home.slice(0,2).join(''),description:seoHome.home_desc,fullTitle:seoHome.home_title,jsonld:{...childcareBusiness,description:seoHome.home_desc,hasOfferCatalog:programCatalog(language)},body:homepage(language)},...registrationPages(language),'request-information':withSeo(language,'request-information',informationPage(language)),[portalSlug]:withSeo(language,portalSlug,portalPage(language))};
   const infoConfirmation = forms[language].received;
   const ri = requestInfo[language];
   pagesForLocale['information-received'] = {title:ri.doneTitle,intro:ri.doneBody,body:`<article class="page section wrap"><div class="done"><h1>${escape(ri.doneTitle)}</h1><p class="intro">${escape(ri.doneBody)}</p><p>${escape(ri.doneCall)} <a href="${tel}">${phone}</a><br>${escape(ri.hours)}</p><div class="actions">${button(path(language),ri.home)}</div></div></article>`};

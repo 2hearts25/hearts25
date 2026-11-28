@@ -39,6 +39,12 @@
         "School-age care",
         "programs/school-age"
       ]
+    ],
+    "h1": "Child Care Programs in Cleveland",
+    "local": "Our licensed early learning center on West 25th Street offers daycare and preschool in Cleveland, plus before- and after-school care for school-age children.",
+    "localLink": [
+      "Child care assistance and PFCC",
+      "tuition-assistance"
     ]
   },
   "our-day": {
@@ -82,11 +88,13 @@
         "Confirm your start",
         "The center can confirm acceptance and a start date once it has reviewed your enrollment information."
       ]
-    ]
+    ],
+    "h1": "Daycare Enrollment in Cleveland",
+    "local": "Enroll with our free online application, or call our West 25th Street center to ask about availability."
   },
   "tuition-assistance": {
     "title": "Tuition and childcare assistance",
-    "intro": "Call the center to request current tuition and ask what assistance it accepts. Cuyahoga County can explain funding and application options.",
+    "intro": "Heart to Heart accepts Ohio Publicly Funded Child Care (PFCC). Call the center for current tuition. Cuyahoga County can explain funding and application options.",
     "sections": [
       [
         "Publicly Funded Child Care",
@@ -102,7 +110,9 @@
         "Ohio childcare information",
         "ohio"
       ]
-    ]
+    ],
+    "h1": "PFCC and Child Care Assistance in Cleveland",
+    "local": "Looking for a daycare that accepts vouchers in Cleveland? Heart to Heart welcomes families using Ohio’s subsidized Publicly Funded Child Care (PFCC) program."
   },
   "family-support": {
     "title": "Family support and community resources",
@@ -126,7 +136,9 @@
         "Cuyahoga County resources",
         "county"
       ]
-    ]
+    ],
+    "h1": "Family Support Services in Cleveland",
+    "local": "We offer wraparound family support, including help understanding child care benefits and enrollment steps."
   },
   "safety": {
     "title": "Safety and licensing",
@@ -156,7 +168,8 @@
         "What families can ask us about",
         "Care, communication, learning through play, and how we work with families."
       ]
-    ]
+    ],
+    "h1": "About Our Licensed Cleveland Child Care Center"
   },
   "faq": {
     "title": "Frequently asked questions",
@@ -212,13 +225,17 @@
         "Safety and licensing",
         "safety"
       ]
-    ]
+    ],
+    "h1": "Child Care and Enrollment Questions"
   },
   "tour": {
-    "title": "Come see Heart to Heart"
+    "title": "Come see Heart to Heart",
+    "h1": "Tour Our Cleveland Child Care Center"
   },
   "contact": {
-    "title": "Contact and directions"
+    "title": "Contact and directions",
+    "h1": "Contact Our Daycare on West 25th Street",
+    "local": "We are on Cleveland’s West Side (44113), near the MetroHealth Main Campus and the Clark-Fulton, Tremont, Ohio City, Brooklyn Centre and Stockyards neighborhoods."
   },
   "virtual-tour": {
     "title": "Virtual tour",
@@ -280,17 +297,35 @@
   "programs/infants-toddlers": {
     "title": "Infants & toddlers",
     "intro": "Ask the center about current care for babies and toddlers. On a visit, you can ask about how caregivers help children settle in, rest, and adjust to new routines.",
-    "age": "infant-toddler"
+    "age": "infant-toddler",
+    "h1": "Infant & Toddler Daycare in Cleveland",
+    "local": "Heart to Heart offers infant child care and toddler daycare at our licensed center on West 25th Street in Cleveland.",
+    "localLink": [
+      "Child care assistance and PFCC",
+      "tuition-assistance"
+    ]
   },
   "programs/preschool": {
     "title": "Preschool",
     "intro": "Ask about preschool availability and how children spend their time learning, playing, and making friends.",
-    "age": "preschool"
+    "age": "preschool",
+    "h1": "Preschool in Cleveland, Ohio",
+    "local": "Our Cleveland preschool program on West 25th Street builds the early learning skills that help children get ready for kindergarten.",
+    "localLink": [
+      "Child care assistance and PFCC",
+      "tuition-assistance"
+    ]
   },
   "programs/school-age": {
     "title": "School-age care",
     "intro": "Ask about current care options, schedules, and availability for school-age children.",
-    "age": "school-age"
+    "age": "school-age",
+    "h1": "Before- and After-School Care in Cleveland",
+    "local": "Our school-age child care on West 25th Street supports children before and after school.",
+    "localLink": [
+      "Child care assistance and PFCC",
+      "tuition-assistance"
+    ]
   },
   "nondiscrimination": {
     "title": "Nondiscrimination statement",

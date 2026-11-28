@@ -1,0 +1,2 @@
+# Send the default Netlify address to the official domain so only hearts25.com is indexed.
+https://heart-to-heart-enrichment.netlify.app/* https://hearts25.com/:splat 301!
