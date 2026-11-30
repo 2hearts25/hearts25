@@ -131,7 +131,7 @@ function control(f, { get, set, ctx, path, cond }) {
   const text = (type, extra = {}) => h('div', { class: 'field' },
     h('label', { for: id }, label, reqMark(required)),
     help,
-    (type === 'textarea' ? h('textarea', { id, maxlength: f.x, rows: 4, dir: 'auto' }, get() ?? '') : h('input', { id, type, maxlength: f.x, autocomplete: f.ac && f.ac !== 'off' ? f.ac : (f.ac === 'off' ? 'off' : undefined), dir: ['email', 'tel', 'date', 'time'].includes(type) ? 'ltr' : 'auto', value: get() ?? '', ...extra })),
+    (type === 'textarea' ? h('textarea', { id, maxlength: f.x, rows: 4, dir: 'auto' }, get() ?? '') : h('input', { id, type, maxlength: f.x, autocomplete: f.ac && f.ac !== 'off' ? f.ac : (f.ac === 'off' ? 'off' : undefined), dir: ['email', 'tel', 'date', 'time'].includes(type) || (lang === 'ar' && ['zip', 'money'].includes(f.v)) ? 'ltr' : 'auto', value: get() ?? '', ...extra })),
     err);
   const wire = el => {
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => { set(e.target.value); if (S.errors[key]) { delete S.errors[key]; e.target.removeAttribute('aria-invalid'); document.getElementById('err-' + id)?.remove(); } });

@@ -5,7 +5,7 @@ export default {
   },
   "ui": {
     "cmHeading": "Mapendeleo ya Mawasiliano na Idhini",
-    "cmLead": "Heart to Heart Enrichment Center hutumia simu, ujumbe mfupi wa maandishi na barua pepe kuwasiliana taarifa muhimu kuhusu malezi ya mtoto wako, mahudhurio, uendeshaji wa kituo na usalama.",
+    "cmLead": "Heart to Heart Enrichment Center hutumia simu, ujumbe mfupi wa maandishi na barua pepe kuwasilisha taarifa muhimu kuhusu malezi ya mtoto wako, mahudhurio, uendeshaji wa kituo na usalama.",
     "cmLead2": "Tafadhali pitia mapendeleo yako ya mawasiliano hapa chini.",
     "cmTelHeading": "Idhini ya Simu na Ujumbe Mfupi wa Maandishi",
     "cmTelNote": "Idadi ya ujumbe hutofautiana. Gharama za ujumbe na data zinaweza kutumika. Ujumbe wa kiotomatiki utakapopatikana, unaweza kujibu STOP ili kuacha kupokea ujumbe wa kiotomatiki.",

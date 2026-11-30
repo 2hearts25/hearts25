@@ -387,7 +387,7 @@
    ],
    "cards": [
     [
-     "Servicios integrales",
+     "Servicios de apoyo integral",
      "Apoyamos a las familias más allá del cuidado infantil con ayuda individualizada y conexiones con recursos de la comunidad."
     ],
     [
@@ -396,14 +396,14 @@
     ],
     [
      "Cuidado gratuito para familias elegibles",
-     "Damos la bienvenida a las familias que participan en el programa Publicly Funded Child Care (PFCC) de Ohio."
+     "Damos la bienvenida a las familias que participan en el programa Cuidado Infantil con Fondos Públicos (PFCC) de Ohio."
     ],
     [
-     "Ayuda con las tareas",
+     "Ayuda con las tareas escolares",
      "Tiempo dedicado a las tareas para niños en edad escolar, con ayuda cuando la necesiten."
     ],
     [
-     "Control de esfínteres para niños pequeños",
+     "Ayuda para aprender a usar el baño",
      "Apoyo paciente y alentador mientras los niños pequeños ganan independencia."
     ],
     [
@@ -427,7 +427,7 @@
      "Heart to Heart ofrece apoyo más allá del cuidado infantil tradicional. Sabemos que encontrar cuidado, pagarlo y organizar el trabajo, la escuela y el hogar puede ser difícil, y queremos que las familias se sientan cómodas pidiendo ayuda."
     ],
     [
-     "Servicios integrales",
+     "Servicios de apoyo integral",
      "Ayudamos a las familias a identificar lo que necesitan, entender los recursos disponibles y conectarse con la asistencia comunitaria adecuada. El apoyo es individualizado, porque cada familia es diferente."
     ],
     [
@@ -436,7 +436,7 @@
     ],
     [
      "Asistencia económica para el cuidado infantil",
-     "Las familias de Ohio que participan en Publicly Funded Child Care (PFCC) son bienvenidas en Heart to Heart. Las familias elegibles con cobertura completa reciben cuidado sin costo de matrícula, y las familias PFCC no pagan cuota de inscripción. Podemos ayudarte a entender tus beneficios de cuidado infantil y los pasos de la solicitud. El programa PFCC y la agencia de tu condado determinan la elegibilidad, la cobertura autorizada y cualquier copago."
+     "Las familias de Ohio que participan en el programa de Cuidado Infantil con Fondos Públicos (PFCC) son bienvenidas en Heart to Heart. Las familias elegibles con cobertura completa no pagan el costo del cuidado infantil, y las familias del programa PFCC no pagan cuota de inscripción. Podemos ayudarte a entender tus beneficios de cuidado infantil y los pasos para presentar la solicitud. El programa PFCC y la agencia de tu condado determinan la elegibilidad, la cobertura autorizada y cualquier copago."
     ],
     [
      "Recursos para la familia y la comunidad",
@@ -448,8 +448,8 @@
     ]
    ],
    "direct": [
-    "Lo que ofrecemos directamente y lo que derivamos",
-    "Directamente: cuidado infantil, comidas gratis para los niños a nuestro cuidado, transporte escolar gratis en rutas elegibles dentro de 10 millas (sujeto a escuelas elegibles y a la disponibilidad de rutas), tiempo y ayuda con las tareas, y ayuda con preguntas sobre nuestros programas y la inscripción. Mediante derivaciones y orientación sobre recursos: beneficios públicos, atención médica, asistencia alimentaria y otros servicios comunitarios que ofrecen organizaciones externas. Heart to Heart no es una agencia gubernamental, ni un asesor autorizado en beneficios, ni un representante legal, y no decide la elegibilidad para beneficios."
+    "Qué ofrecemos en el centro y cómo te conectamos con otros servicios",
+    "En el centro ofrecemos cuidado infantil, comidas gratis para los niños a nuestro cuidado, transporte escolar gratis en rutas elegibles dentro de 10 millas (sujeto a escuelas elegibles y a la disponibilidad de rutas), tiempo y ayuda con las tareas, y orientación sobre nuestros programas y la inscripción. También te orientamos y te ponemos en contacto con organizaciones externas que ofrecen beneficios públicos, atención médica, asistencia alimentaria y otros servicios comunitarios. Heart to Heart no es una agencia gubernamental, un asesor autorizado en beneficios ni un representante legal, y no determina la elegibilidad para beneficios."
    ],
    "res": {
     "h": "Beneficios públicos y recursos comunitarios",
@@ -508,16 +508,16 @@
    "infants-toddlers": [
     "Nuestro programa para bebés y niños pequeños ofrece un cuidado cálido y atento para los más pequeños. Los cuidadores ayudan a los niños a adaptarse, sentirse seguros y acostumbrarse a nuevas rutinas.",
     "Nos enfocamos en generar confianza y comunicación temprana, apoyar la independencia que va creciendo y ayudar a los niños a conectarse con sus cuidadores y compañeros.",
-    "Los niños exploran mediante el juego, canciones, cuentos y descubrimientos con las manos, adecuados a su edad y capacidades.",
-    "Los cuidadores atienden las necesidades individuales de cada niño para comer, descansar y cambiarse el pañal, y cuentan a las familias cómo fue el día.",
-    "Comidas gratis para los niños a nuestro cuidado, apoyo para el control de esfínteres de los niños pequeños y apoyo familiar, incluida ayuda para entender los beneficios de cuidado infantil. Las familias PFCC son bienvenidas."
+    "Los niños exploran mediante el juego, las canciones, los cuentos y actividades prácticas adecuadas para su edad y sus capacidades.",
+    "Los cuidadores atienden las necesidades individuales de cada niño en cuanto a alimentación, descanso y cambio de pañales, y comparten con las familias cómo transcurrió el día.",
+    "Comidas gratis para los niños a nuestro cuidado, ayuda para que los niños pequeños aprendan a usar el baño y apoyo familiar, incluida orientación sobre los beneficios de cuidado infantil. Recibimos a familias del programa PFCC."
    ],
    "preschool": [
     "Nuestro programa preescolar ayuda a los niños a ganar confianza, curiosidad y habilidades de aprendizaje temprano en un ambiente afectuoso y organizado.",
     "Apoyamos el lenguaje, la preparación en matemáticas y lectura inicial, la cooperación, el compartir, el seguimiento de rutinas y el manejo de las emociones intensas.",
     "El aprendizaje ocurre a través del juego, actividades creativas, cuentos, música y tiempo con amigos, con actividades adecuadas para el grupo de edad.",
     "Los niños reciben cuidado con una rutina diaria predecible, y el personal mantiene el contacto con las familias sobre cómo le va a su hijo.",
-    "Comidas gratis para los niños a nuestro cuidado, apoyo para el control de esfínteres cuando se necesite y apoyo familiar, incluida ayuda para entender los beneficios de cuidado infantil. Las familias PFCC son bienvenidas."
+    "Comidas gratis para los niños a nuestro cuidado, ayuda para aprender a usar el baño cuando se necesite y apoyo familiar, incluida ayuda para entender los beneficios de cuidado infantil. Las familias PFCC son bienvenidas."
    ],
    "school-age": [
     "Nuestro programa para edad escolar apoya a los niños antes y después del horario escolar con supervisión afectuosa, actividades y un lugar donde sentirse parte.",
@@ -538,25 +538,25 @@
    ]
   },
   "potty": {
-   "h": "Creciendo en independencia, un paso a la vez",
-   "p": "Ofrecemos apoyo paciente y alentador para el control de esfínteres mientras los niños pequeños ganan independencia y confianza. Nuestro personal trabaja junto con los padres para mantener rutinas constantes y respetar la madurez de cada niño.",
+   "h": "Cada paso hacia una mayor independencia",
+   "p": "Ayudamos con paciencia y ánimo a los niños pequeños a aprender a usar el baño mientras adquieren independencia y confianza. Nuestro personal trabaja con las familias para mantener rutinas constantes y respetar el momento en que cada niño esté preparado.",
    "b": [
     "Aliento positivo.",
-    "Respeto por la madurez de desarrollo de cada niño.",
+    "Respetamos el momento en que cada niño esté preparado.",
     "Comunicación abierta con los padres.",
-    "Coherencia entre el hogar y el cuidado infantil.",
+    "Mantenemos rutinas constantes en casa y en el centro.",
     "Cuidado respetuoso y de apoyo."
    ]
   },
   "faqLinks": {
-   "register": "Inscribe a tu hijo",
+   "register": "Inscribir a un niño o niña",
    "tour": "Programar una visita",
    "info": "Solicitar más información",
-   "safety": "Seguridad y licencia",
+   "safety": "Seguridad y confianza",
    "license": "Ohio Child Care Search",
    "support": "Apoyo familiar",
    "programs": "Nuestros programas",
-   "tuition": "Matrícula y asistencia para el cuidado infantil",
+   "tuition": "Costos y ayuda para el cuidado infantil",
    "contact": "Contáctanos",
    "privacy": "Privacidad"
   },
@@ -573,12 +573,12 @@
    ],
    [
     "¿Aceptan familias PFCC?",
-    "Sí. Las familias que participan en el programa Publicly Funded Child Care (PFCC) de Ohio son bienvenidas.",
+    "Sí. Las familias que participan en el programa Cuidado Infantil con Fondos Públicos (PFCC) de Ohio son bienvenidas.",
     "tuition"
    ],
    [
     "¿Mi familia puede calificar para cuidado infantil gratuito?",
-    "La matrícula es gratuita para familias elegibles que reciben cobertura completa mediante PFCC. El programa PFCC de Ohio y la agencia de tu condado determinan la elegibilidad, la cobertura autorizada y cualquier copago. Podemos ayudarte a entender el proceso.",
+    "Las familias elegibles con cobertura completa del programa PFCC no pagan el costo del cuidado infantil. El programa PFCC de Ohio y la agencia de tu condado determinan la elegibilidad, la cobertura autorizada y cualquier copago. Podemos ayudarte a entender el proceso.",
     "tuition"
    ],
    [
@@ -587,8 +587,8 @@
     "register"
    ],
    [
-    "¿Cobran cuota de inscripción a las familias PFCC?",
-    "No. Las familias PFCC no pagan cuota de inscripción.",
+    "¿Cobran cuota de inscripción a las familias del programa PFCC?",
+    "No. Las familias del programa PFCC no pagan cuota de inscripción.",
     "tuition"
    ],
    [
@@ -613,7 +613,7 @@
    ],
    [
     "¿Ayudan a los niños pequeños con el control de esfínteres?",
-    "Sí. Ofrecemos apoyo paciente y alentador, junto con los padres y según la madurez de cada niño. Controlar esfínteres no es requisito para inscribirse.",
+    "Sí. Ofrecemos apoyo paciente y alentador, junto con los padres y según la madurez de cada niño. No es necesario que tu hijo o hija sepa usar el baño para inscribirse.",
     "programs"
    ],
    [
@@ -643,38 +643,38 @@
    ],
    [
     "¿Cómo puedo verificar su licencia de cuidado infantil de Ohio?",
-    "Busca en Ohio Child Care Search a Heart to Heart Enrichment Center o el número de licencia 000000300622.",
+    "En Ohio Child Care Search, busca Heart to Heart Enrichment Center o el número de licencia 000000300622.",
     "license"
    ],
    [
     "¿Qué políticas de seguridad y capacitación del personal mantiene el centro?",
-    "El personal se somete a la evaluación integral que corresponda, incluidas verificaciones de antecedentes penales estatales y federales. La política del centro contempla capacitación adecuada en RCP, primeros auxilios y enfermedades transmisibles. Consulta la página de Seguridad.",
+    "El personal está sujeto a las verificaciones integrales que correspondan, incluidas las verificaciones de antecedentes penales estatales y federales. La política del centro contempla capacitación adecuada en RCP, primeros auxilios y enfermedades transmisibles. Consulta la página de Seguridad y confianza.",
     "safety"
    ],
    [
     "¿En qué idiomas está disponible el sitio web?",
-    "En inglés, español, francés, árabe y suajili. Esto describe solo el sitio web; pregunta al equipo por el apoyo de idiomas en persona.",
+    "El sitio web está disponible en inglés, español, francés, árabe y suajili. Para saber qué asistencia con el idioma puedes recibir en persona, pregunta a nuestro equipo.",
     "contact"
    ],
    [
-    "¿Enviar una inscripción en línea garantiza el cupo?",
-    "No. La inscripción nos avisa de tu interés. El cupo depende de la disponibilidad, los documentos y la confirmación de nuestro equipo.",
+    "¿Enviar una solicitud de inscripción en línea garantiza un cupo?",
+    "No. La solicitud nos avisa de tu interés. El cupo depende de la disponibilidad, los documentos y la confirmación de nuestro equipo.",
     "register"
    ]
   ],
   "seo": {
    "home_title": "Cuidado infantil y guardería en Cleveland, OH | Heart to Heart",
-   "home_desc": "Guardería en West 25th Street, Cleveland. Aceptamos PFCC. Comidas gratis y transporte escolar gratis en rutas elegibles dentro de 10 millas.",
+   "home_desc": "Centro de cuidado infantil con licencia en West 25th Street, Cleveland. Programas para bebés, niños pequeños, preescolares y niños en edad escolar. Aceptamos PFCC. Programa una visita hoy.",
    "meta": {
     "programs": [
      "Programas de cuidado infantil en Cleveland",
-     "Educación infantil temprana en Cleveland. Comidas gratis y transporte escolar gratis en rutas elegibles dentro de 10 millas.",
+     "Educación en la primera infancia en Cleveland, desde bebés hasta niños en edad escolar. Comidas gratis y transporte escolar gratis en rutas elegibles dentro de 10 millas.",
      "Programas de cuidado infantil en Cleveland | Heart to Heart"
     ],
     "programs/infants-toddlers": [
-     "Guardería para bebés en Cleveland",
-     "Guardería afectuosa para bebés y niños pequeños en Cleveland, Ohio, con comidas gratis y apoyo paciente para el control de esfínteres. Familias PFCC bienvenidas.",
-     "Guardería para bebés en Cleveland | Heart to Heart"
+     "Guardería para bebés y niños pequeños en Cleveland",
+     "Cuidado afectuoso para bebés y niños pequeños en Cleveland, Ohio, con comidas gratis y ayuda para aprender a usar el baño. Recibimos a familias del programa PFCC.",
+     "Guardería para bebés y niños pequeños en Cleveland | Heart to Heart"
     ],
     "programs/preschool": [
      "Preescolar en Cleveland",
@@ -682,9 +682,9 @@
      "Preescolar en Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
-     "Cuidado extraescolar en Cleveland",
+     "Cuidado antes y después de la escuela en Cleveland",
      "Cuidado antes y después de la escuela en Cleveland, con comidas gratis y ayuda con tareas. Transporte escolar gratis en rutas elegibles dentro de 10 millas.",
-     "Cuidado extraescolar en Cleveland | Heart to Heart"
+     "Cuidado antes y después de la escuela en Cleveland | Heart to Heart"
     ],
     "family-support": [
      "Apoyo a las familias en Cleveland",
@@ -693,7 +693,7 @@
     ],
     "tuition-assistance": [
      "Ayuda PFCC para guardería en Cleveland",
-     "Aceptamos la ayuda PFCC de Ohio. El cuidado es gratuito con cobertura completa. El condado determina la elegibilidad y cualquier copago.",
+     "Aceptamos la ayuda PFCC de Ohio. Con cobertura completa, no se paga el costo del cuidado infantil. El condado determina la elegibilidad y cualquier copago.",
      "Ayuda PFCC para guardería en Cleveland | Heart to Heart"
     ],
     "faq": [
@@ -712,9 +712,9 @@
      "Inscripción en guardería en Cleveland | Heart to Heart"
     ],
     "contact": [
-     "Contacta con la guardería en Cleveland",
+     "Contacto con nuestra guardería en Cleveland",
      "Guardería en West 25th Street, en el West Side de Cleveland (44113), cerca de MetroHealth. Llama al (216) 938-6771 para indicaciones y cupos.",
-     "Contacta con la guardería en Cleveland | Heart to Heart"
+     "Contacto con nuestra guardería en Cleveland | Heart to Heart"
     ],
     "tour": [
      "Visita nuestro centro infantil en Cleveland",
@@ -722,9 +722,9 @@
      "Visita nuestro centro infantil en Cleveland | Heart to Heart"
     ],
     "virtual-tour": [
-     "Recorrido virtual en Cleveland, pronto",
-     "Pronto habrá un recorrido virtual de nuestro centro en West 25th Street. Programa hoy una visita en persona.",
-     "Recorrido virtual en Cleveland, pronto | Heart to Heart"
+     "Visita virtual en Cleveland, próximamente",
+     "Pronto podrás hacer una visita virtual de nuestro centro de West 25th Street. Programa hoy una visita en persona.",
+     "Visita virtual en Cleveland, próximamente | Heart to Heart"
     ],
     "parents": [
      "Recursos para padres en Cleveland",
@@ -759,7 +759,7 @@
    "intro": "À Heart to Heart Enrichment Center, nous croyons que soutenir les enfants, c’est aussi soutenir leurs familles. De l’éveil précoce et de l’aide aux devoirs à l’accompagnement dans les aides publiques, nous nous engageons à aider notre communauté à grandir et à s’épanouir.",
    "cta": [
     "Découvrir le soutien aux familles",
-    "Demander plus d’informations",
+    "Demander des renseignements",
     "Planifier une visite"
    ],
    "cards": [
@@ -773,7 +773,7 @@
     ],
     [
      "Garde gratuite pour les familles admissibles",
-     "Nous accueillons les familles qui participent au programme Publicly Funded Child Care (PFCC) de l’Ohio."
+     "Nous accueillons les familles qui participent au programme garde d’enfants financée par des fonds publics (PFCC) de l’Ohio."
     ],
     [
      "Aide aux devoirs",
@@ -813,7 +813,7 @@
     ],
     [
      "Aide financière pour la garde d’enfants",
-     "Les familles de l’Ohio qui participent au programme Publicly Funded Child Care (PFCC) sont les bienvenues à Heart to Heart. Les familles admissibles bénéficiant d’une couverture complète n’ont aucuns frais de scolarité à payer, et les familles PFCC ne paient pas de frais d’inscription. Nous pouvons vous aider à comprendre vos prestations de garde et les étapes de la demande. Le programme PFCC et l’agence de votre comté déterminent l’admissibilité, la couverture autorisée et toute quote-part."
+     "Les familles de l’Ohio qui participent au programme de garde d’enfants financée par des fonds publics (PFCC) sont les bienvenues à Heart to Heart. Les familles admissibles bénéficiant d’une prise en charge intégrale ne paient pas de frais de garde, et les familles du programme PFCC ne paient pas de frais d’inscription. Nous pouvons vous aider à comprendre les aides à la garde d’enfants et les étapes à suivre pour faire une demande. Le programme PFCC et l’organisme de votre comté déterminent l’admissibilité, la couverture autorisée et l’éventuelle quote-part."
     ],
     [
      "Ressources familiales et communautaires",
@@ -825,8 +825,8 @@
     ]
    ],
    "direct": [
-    "Ce que nous offrons directement et ce vers quoi nous orientons",
-    "Directement : la garde d’enfants, les repas gratuits pour les enfants que nous accueillons, le transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles (sous réserve des écoles admissibles et de la disponibilité des trajets), le temps et l’aide pour les devoirs, et de l’aide pour vos questions sur nos programmes et l’inscription. Par orientation et accompagnement vers les ressources : prestations publiques, santé, aide alimentaire et autres services communautaires offerts par des organismes extérieurs. Heart to Heart n’est ni un organisme gouvernemental, ni un conseiller agréé en prestations, ni un représentant légal, et ne décide pas de l’admissibilité aux prestations."
+    "Les services que nous offrons et ceux vers lesquels nous vous orientons",
+    "Nous offrons directement la garde d’enfants, des repas gratuits aux enfants accueillis, le transport scolaire gratuit sur les trajets admissibles dans un rayon de 10 miles (sous réserve des écoles admissibles et de la disponibilité des trajets), du temps et de l’aide pour les devoirs, et des réponses à vos questions sur nos programmes et l’inscription. Nous vous aidons aussi à trouver les ressources adaptées et vous orientons vers les organismes externes qui fournissent des aides publiques, des soins de santé, une aide alimentaire ou d’autres services communautaires. Heart to Heart n’est ni un organisme gouvernemental, ni un conseiller agréé en matière d’aides publiques, ni un représentant légal, et ne détermine pas l’admissibilité aux aides."
    ],
    "res": {
     "h": "Prestations publiques et ressources communautaires",
@@ -836,7 +836,7 @@
     "notice": "Pour protéger votre vie privée, n’envoyez pas de numéro de sécurité sociale, d’identifiants de compte de prestations, de justificatifs de revenus, de numéros de pièce d’identité ni de dossiers médicaux via les formulaires de notre site.",
     "items": [
      [
-      "Garde d’enfants financée par l’Ohio (aide du comté de Cuyahoga)",
+      "Programme de garde d’enfants financée par des fonds publics de l’Ohio (aide à la garde d’enfants du comté de Cuyahoga)",
       "pfcc"
      ],
      [
@@ -844,7 +844,7 @@
       "benefits"
      ],
      [
-      "Services de l’emploi et de la famille du comté de Cuyahoga",
+      "Cuyahoga County Job and Family Services (services de l’emploi et de la famille du comté de Cuyahoga)",
       "cuyahoga"
      ],
      [
@@ -885,13 +885,13 @@
    "infants-toddlers": [
     "Notre programme pour bébés et tout-petits offre des soins chaleureux et attentifs aux plus jeunes. Les éducateurs aident les enfants à s’adapter, à se sentir en sécurité et à s’habituer aux nouvelles routines.",
     "Nous misons sur la confiance et la communication précoce, soutenons l’autonomie naissante et aidons les enfants à créer des liens avec les adultes et les autres enfants.",
-    "Les enfants explorent par le jeu, les chansons, les histoires et la découverte manuelle, adaptés à leur âge et à leurs capacités.",
+    "Les enfants explorent par le jeu, les chansons, les histoires et des activités pratiques adaptées à leur âge et à leurs capacités.",
     "Les éducateurs respectent les besoins de chaque enfant pour les repas, le repos et les changes, et racontent aux familles le déroulement de la journée.",
     "Repas gratuits pour les enfants que nous accueillons, accompagnement de l’apprentissage de la propreté pour les tout-petits et soutien aux familles, y compris de l’aide pour comprendre les prestations de garde. Les familles PFCC sont les bienvenues."
    ],
    "preschool": [
     "Notre programme préscolaire aide les enfants à gagner en confiance, en curiosité et en compétences d’apprentissage précoce dans un cadre bienveillant et structuré.",
-    "Nous soutenons le langage, la préparation aux premiers apprentissages en calcul et en lecture, la coopération, le partage, le respect des routines et la gestion des grandes émotions.",
+    "Nous favorisons le développement du langage, les premiers apprentissages en calcul et la préparation à la lecture. Nous aidons aussi les enfants à coopérer, à partager, à suivre les routines et à gérer les émotions fortes.",
     "L’apprentissage passe par le jeu, les activités créatives, les histoires, la musique et le temps entre amis, avec des activités adaptées au groupe d’âge.",
     "Les enfants sont accueillis selon une routine quotidienne prévisible, et l’équipe reste en contact avec les familles sur le quotidien de leur enfant.",
     "Repas gratuits pour les enfants que nous accueillons, accompagnement de l’apprentissage de la propreté au besoin et soutien aux familles, y compris de l’aide pour comprendre les prestations de garde. Les familles PFCC sont les bienvenues."
@@ -919,21 +919,21 @@
    "p": "Nous offrons un accompagnement patient et encourageant de l’apprentissage de la propreté pendant que les tout-petits gagnent en autonomie et en confiance. Notre équipe travaille avec les parents pour maintenir des routines cohérentes et respecter la maturité de chaque enfant.",
    "b": [
     "Des encouragements positifs.",
-    "Le respect de la maturité de chaque enfant.",
+    "Le respect du rythme de développement de chaque enfant.",
     "Une communication ouverte avec les parents.",
-    "La cohérence entre la maison et la garde.",
-    "Des soins respectueux et bienveillants."
+    "Des habitudes cohérentes à la maison et au centre.",
+    "Un accompagnement respectueux et bienveillant."
    ]
   },
   "faqLinks": {
-   "register": "Inscrire votre enfant",
+   "register": "Inscrire un enfant",
    "tour": "Planifier une visite",
-   "info": "Demander plus d’informations",
-   "safety": "Sécurité et licence",
+   "info": "Demander des renseignements",
+   "safety": "Sécurité et agrément",
    "license": "Ohio Child Care Search",
    "support": "Soutien aux familles",
    "programs": "Nos programmes",
-   "tuition": "Frais et aide pour la garde d’enfants",
+   "tuition": "Tarifs et aides à la garde d’enfants",
    "contact": "Nous contacter",
    "privacy": "Confidentialité"
   },
@@ -950,12 +950,12 @@
    ],
    [
     "Acceptez-vous les familles PFCC ?",
-    "Oui. Les familles qui participent au programme Publicly Funded Child Care (PFCC) de l’Ohio sont les bienvenues.",
+    "Oui. Les familles qui participent au programme garde d’enfants financée par des fonds publics (PFCC) de l’Ohio sont les bienvenues.",
     "tuition"
    ],
    [
     "Ma famille peut-elle bénéficier de la garde gratuite ?",
-    "Les frais de scolarité sont gratuits pour les familles admissibles qui bénéficient d’une couverture complète via le PFCC. Le programme PFCC de l’Ohio et l’agence de votre comté déterminent l’admissibilité, la couverture autorisée et toute quote-part. Nous pouvons vous aider à comprendre la procédure.",
+    "Les familles admissibles qui bénéficient d’une prise en charge intégrale par le PFCC ne paient pas de frais de garde. Le programme PFCC de l’Ohio et l’organisme de votre comté déterminent l’admissibilité, la couverture autorisée et l’éventuelle quote-part. Nous pouvons vous aider à comprendre les démarches.",
     "tuition"
    ],
    [
@@ -1010,7 +1010,7 @@
    ],
    [
     "Comment demander plus d’informations ?",
-    "Utilisez le formulaire Demander plus d’informations ou appelez-nous. N’indiquez ni nom d’enfant, ni détail médical, ni numéro d’identité dans le formulaire.",
+    "Utilisez le formulaire Demander des renseignements ou appelez-nous. N’indiquez ni nom d’enfant, ni détail médical, ni numéro d’identité dans le formulaire.",
     "info"
    ],
    [
@@ -1019,8 +1019,8 @@
     "register"
    ],
    [
-    "Comment vérifier votre licence de garde d’enfants de l’Ohio ?",
-    "Recherchez Heart to Heart Enrichment Center ou le numéro de licence 000000300622 dans Ohio Child Care Search.",
+    "Comment vérifier l’agrément de garde d’enfants délivré par l’Ohio ?",
+    "Recherchez Heart to Heart Enrichment Center ou le numéro d’agrément 000000300622 dans Ohio Child Care Search.",
     "license"
    ],
    [
@@ -1034,14 +1034,14 @@
     "contact"
    ],
    [
-    "Envoyer une inscription en ligne garantit-il une place ?",
-    "Non. L’inscription nous indique votre intérêt. L’admission dépend des places disponibles, des documents et de la confirmation de notre équipe.",
+    "Une demande d’inscription en ligne garantit-elle une place ?",
+    "Non. La demande signale votre intérêt. L’admission dépend des places disponibles, des documents et de la confirmation de notre équipe.",
     "register"
    ]
   ],
   "seo": {
    "home_title": "Garde d’enfants et garderie à Cleveland, OH | Heart to Heart",
-   "home_desc": "Garderie sur West 25th Street à Cleveland. PFCC accepté. Repas gratuits et transport scolaire gratuit sur les trajets admissibles à 10 miles ou moins.",
+   "home_desc": "Centre de garde d’enfants agréé sur West 25th Street, à Cleveland. Programmes pour bébés, tout-petits, enfants d’âge préscolaire et scolaire. PFCC accepté. Planifiez une visite dès aujourd’hui.",
    "meta": {
     "programs": [
      "Programmes de garderie à Cleveland",
@@ -1055,13 +1055,13 @@
     ],
     "programs/preschool": [
      "Préscolaire à Cleveland",
-     "Préscolaire à Cleveland : apprentissage par le jeu, activités de préparation à la maternelle et repas gratuits. Familles PFCC bienvenues.",
+     "Programme préscolaire à Cleveland : apprentissage par le jeu et activités de préparation au kindergarten. Repas gratuits. Les familles du programme PFCC sont les bienvenues.",
      "Préscolaire à Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
-     "Garde périscolaire à Cleveland",
+     "Garde avant et après l’école à Cleveland",
      "Garde avant et après l’école à Cleveland, repas gratuits et aide aux devoirs. Transport scolaire gratuit sur les trajets admissibles à 10 miles ou moins.",
-     "Garde périscolaire à Cleveland | Heart to Heart"
+     "Garde avant et après l’école à Cleveland | Heart to Heart"
     ],
     "family-support": [
      "Soutien aux familles à Cleveland",
@@ -1070,7 +1070,7 @@
     ],
     "tuition-assistance": [
      "Aide PFCC à la garde à Cleveland",
-     "Nous acceptons l’aide PFCC de l’Ohio. La garde est gratuite avec une couverture intégrale. Le comté fixe l’admissibilité et tout reste à charge.",
+     "Nous acceptons l’aide PFCC de l’Ohio. La garde est gratuite avec une prise en charge intégrale. Le comté fixe l’admissibilité et l’éventuelle quote-part.",
      "Aide PFCC à la garde à Cleveland | Heart to Heart"
     ],
     "faq": [
@@ -1090,7 +1090,7 @@
     ],
     "contact": [
      "Contacter la garderie à Cleveland",
-     "Garderie sur West 25th Street, dans le West Side de Cleveland (44113), près de MetroHealth. Appelez le (216) 938-6771 : itinéraire et places.",
+     "Garderie sur West 25th Street, dans le West Side de Cleveland (44113), près de MetroHealth. Appelez le (216) 938-6771 pour connaître itinéraire et places.",
      "Contacter la garderie à Cleveland | Heart to Heart"
     ],
     "tour": [
@@ -1127,7 +1127,7 @@
   },
   "privacy": [
    "Statistiques du site",
-   "Nous comptons les visites et les clics, comme les pages vues, les clics sur les boutons et sur les liens de téléphone, les débuts de formulaire et les envois réussis, ainsi que la langue du site, le site d’origine et les balises de campagne du lien (paramètres UTM). Nous ne conservons que des totaux quotidiens. Nous n’envoyons jamais de noms, d’adresses courriel, de numéros de téléphone, de messages libres ni d’autres données personnelles aux statistiques, et nous n’utilisons ni pixels publicitaires ni suivi intersites. Le site n’exécute pas les statistiques si votre navigateur envoie un signal Ne pas suivre ou Global Privacy Control."
+   "Nous comptons les visites et les clics, comme les pages vues, les clics sur les boutons et sur les liens de téléphone, les débuts de formulaire et les envois réussis, ainsi que la langue du site, le site d’origine et les balises de campagne du lien (paramètres UTM). Nous ne conservons que des totaux quotidiens. Nous n’envoyons jamais de noms, d’adresses e-mail, de numéros de téléphone, de messages libres ni d’autres données personnelles aux statistiques, et nous n’utilisons ni pixels publicitaires ni suivi intersites. Le site n’exécute pas les statistiques si votre navigateur envoie un signal Ne pas suivre ou Global Privacy Control."
   ]
  },
  "ar": {
@@ -1150,7 +1150,7 @@
     ],
     [
      "رعاية مجانية للأسر المؤهلة",
-     "نرحّب بالأسر المشاركة في برنامج رعاية الأطفال الممولة حكوميًا (PFCC) في أوهايو."
+     "نرحّب بالأسر المشاركة في برنامج رعاية الأطفال الممولة من الأموال العامة (PFCC) في أوهايو."
     ],
     [
      "المساعدة في الواجبات المدرسية",
@@ -1190,7 +1190,7 @@
     ],
     [
      "المساعدة المالية لرعاية الأطفال",
-     "الأسر في أوهايو المشاركة في برنامج رعاية الأطفال الممولة حكوميًا (PFCC) مرحَّب بها في Heart to Heart. تحصل الأسر المؤهلة ذات التغطية الكاملة على الرعاية دون رسوم دراسية، ولا تدفع أسر PFCC رسوم تسجيل. يمكننا مساعدتك على فهم منافع رعاية الأطفال وخطوات التقديم. يحدّد برنامج PFCC ومكتب المقاطعة الأهلية والتغطية المعتمدة وأي مشاركة في التكلفة."
+     "نرحّب في Heart to Heart بأسر ولاية أوهايو المشاركة في برنامج رعاية الأطفال الممولة من الأموال العامة (PFCC). لا تدفع الأسر المؤهلة التي تحصل على تغطية كاملة رسوم رعاية الأطفال، ولا تدفع الأسر المشاركة في البرنامج رسوم التسجيل. يمكننا مساعدتكم في فهم مزايا رعاية الأطفال وخطوات تقديم الطلب. ويحدد برنامج PFCC والجهة المختصة في مقاطعتكم الأهلية والتغطية المعتمدة وأي مساهمة مالية على الأسرة (copay)."
     ],
     [
      "موارد الأسرة والمجتمع",
@@ -1198,12 +1198,12 @@
     ],
     [
      "فعاليات المجتمع والأسرة",
-     "يلتزم Heart to Heart بالمشاركة المجتمعية وبأنشطة إثراء الأسرة التي تجمع العائلات. سنشارك معلومات الفعاليات مع الأسر عندما تتأكد الخطط."
+     "يلتزم مركز Heart to Heart بالمشاركة المجتمعية وتنظيم أنشطة إثرائية تجمع الأسر. وسنطلع الأسر على تفاصيل الفعاليات بعد تأكيد الخطط."
     ]
    ],
    "direct": [
-    "ما نقدّمه مباشرة وما نحيل إليه",
-    "مباشرة: رعاية الأطفال، والوجبات المجانية للأطفال في رعايتنا، والنقل المدرسي المجاني على المسارات المؤهلة ضمن 10 أميال (بحسب المدارس المؤهلة وتوفّر المسارات)، ووقت الواجبات والمساعدة فيها، والمساعدة في أسئلتك حول برامجنا والتسجيل. عبر الإحالة والإرشاد إلى الموارد: المنافع العامة والرعاية الصحية والمساعدة الغذائية وخدمات مجتمعية أخرى تقدّمها جهات خارجية. Heart to Heart ليس جهة حكومية ولا مستشارًا مرخّصًا في المنافع ولا ممثلًا قانونيًا، ولا يقرّر أهلية الحصول على المنافع."
+    "ما نقدّمه مباشرة وما نرشدكم إليه من خدمات",
+    "نقدّم مباشرةً رعاية الأطفال، ووجبات مجانية للأطفال في رعايتنا، ونقلًا مدرسيًا مجانيًا على المسارات المؤهلة ضمن 10 أميال (بحسب المدارس المؤهلة وتوفّر المسارات)، ووقتًا للواجبات المدرسية ومساعدة فيها، وإجابات عن أسئلتكم بشأن البرامج والتسجيل. ونرشدكم إلى الموارد والجهات الخارجية التي تقدّم المساعدات والمنافع العامة والرعاية الصحية والمساعدة الغذائية وغيرها من الخدمات المجتمعية. مركز Heart to Heart ليس جهة حكومية ولا مستشارًا مرخّصًا للمنافع ولا ممثلًا قانونيًا، ولا يحدد الأهلية للمنافع."
    ],
    "res": {
     "h": "المنافع العامة وموارد المجتمع",
@@ -1213,7 +1213,7 @@
     "notice": "حفاظًا على خصوصيتك، يُرجى عدم إرسال أرقام الضمان الاجتماعي أو بيانات الدخول إلى حسابات المنافع أو مستندات الدخل أو أرقام الهوية الرسمية أو السجلات الطبية عبر نماذج موقعنا.",
     "items": [
      [
-      "رعاية الأطفال الممولة حكوميًا في أوهايو (مساعدة مقاطعة كوياهوغا)",
+      "رعاية الأطفال الممولة من الأموال العامة في أوهايو (مساعدة مقاطعة كوياغوغا)",
       "pfcc"
      ],
      [
@@ -1221,7 +1221,7 @@
       "benefits"
      ],
      [
-      "خدمات الوظائف والأسرة في مقاطعة كوياهوغا",
+      "خدمات الوظائف والأسرة في مقاطعة كوياغوغا",
       "cuyahoga"
      ],
      [
@@ -1260,10 +1260,10 @@
     "خدمات لأسرتك"
    ],
    "infants-toddlers": [
-    "يقدّم برنامج الرضّع والأطفال الصغار رعاية دافئة ومنتبهة لأصغر أطفالنا. يساعد مقدّمو الرعاية الأطفال على الاستقرار والشعور بالأمان والتأقلم مع الروتين الجديد.",
+    "يقدّم برنامج الرضّع وصغار الأطفال رعاية دافئة ومنتبهة لأصغر أطفالنا. يساعد مقدّمو الرعاية الأطفال على الاستقرار والشعور بالأمان والتأقلم مع الروتين الجديد.",
     "نركّز على بناء الثقة والتواصل المبكر ودعم الاستقلالية المتنامية ومساعدة الأطفال على التواصل مع مقدّمي الرعاية وأقرانهم.",
     "يستكشف الأطفال من خلال اللعب والأغاني والقصص والاكتشاف العملي بما يناسب أعمارهم وقدراتهم.",
-    "يراعي مقدّمو الرعاية احتياجات كل طفل في الطعام والراحة وتغيير الحفاض، ويطلعون الأسر على كيف مرّ اليوم.",
+    "يراعي مقدّمو الرعاية احتياجات كل طفل في التغذية والراحة وتغيير الحفاضات، ويطلعون الأسر على ما جرى خلال اليوم.",
     "وجبات مجانية للأطفال في رعايتنا، ودعم التدرّب على استخدام المرحاض للأطفال الصغار، ودعم للأسرة يشمل المساعدة في فهم منافع رعاية الأطفال. أسر PFCC مرحَّب بها."
    ],
    "preschool": [
@@ -1278,11 +1278,11 @@
     "نشجّع المسؤولية وعادات الدراسة الإيجابية والعمل الجماعي والثقة، ونساعد الأطفال على تكوين الصداقات.",
     "يستمتع الأطفال باللعب والأنشطة الإبداعية ووقت للاسترخاء والتواصل بعد يوم دراسي طويل.",
     "يرعى الفريق الأطفال خلال روتين فترة ما بعد الظهر ويُبقي الأسر على اطّلاع.",
-    "وقت مخصّص للواجبات ومساعدة عند الحاجة، ونقل مدرسي مجاني مع استقبال الأطفال ضمن 10 أميال من المركز (بحسب المدارس المؤهلة وتوفّر المسارات)، ووجبات مجانية للأطفال في رعايتنا، ودعم للأسرة. أسر PFCC مرحَّب بها."
+    "وقت للواجبات المدرسية ومساعدة عند الحاجة، ونقل مدرسي مجاني يشمل استلام الأطفال من مدارسهم ضمن 10 أميال من المركز (بحسب المدارس المؤهلة وتوفّر المسارات)، ووجبات مجانية للأطفال في رعايتنا، ودعم للأسرة. نرحّب بالأسر المشاركة في برنامج PFCC."
    ]
   },
   "hw": {
-   "h": "التعلّم لا يتوقف عند انتهاء المدرسة",
+   "h": "يستمر التعلّم بعد انتهاء الدوام المدرسي",
    "p": "يوفّر برنامج المرحلة المدرسية لدينا وقتًا مخصّصًا للواجبات في بيئة داعمة. نشجّع الأطفال على إكمال واجباتهم المدرسية وتكوين عادات دراسية إيجابية وبناء الثقة بقدراتهم. وفريقنا متاح لتقديم المساعدة في الواجبات عند الحاجة.",
    "b": [
     "فرصة مخصّصة لإكمال الواجبات المدرسية.",
@@ -1292,21 +1292,21 @@
    ]
   },
   "potty": {
-   "h": "استقلالية تنمو، خطوة بعد خطوة",
-   "p": "نقدّم دعمًا صبورًا ومشجّعًا للتدرّب على استخدام المرحاض بينما يكتسب الأطفال الصغار الاستقلالية والثقة. يعمل فريقنا مع الوالدين لدعم روتين ثابت ومراعاة جاهزية كل طفل للنمو.",
+   "h": "خطوة بخطوة نحو مزيد من الاستقلالية",
+   "p": "نساعد صغار الأطفال بصبر وتشجيع على التدرّب على استخدام المرحاض بينما يكتسبون الاستقلالية والثقة. ونعمل مع الوالدين للحفاظ على عادات متّسقة ومراعاة استعداد كل طفل بحسب مرحلة نموّه.",
    "b": [
     "التشجيع الإيجابي.",
-    "احترام جاهزية كل طفل للنمو.",
+    "مراعاة استعداد كل طفل بحسب مرحلة نموّه.",
     "تواصل مفتوح مع الوالدين.",
     "الاتساق بين البيت والرعاية.",
     "رعاية محترمة وداعمة."
    ]
   },
   "faqLinks": {
-   "register": "سجّل طفلك",
-   "tour": "احجز زيارة",
-   "info": "اطلب مزيدًا من المعلومات",
-   "safety": "السلامة والترخيص",
+   "register": "تسجيل طفل",
+   "tour": "حجز زيارة",
+   "info": "طلب مزيد من المعلومات",
+   "safety": "السلامة والثقة",
    "license": "Ohio Child Care Search",
    "support": "دعم الأسرة",
    "programs": "برامجنا",
@@ -1327,17 +1327,17 @@
    ],
    [
     "هل تقبلون أسر PFCC؟",
-    "نعم. الأسر المشاركة في برنامج رعاية الأطفال الممولة حكوميًا (PFCC) في أوهايو مرحَّب بها.",
+    "نعم. الأسر المشاركة في برنامج رعاية الأطفال الممولة من الأموال العامة (PFCC) في أوهايو مرحَّب بها.",
     "tuition"
    ],
    [
     "هل يمكن لأسرتي أن تحصل على رعاية مجانية؟",
-    "الرسوم الدراسية مجانية للأسر المؤهلة التي تحصل على تغطية كاملة عبر PFCC. يحدّد برنامج PFCC في أوهايو ومكتب مقاطعتك الأهلية والتغطية المعتمدة وأي مشاركة في التكلفة. يمكننا مساعدتك على فهم الإجراءات.",
+    "لا تدفع الأسر المؤهلة التي تحصل على تغطية كاملة من برنامج PFCC رسوم رعاية الأطفال. ويحدد برنامج PFCC في ولاية أوهايو والجهة المختصة في مقاطعتكم الأهلية والتغطية المعتمدة وأي مساهمة مالية على الأسرة (copay). يمكننا مساعدتكم في فهم الإجراءات.",
     "tuition"
    ],
    [
-    "هل توجد رسوم تقديم؟",
-    "لا. لا توجد رسوم تقديم.",
+    "هل توجد رسوم تقديم الطلب؟",
+    "لا. لا توجد رسوم تقديم الطلب.",
     "register"
    ],
    [
@@ -1352,7 +1352,7 @@
    ],
    [
     "هل تقدّمون نقلًا مدرسيًا؟",
-    "نعم، لأطفال سن المدرسة. نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال من المركز، بحسب المدارس المؤهلة وتوفّر المسارات.",
+    "نعم، للأطفال في سن المدرسة. نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال من المركز، بحسب المدارس المؤهلة وتوفّر المسارات.",
     "programs"
    ],
    [
@@ -1402,7 +1402,7 @@
    ],
    [
     "ما سياسات سلامة الموظفين وتدريبهم لدى المركز؟",
-    "يخضع الموظفون للفحص الشامل المعمول به، بما في ذلك التحقق من السجل الجنائي على مستوى الولاية والمستوى الاتحادي. وتنص سياسة المركز على تدريب مناسب في الإنعاش القلبي الرئوي والإسعافات الأولية والأمراض المعدية. راجع صفحة السلامة.",
+    "يخضع الموظفون لإجراءات التحقق الشاملة المعمول بها، بما في ذلك التحقق من السوابق الجنائية على مستوى الولاية والمستوى الاتحادي. تنص سياسة المركز على التدريب المناسب في الإنعاش القلبي الرئوي والإسعافات الأولية والأمراض المعدية. راجعوا صفحة السلامة والثقة.",
     "safety"
    ],
    [
@@ -1412,13 +1412,13 @@
    ],
    [
     "هل يضمن إرسال التسجيل عبر الإنترنت قبول طفلي؟",
-    "لا. يخبرنا التسجيل باهتمامك. يعتمد القبول على توفّر الأماكن والوثائق وتأكيد فريقنا.",
+    "لا. يبيّن طلب التسجيل اهتمامكم. ويعتمد توفر المكان على الأماكن المتاحة والمستندات المطلوبة وتأكيد فريقنا.",
     "register"
    ]
   ],
   "seo": {
    "home_title": "رعاية الأطفال والحضانة في كليفلاند، أوهايو | Heart to Heart",
-   "home_desc": "رعاية أطفال في شارع ويست 25 بكليفلاند تقبل PFCC، مع وجبات مجانية ونقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال.",
+   "home_desc": "مركز مرخّص لرعاية الأطفال في شارع ويست 25 بمدينة كليفلاند. برامج للرضّع وصغار الأطفال ومرحلة ما قبل المدرسة والأطفال في سن المدرسة. نقبل الأسر المشاركة في برنامج PFCC. احجزوا زيارة اليوم.",
    "meta": {
     "programs": [
      "برامج رعاية الأطفال في كليفلاند",
@@ -1432,13 +1432,13 @@
     ],
     "programs/preschool": [
      "رعاية ما قبل المدرسة في كليفلاند",
-     "رعاية ما قبل المدرسة في كليفلاند: تعلّم باللعب وأنشطة للاستعداد لرياض الأطفال ووجبات مجانية. أسر PFCC مرحَّب بها.",
+     "برنامج مرحلة ما قبل المدرسة في كليفلاند، مع التعلّم من خلال اللعب وأنشطة التهيئة لصف الروضة (Kindergarten). وجبات مجانية. نرحّب بالأسر المشاركة في برنامج PFCC.",
      "رعاية ما قبل المدرسة في كليفلاند | Heart to Heart"
     ],
     "programs/school-age": [
-     "رعاية سن المدرسة في كليفلاند",
+     "الرعاية قبل الدوام المدرسي وبعده في كليفلاند",
      "رعاية قبل الدوام المدرسي وبعده في كليفلاند مع وجبات مجانية ومساعدة في الواجبات. نقل مدرسي مجاني على المسارات المؤهلة ضمن 10 أميال.",
-     "رعاية سن المدرسة في كليفلاند | Heart to Heart"
+     "الرعاية قبل الدوام المدرسي وبعده في كليفلاند | Heart to Heart"
     ],
     "family-support": [
      "دعم الأسرة في كليفلاند",
@@ -1510,7 +1510,7 @@
  "sw": {
   "home": {
    "h": "Zaidi ya malezi ya watoto. Tuko hapa kwa familia yako yote.",
-   "intro": "Katika Heart to Heart Enrichment Center, tunaamini kuwasaidia watoto kunamaanisha kusaidia familia zao pia. Kuanzia kujifunza mapema na msaada wa kazi za nyumbani hadi kusaidia familia kuelewa na kupitia misaada ya umma, tumejitolea kusaidia jamii yetu kukua na kustawi.",
+   "intro": "Katika Heart to Heart Enrichment Center, tunaamini kuwasaidia watoto kunamaanisha kusaidia familia zao pia. Kuanzia kujifunza mapema na msaada wa kazi za shule hadi kusaidia familia kuelewa na kupitia misaada ya umma, tumejitolea kusaidia jamii yetu kukua na kustawi.",
    "cta": [
     "Soma kuhusu msaada kwa familia",
     "Omba maelezo zaidi",
@@ -1527,11 +1527,11 @@
     ],
     [
      "Malezi bila malipo kwa familia zinazostahili",
-     "Tunakaribisha familia zinazoshiriki katika programu ya Publicly Funded Child Care (PFCC) ya Ohio."
+     "Tunakaribisha familia zinazoshiriki katika programu ya Malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC) ya Ohio."
     ],
     [
-     "Msaada wa kazi za nyumbani",
-     "Muda maalum wa kazi za nyumbani kwa watoto wa umri wa shule, na msaada unapohitajika."
+     "Msaada wa kazi za shule",
+     "Muda maalum wa kazi za shule kwa watoto wa umri wa shule, na msaada unapohitajika."
     ],
     [
      "Mafunzo ya kutumia choo kwa watoto wadogo",
@@ -1555,7 +1555,7 @@
    "sections": [
     [
      "Kusaidia familia yako yote",
-     "Heart to Heart hutoa msaada zaidi ya malezi ya kawaida ya watoto. Tunajua kupata huduma, kuigharamia na kusawazisha kazi, shule na nyumbani kunaweza kuwa vigumu, na tunataka familia ziwe huru kuomba msaada."
+     "Heart to Heart hutoa msaada unaozidi huduma za kawaida za malezi ya watoto. Tunajua kwamba kupata huduma, kuilipia na kusawazisha majukumu ya kazi, shule na nyumbani kunaweza kuwa vigumu. Tunataka familia zijisikie huru kuomba msaada."
     ],
     [
      "Huduma jumuishi",
@@ -1567,7 +1567,7 @@
     ],
     [
      "Msaada wa gharama za malezi",
-     "Familia za Ohio zinazoshiriki katika Publicly Funded Child Care (PFCC) zinakaribishwa Heart to Heart. Familia zinazostahili zenye ufadhili kamili hupata malezi bila ada ya masomo, na familia za PFCC hazilipi ada ya usajili. Tunaweza kukusaidia kuelewa faida zako za malezi na hatua za kuomba. Programu ya PFCC na ofisi ya kaunti yako huamua kustahili, ufadhili ulioidhinishwa na mchango wowote wa gharama."
+     "Heart to Heart inakaribisha familia za Ohio zinazoshiriki katika mpango wa malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC). Familia zinazostahili na zinazopata ufadhili kamili hazilipi ada ya malezi. Familia za PFCC hazilipi ada ya usajili. Tunaweza kukusaidia kuelewa misaada ya gharama za malezi na hatua za kutuma ombi. Mpango wa PFCC na ofisi ya kaunti yako huamua ustahiki, huduma zilizoidhinishwa kugharamiwa na mchango wowote wa familia (copay)."
     ],
     [
      "Rasilimali za familia na jamii",
@@ -1575,19 +1575,19 @@
     ],
     [
      "Matukio ya jamii na familia",
-     "Heart to Heart imejitolea kushiriki katika jamii na shughuli za kuimarisha familia zinazowaleta familia pamoja. Tutashiriki taarifa za matukio na familia mipango itakapothibitishwa."
+     "Heart to Heart imejitolea kushiriki katika jamii na shughuli za kuimarisha familia zinazoleta familia pamoja. Tutashiriki taarifa za matukio na familia mipango itakapothibitishwa."
     ]
    ],
    "direct": [
-    "Tunachotoa moja kwa moja na tunachoelekeza",
-    "Moja kwa moja: malezi ya watoto, chakula bila malipo kwa watoto walio katika uangalizi wetu, usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 (kulingana na shule zinazostahiki na upatikanaji wa njia), muda na msaada wa kazi za nyumbani, na msaada kwa maswali kuhusu programu zetu na usajili. Kupitia rufaa na kuelekeza kwa rasilimali: misaada ya umma, huduma za afya, msaada wa chakula na huduma nyingine za jamii zinazotolewa na mashirika ya nje. Heart to Heart si shirika la serikali, si mshauri aliyeidhinishwa wa misaada, wala si mwakilishi wa kisheria, na haiamui kustahili misaada."
+    "Huduma tunazotoa na huduma tunazokuelekeza uzipate",
+    "Tunatoa malezi ya watoto, chakula bila malipo kwa watoto tunaowalea, usafiri wa shule bila malipo kwa njia zinazostahiki ndani ya maili 10 (kulingana na shule zinazostahiki na upatikanaji wa njia), muda na msaada wa kazi za shule, na msaada unapokuwa na maswali kuhusu programu zetu au usajili. Tunakuelekeza kwa mashirika mengine yanayotoa misaada ya umma, huduma za afya, msaada wa chakula na huduma nyingine za jamii. Heart to Heart si shirika la serikali, si mshauri mwenye leseni kuhusu misaada, wala si mwakilishi wa kisheria, na haiamui nani anastahili kupata misaada."
    ],
    "res": {
     "h": "Misaada ya umma na rasilimali za jamii",
     "intro": "Hizi ni programu rasmi za nje. Kila shirika huamua kustahili na husimamia utaratibu wake wa kuomba.",
     "help": "Huna uhakika wa kuanzia wapi? Timu yetu inaweza kukusaidia kuelewa rasilimali zilizopo na kukuunganisha na mashirika yanayofaa.",
-    "disclaimer": "Heart to Heart haitoi misaada hii moja kwa moja. Kustahili na maamuzi ni la shirika linalosimamia kila programu.",
-    "notice": "Kwa faragha yako, tafadhali usitume namba za Hifadhi ya Jamii, nywila za akaunti za misaada, nyaraka za kipato, namba za vitambulisho vya serikali wala kumbukumbu za matibabu kupitia fomu za tovuti yetu.",
+    "disclaimer": "Heart to Heart haitoi misaada hii moja kwa moja. Ustahiki na maamuzi ni jukumu la shirika linalosimamia kila programu.",
+    "notice": "Kwa faragha yako, tafadhali usitume namba za utambulisho wa mpango wa hifadhi ya jamii wa Marekani — Social Security Number (SSN), nywila za akaunti za misaada, nyaraka za kipato, namba za vitambulisho vya serikali wala kumbukumbu za matibabu kupitia fomu za tovuti yetu.",
     "items": [
      [
       "Malezi ya watoto yanayofadhiliwa na umma Ohio (msaada wa kaunti ya Cuyahoga)",
@@ -1638,29 +1638,29 @@
    ],
    "infants-toddlers": [
     "Programu yetu ya watoto wachanga na wadogo hutoa malezi ya joto na umakini kwa watoto wetu wadogo zaidi. Walezi huwasaidia watoto kutulia, kujisikia salama na kuzoea ratiba mpya.",
-    "Tunalenga kujenga uaminifu na mawasiliano ya mapema, kuunga mkono uhuru unaokua na kuwasaidia watoto kuhusiana na walezi na wenzao.",
-    "Watoto hugundua kupitia mchezo, nyimbo, hadithi na ugunduzi kwa mikono unaolingana na umri na uwezo wao.",
-    "Walezi huzingatia mahitaji ya kila mtoto ya kula, kupumzika na kubadilishwa nepi, na huwaeleza familia siku ilivyokuwa.",
-    "Chakula bila malipo kwa watoto walio katika uangalizi wetu, msaada wa mafunzo ya choo kwa watoto wadogo, na msaada kwa familia ikiwemo kuelewa faida za malezi. Familia za PFCC zinakaribishwa."
+    "Tunalenga kujenga uaminifu na mawasiliano ya mapema, kusaidia watoto kujitegemea zaidi na kuwasaidia watoto kuhusiana na walezi na wenzao.",
+    "Watoto hugundua kupitia mchezo, nyimbo, hadithi na kujifunza kwa vitendo kunakolingana na umri na uwezo wao.",
+    "Wahudumu huzingatia mahitaji ya kila mtoto kuhusu kulishwa, kupumzika na kubadilishwa nepi, na huiambia familia jinsi siku ya mtoto ilivyokwenda.",
+    "Chakula bila malipo kwa watoto walio katika uangalizi wetu, msaada wa kujifunza kutumia choo kwa watoto wadogo, na msaada kwa familia ikiwemo kuelewa misaada ya gharama za malezi. Familia za PFCC zinakaribishwa."
    ],
    "preschool": [
     "Programu yetu ya awali ya shule huwasaidia watoto kujenga kujiamini, udadisi na stadi za kujifunza mapema katika mazingira ya upendo na mpangilio.",
-    "Tunaunga mkono lugha, maandalizi ya hesabu na kusoma, ushirikiano, kushiriki, kufuata ratiba na kudhibiti hisia kubwa.",
+    "Tunaunga mkono lugha, maandalizi ya hesabu na kusoma, ushirikiano, kugawana na wengine, kufuata ratiba na kudhibiti hisia kali.",
     "Kujifunza hufanyika kupitia mchezo, shughuli za ubunifu, hadithi, muziki na muda na marafiki, kwa shughuli zinazofaa kundi la umri.",
     "Watoto hulelewa kwa ratiba ya kila siku inayotabirika, na wafanyakazi huwasiliana na familia kuhusu maendeleo ya mtoto wao.",
-    "Chakula bila malipo kwa watoto walio katika uangalizi wetu, msaada wa mafunzo ya choo inapohitajika, na msaada kwa familia ikiwemo kuelewa faida za malezi. Familia za PFCC zinakaribishwa."
+    "Chakula bila malipo kwa watoto walio katika uangalizi wetu, msaada wa kujifunza kutumia choo inapohitajika, na msaada kwa familia ikiwemo kuelewa misaada ya gharama za malezi. Familia za PFCC zinakaribishwa."
    ],
    "school-age": [
     "Programu yetu ya umri wa shule huwasaidia watoto kabla na baada ya masaa ya shule kwa usimamizi wa upendo, shughuli na mahali pa kujisikia sehemu ya kikundi.",
     "Tunahimiza uwajibikaji, tabia nzuri za kusoma, kazi ya pamoja na kujiamini, na tunawasaidia watoto kupata marafiki.",
     "Watoto hufurahia mchezo, shughuli za ubunifu na muda wa kupumzika na kushirikiana baada ya siku ndefu ya shule.",
-    "Wafanyakazi huwatunza watoto katika ratiba ya alasiri na kuwajulisha familia.",
-    "Muda wa kazi za nyumbani na msaada unapohitajika, usafiri wa shule bila malipo na kuchukua watoto ndani ya maili 10 kutoka kituoni (kulingana na shule zinazostahiki na upatikanaji wa njia), chakula bila malipo kwa watoto walio katika uangalizi wetu, na msaada kwa familia. Familia za PFCC zinakaribishwa."
+    "Wafanyakazi huwatunza watoto katika ratiba ya alasiri na kuzipa familia taarifa.",
+    "Muda wa kazi za shule na msaada unapohitajika, usafiri wa shule bila malipo na kuchukua watoto ndani ya maili 10 kutoka kituoni (kulingana na shule zinazostahiki na upatikanaji wa njia), chakula bila malipo kwa watoto walio katika uangalizi wetu, na msaada kwa familia. Familia za PFCC zinakaribishwa."
    ]
   },
   "hw": {
    "h": "Kujifunza hakuishii shule inapoisha",
-   "p": "Programu yetu ya umri wa shule hutoa muda maalum wa kazi za nyumbani katika mazingira ya msaada. Watoto huhimizwa kumaliza kazi zao za shule, kujenga tabia nzuri za kusoma na kujiamini katika uwezo wao. Wafanyakazi wetu wako tayari kutoa msaada wa kazi za nyumbani inapohitajika.",
+   "p": "Programu yetu ya umri wa shule hutoa muda maalum wa kazi za shule katika mazingira ya msaada. Watoto huhimizwa kumaliza kazi zao za shule, kujenga tabia nzuri za kusoma na kujiamini katika uwezo wao. Wafanyakazi wetu wako tayari kutoa msaada wa kazi za shule inapohitajika.",
    "b": [
     "Nafasi maalum ya kumaliza kazi za shule.",
     "Msaada watoto wanapokumbana na ugumu.",
@@ -1669,21 +1669,21 @@
    ]
   },
   "potty": {
-   "h": "Kukua katika uhuru, hatua moja kwa wakati",
-   "p": "Tunatoa msaada wa uvumilivu na kutia moyo wa mafunzo ya choo kwa watoto wadogo wanapopata uhuru na kujiamini. Wafanyakazi wetu hushirikiana na wazazi kuunga mkono ratiba thabiti na utayari wa maendeleo wa kila mtoto.",
+   "h": "Kujitegemea zaidi, hatua moja baada ya nyingine",
+   "p": "Tunatoa msaada wa kujifunza kutumia choo kwa uvumilivu na kwa kutia moyo kwa watoto wadogo wanapopata uhuru na kujiamini. Wafanyakazi wetu hushirikiana na wazazi kuunga mkono ratiba thabiti na utayari wa maendeleo wa kila mtoto.",
    "b": [
     "Kutia moyo kwa njia chanya.",
     "Kuheshimu utayari wa maendeleo wa kila mtoto.",
     "Mawasiliano ya wazi na wazazi.",
-    "Uthabiti kati ya nyumbani na malezi.",
+    "Utaratibu unaofanana nyumbani na kituoni.",
     "Huduma ya heshima na msaada."
    ]
   },
   "faqLinks": {
-   "register": "Sajili mtoto wako",
+   "register": "Sajili mtoto",
    "tour": "Panga ziara",
-   "info": "Omba maelezo zaidi",
-   "safety": "Usalama na leseni",
+   "info": "Omba taarifa zaidi",
+   "safety": "Usalama na Uaminifu",
    "license": "Ohio Child Care Search",
    "support": "Msaada kwa familia",
    "programs": "Programu zetu",
@@ -1694,7 +1694,7 @@
   "faq": [
    [
     "Masaa yenu ya kazi ni yapi?",
-    "Tuko wazi kuanzia saa 12:00 asubuhi hadi saa 12:00 jioni (6:00 AM–6:00 PM). Tupigie kuthibitisha ratiba za sikukuu.",
+    "Tuko wazi kuanzia 6:00 AM hadi 6:00 PM (saa 12 asubuhi hadi saa 12 jioni). Tupigie simu kuthibitisha ratiba za sikukuu.",
     "contact"
    ],
    [
@@ -1704,12 +1704,12 @@
    ],
    [
     "Je, mnakubali familia za PFCC?",
-    "Ndiyo. Familia zinazoshiriki katika programu ya Publicly Funded Child Care (PFCC) ya Ohio zinakaribishwa.",
+    "Ndiyo. Familia zinazoshiriki katika programu ya Malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC) ya Ohio zinakaribishwa.",
     "tuition"
    ],
    [
     "Je, familia yangu inaweza kustahili malezi bila malipo?",
-    "Ada ya masomo ni bila malipo kwa familia zinazostahili zinazopata ufadhili kamili kupitia PFCC. Programu ya PFCC ya Ohio na ofisi ya kaunti yako huamua kustahili, ufadhili ulioidhinishwa na mchango wowote wa gharama. Tunaweza kukusaidia kuelewa mchakato.",
+    "Familia zinazostahili na kupata ufadhili kamili kupitia PFCC hazilipi ada ya malezi. Mpango wa PFCC wa Ohio na ofisi ya kaunti yako huamua ustahiki, huduma zilizoidhinishwa kugharamiwa na mchango wowote wa familia (copay). Tunaweza kukusaidia kuelewa hatua hizo.",
     "tuition"
    ],
    [
@@ -1738,13 +1738,13 @@
     "contact"
    ],
    [
-    "Je, watoto hupata msaada wa kazi za nyumbani?",
-    "Ndiyo. Watoto wa umri wa shule wana muda maalum wa kazi za nyumbani, na wafanyakazi hutoa msaada unapohitajika.",
+    "Je, watoto hupata msaada wa kazi za shule?",
+    "Ndiyo. Watoto wa umri wa shule wana muda maalum wa kazi za shule, na wafanyakazi hutoa msaada unapohitajika.",
     "programs"
    ],
    [
     "Je, mnawasaidia watoto wadogo katika mafunzo ya choo?",
-    "Ndiyo. Tunatoa msaada wa uvumilivu na kutia moyo kwa kushirikiana na wazazi na kulingana na utayari wa kila mtoto. Mafunzo ya choo si sharti la kujiandikisha.",
+    "Ndiyo. Tunatoa msaada wa uvumilivu na kutia moyo kwa kushirikiana na wazazi na kulingana na utayari wa kila mtoto. Kujifunza kutumia choo si sharti la kujiandikisha.",
     "programs"
    ],
    [
@@ -1779,7 +1779,7 @@
    ],
    [
     "Kituo kina sera gani za usalama na mafunzo ya wafanyakazi?",
-    "Wafanyakazi hupitia ukaguzi kamili unaotumika, ikiwemo ukaguzi wa rekodi za uhalifu za jimbo na shirikisho. Sera ya kituo inataka mafunzo yanayofaa ya CPR, huduma ya kwanza na magonjwa ya kuambukiza. Tazama ukurasa wa Usalama.",
+    "Wahudumu hufanyiwa uchunguzi wa kina unaotakiwa na kanuni zinazotumika, ikiwemo ukaguzi wa rekodi za uhalifu katika ngazi ya jimbo na ya serikali ya shirikisho. Sera ya kituo inaelekeza kuwa wahudumu wapate mafunzo yanayofaa ya CPR, huduma ya kwanza na magonjwa ya kuambukiza. Tazama ukurasa wa Usalama na Uaminifu.",
     "safety"
    ],
    [
@@ -1789,13 +1789,13 @@
    ],
    [
     "Je, kutuma usajili mtandaoni kunahakikisha nafasi?",
-    "Hapana. Usajili hutujulisha kuwa unavutiwa. Kupata nafasi kunategemea upatikanaji, nyaraka na uthibitisho wa timu yetu.",
+    "Hapana. Ombi linatujulisha kuwa una nia. Kupata nafasi kunategemea nafasi zinazopatikana, nyaraka zinazohitajika na uthibitisho wa timu yetu.",
     "register"
    ]
   ],
   "seo": {
    "home_title": "Malezi ya Watoto Cleveland, OH | Heart to Heart",
-   "home_desc": "Malezi West 25th Street, Cleveland. Tunakubali PFCC. Chakula bure na usafiri wa shule bure kwa njia zinazostahiki ndani ya maili 10.",
+   "home_desc": "Kituo chenye leseni cha malezi ya watoto kwenye West 25th Street, Cleveland. Programu kwa watoto wachanga, wadogo, wa elimu ya awali na wa umri wa shule. Tunakubali PFCC. Panga ziara leo.",
    "meta": {
     "programs": [
      "Programu za malezi ya watoto Cleveland",
@@ -1804,18 +1804,18 @@
     ],
     "programs/infants-toddlers": [
      "Malezi ya watoto wachanga Cleveland",
-     "Malezi ya upendo kwa watoto wachanga na wadogo Cleveland, Ohio, na chakula bure na msaada wa mafunzo ya choo. Familia za PFCC zinakaribishwa.",
+     "Malezi ya upendo kwa watoto wachanga na wadogo Cleveland, Ohio, na chakula bure na msaada wa kujifunza kutumia choo. Familia za PFCC zinakaribishwa.",
      "Malezi ya watoto wachanga Cleveland | Heart to Heart"
     ],
     "programs/preschool": [
      "Malezi ya awali ya shule Cleveland",
-     "Awali ya shule Cleveland: kujifunza kwa mchezo, shughuli za kujiandaa kwa chekechea na chakula bure. Familia za PFCC zinakaribishwa.",
+     "Elimu ya awali Cleveland, kujifunza kwa kucheza na shughuli za kujiandaa kwa Kindergarten. Chakula bila malipo. Familia za PFCC zinakaribishwa.",
      "Malezi ya awali ya shule Cleveland | Heart to Heart"
     ],
     "programs/school-age": [
-     "Malezi ya umri wa shule Cleveland",
+     "Malezi kabla na baada ya shule Cleveland",
      "Malezi kabla na baada ya shule Cleveland, chakula bure na msaada wa masomo. Usafiri wa shule bure kwa njia zinazostahiki ndani ya maili 10.",
-     "Malezi ya umri wa shule Cleveland | Heart to Heart"
+     "Malezi kabla na baada ya shule Cleveland | Heart to Heart"
     ],
     "family-support": [
      "Msaada kwa familia Cleveland",
@@ -1824,12 +1824,12 @@
     ],
     "tuition-assistance": [
      "Msaada wa PFCC wa malezi Cleveland",
-     "Tunakubali msaada wa PFCC wa Ohio. Malezi ni bure kwa familia zilizoidhinishwa kupata ufadhili kamili. Kaunti huamua ustahiki na kiasi chochote cha kulipa.",
+     "Malezi ya watoto yanayofadhiliwa Cleveland: tunakubali vocha za PFCC za Ohio. Familia zenye ufadhili kamili hazilipi ada ya malezi. Kaunti huamua mchango wa familia (copay).",
      "Msaada wa PFCC wa malezi Cleveland | Heart to Heart"
     ],
     "faq": [
      "Maswali: masaa, PFCC, chakula",
-     "Masaa, PFCC na malezi bila malipo, chakula, usafiri wa shule, kazi za nyumbani, usalama na usajili Cleveland.",
+     "Masaa, PFCC na malezi bila malipo, chakula, usafiri wa shule, kazi za shule, usalama na usajili Cleveland.",
      "Maswali: masaa, PFCC, chakula | Heart to Heart"
     ],
     "about": [

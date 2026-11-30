@@ -102,13 +102,13 @@
     "directions": "Cómo llegar",
     "where": "West 25th Street · Cleveland, Ohio",
     "home": [
-      "Un centro infantil donde ",
-      "sentirse en casa.",
-      "Una acogedora guardería y centro de aprendizaje temprano en West 25th Street, Cleveland, donde los niños aprenden, juegan y ganan confianza. Ven a conocernos y descubre si Heart to Heart es lo que busca tu familia."
+      "Cuidado infantil que se siente ",
+      "como en casa.",
+      "Una acogedora guardería y centro de aprendizaje temprano en West 25th Street, Cleveland, donde los niños aprenden, juegan y desarrollan confianza en sí mismos. Ven a conocernos y descubre si Heart to Heart es el lugar adecuado para tu familia."
     ],
     "photos": "Ilustración generada con IA",
     "alts": [
-      "Niños y una maestra pintan juntos en un aula.",
+      "Varios niños y una educadora pintan juntos alrededor de una mesa en el aula.",
       "Dos cuidadores se saludan al aire libre con sus hijos."
     ],
     "quick": [
@@ -155,13 +155,13 @@
       "Privacidad",
       "Accesibilidad",
       "Visita virtual",
-      "Recursos para padres",
+      "Recursos para familias",
       "Comunidad y eventos"
     ],
     "fallback": "Esta página se muestra en inglés mientras se revisa la traducción.",
     "tourBody": "Llama al centro para consultar los horarios de visita. Podrás conocer el espacio y al equipo, y preguntar por el cuidado para la edad de tu hijo o hija.",
-    "enrollBody": "Para comenzar, llámanos o programa una visita. Pregunta por la disponibilidad, los horarios y la documentación necesaria.",
-    "contactBody": "Llama al centro para consultar el horario, la disponibilidad y cómo planear tu visita.",
+    "enrollBody": "Para comenzar, llámanos o programa una visita. Pregunta por la disponibilidad de cupos para el grupo de edad de tu hijo o hija, el horario que necesitas y los documentos que debes preparar para la inscripción.",
+    "contactBody": "Llama al centro para consultar el horario y la disponibilidad de cupos, y para que te ayudemos a planear tu visita.",
     "careBenefits": [
       "Transporte escolar gratuito",
       "Comidas gratuitas"
@@ -181,14 +181,14 @@
       "الأسئلة الشائعة",
       "اتصل بنا"
     ],
-    "tour": "رتّب زيارة",
-    "call": "اتصل بالمركز",
+    "tour": "حجز زيارة",
+    "call": "الاتصال بالمركز",
     "directions": "الاتجاهات",
-    "where": "شارع 25 الغربي · كليفلاند، أوهايو",
+    "where": "شارع ويست 25 · كليفلاند، أوهايو",
     "home": [
-      "رعاية للأطفال يشعرون فيها ",
-      "كأنهم في بيتهم.",
-      "حضانة ومركز للتعلّم المبكر يرحّبان بكم في شارع 25 الغربي في كليفلاند، حيث يتعلم الأطفال ويلعبون ويكتسبون الثقة. تفضلوا بزيارتنا لتتعرفوا على المركز."
+      "رعاية للأطفال بأجواء تشعرهم ",
+      "وكأنهم في بيتهم.",
+      "حضانة ومركز للتعلّم المبكر يرحّبان بكم في شارع ويست 25 بمدينة كليفلاند، حيث يتعلّم الأطفال ويلعبون ويكتسبون الثقة بأنفسهم. تفضّلوا بزيارتنا والتعرّف علينا، واكتشفوا ما إذا كان Heart to Heart مناسبًا لأسرتكم."
     ],
     "photos": "صورة توضيحية مولّدة بالذكاء الاصطناعي",
     "alts": [
@@ -201,7 +201,7 @@
       "3095 W. 25th Street"
     ],
     "lead": [
-      "تعرّف على رعاية الأطفال في مركز هارت تو هارت",
+      "تعرّف على رعاية الأطفال في مركز Heart to Heart",
       "اطّلع على ما يمكنك الاستفسار عنه عند البحث عن الرعاية.",
       "عرض البرامج"
     ],
@@ -225,13 +225,13 @@
       "استكشف دعم الأسرة"
     ],
     "day": [
-      "يوم في مركز هارت تو هارت",
+      "يوم في مركز Heart to Heart",
       "اسأل عن الأنشطة والراحة والوجبات وكيفية التواصل مع الأسر.",
       "تعرّف على يوم في المركز"
     ],
     "visit": [
-      "تفضّل بزيارة مركز هارت تو هارت",
-      "زر المركز في شارع 25 الغربي واطرح أسئلتك حول الرعاية والتسجيل."
+      "تفضّلوا بزيارة Heart to Heart",
+      "زوروا مركزنا في شارع ويست 25، واطرحوا أسئلتكم عن الرعاية والتسجيل وكيف يمكن أن يقضي طفلكم يومه في المركز."
     ],
     "footer": [
       "استكشف",
@@ -239,13 +239,13 @@
       "الخصوصية",
       "إمكانية الوصول",
       "جولة افتراضية",
-      "موارد للأهل",
+      "موارد أولياء الأمور",
       "المجتمع والفعاليات"
     ],
     "fallback": "تُعرض هذه الصفحة بالإنجليزية ريثما تكتمل مراجعة الترجمة.",
     "tourBody": "اتصل بالمركز للاستفسار عن أوقات الزيارة. يمكنك التعرّف على المكان والفريق وطرح الأسئلة عن الرعاية المناسبة لعمر طفلك.",
-    "enrollBody": "ابدأ بالاتصال بنا أو ترتيب زيارة. اسأل عن توفر الأماكن والمواعيد والمستندات اللازمة للتسجيل.",
-    "contactBody": "اتصل بالمركز لمعرفة أوقات العمل الحالية وتوفر الأماكن والمساعدة في التخطيط للزيارة.",
+    "enrollBody": "ابدؤوا بالاتصال بنا أو ترتيب زيارة. اسألوا عن توفر الأماكن للفئة العمرية لطفلكم، وعن الجدول الزمني الذي تحتاجونه والمستندات اللازمة للتسجيل.",
+    "contactBody": "اتصلوا بالمركز لمعرفة ساعات العمل الحالية وتوفر الأماكن، وللحصول على مساعدة في التخطيط لزيارتكم.",
     "careBenefits": [
       "نقل مدرسي مجاني",
       "وجبات مجانية"
@@ -258,7 +258,7 @@
     "nav": [
       "Programu",
       "Siku katika kituo",
-      "Uandikishaji",
+      "Usajili",
       "Msaada kwa familia",
       "Usalama",
       "Kuhusu sisi",
@@ -266,13 +266,13 @@
       "Mawasiliano"
     ],
     "tour": "Panga ziara",
-    "call": "Piga simu kituoni",
+    "call": "Pigia kituo simu",
     "directions": "Maelekezo ya kufika",
     "where": "West 25th Street · Cleveland, Ohio",
     "home": [
       "Malezi ya watoto ",
-      "yenye ukarimu.",
-      "Kituo chenye ukarimu cha malezi na kujifunza mapema kwenye West 25th Street, Cleveland, ambapo watoto hujifunza, hucheza na kujenga kujiamini. Tembelea Heart to Heart uone kama inafaa familia yako."
+      "yenye faraja ya nyumbani.",
+      "Kituo cha malezi ya watoto na elimu ya awali chenye ukarimu kwenye West 25th Street, Cleveland, ambapo watoto hujifunza, hucheza na kujenga kujiamini. Njoo utufahamu na uone kama Heart to Heart ni mahali panapofaa familia yako."
     ],
     "photos": "Picha ya mfano iliyotengenezwa kwa AI",
     "alts": [
@@ -315,7 +315,7 @@
     ],
     "visit": [
       "Tembelea Heart to Heart",
-      "Njoo kituoni West 25th Street na uulize kuhusu malezi na uandikishaji."
+      "Njoo kituoni West 25th Street na uulize kuhusu malezi na usajili."
     ],
     "footer": [
       "Chunguza",
@@ -327,9 +327,9 @@
       "Jamii na matukio"
     ],
     "fallback": "Ukurasa huu uko kwa Kiingereza wakati tafsiri inapokaguliwa.",
-    "tourBody": "Piga simu kituoni kuuliza nyakati za ziara. Unaweza kuona kituo, kukutana na timu na kuuliza kuhusu huduma kwa umri wa mtoto wako.",
-    "enrollBody": "Anza kwa kupiga simu au kupanga ziara. Uliza kuhusu nafasi, ratiba na nyaraka zinazohitajika.",
-    "contactBody": "Piga simu kituoni kuuliza saa za kazi, nafasi na kupanga ziara.",
+    "tourBody": "Pigia kituo simu kuuliza nyakati za ziara. Unaweza kuona kituo, kukutana na timu na kuuliza kuhusu huduma kwa umri wa mtoto wako.",
+    "enrollBody": "Anza kwa kutupigia simu au kupanga ziara. Uliza kuhusu nafasi kwa kundi la umri wa mtoto wako, ratiba unayohitaji na nyaraka za usajili za kuandaa.",
+    "contactBody": "Pigia kituo simu kujua saa za kazi za sasa na nafasi zinazopatikana, na kupata msaada wa kupanga ziara yako.",
     "careBenefits": [
       "Usafiri wa shule bila malipo",
       "Milo bila malipo"
@@ -354,9 +354,9 @@
     "directions": "Itinéraire",
     "where": "West 25th Street · Cleveland, Ohio",
     "home": [
-      "Un milieu de garde où ",
-      "se sentir chez soi.",
-      "Une garderie et un centre d’éveil et d’apprentissage accueillants sur West 25th Street à Cleveland, où les enfants apprennent, jouent et prennent confiance en eux. Venez découvrir Heart to Heart."
+      "Une garde d’enfants où l’on ",
+      "se sent comme à la maison.",
+      "Une garderie et un centre d’éveil et d’apprentissage accueillants sur West 25th Street, à Cleveland, où les enfants apprennent, jouent et prennent confiance en eux. Venez nous rencontrer et découvrez si Heart to Heart convient à votre famille."
     ],
     "photos": "Illustration générée par IA",
     "alts": [
@@ -407,13 +407,13 @@
       "Confidentialité",
       "Accessibilité",
       "Visite virtuelle",
-      "Ressources pour les parents",
+      "Ressources pour les familles",
       "Communauté et événements"
     ],
     "fallback": "Cette page est en anglais pendant la révision de sa traduction.",
     "tourBody": "Appelez le centre pour connaître les créneaux de visite. Vous pourrez découvrir les lieux, rencontrer l’équipe et en savoir plus sur l’accueil adapté à l’âge de votre enfant.",
-    "enrollBody": "Appelez-nous ou planifiez une visite pour commencer. Renseignez-vous sur les places, les horaires et les documents nécessaires.",
-    "contactBody": "Appelez le centre pour connaître les horaires et les disponibilités, ou pour préparer votre visite.",
+    "enrollBody": "Pour commencer, appelez-nous ou planifiez une visite. Renseignez-vous sur les places disponibles pour la tranche d’âge de votre enfant, les horaires dont vous avez besoin et les documents à préparer pour l’inscription.",
+    "contactBody": "Appelez-nous pour connaître nos horaires actuels et les places disponibles, ou pour obtenir de l’aide afin de préparer votre visite.",
     "careBenefits": [
       "Transport scolaire gratuit",
       "Repas gratuits"

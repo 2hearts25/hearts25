@@ -1,0 +1,35 @@
+{
+  "url": "https://cal.com/heart-2-heart-36263c/30min",
+  "copy": {
+    "en": {
+      "heading": "Talk to the Director",
+      "body": "Have questions about childcare, enrollment, financial assistance or our programs? Schedule a personal 30-minute conversation with our Director to learn how Heart to Heart can support your family.",
+      "action": "Schedule a Conversation",
+      "accessibleAction": "Schedule a Conversation (Opens in a new tab)"
+    },
+    "es": {
+      "heading": "Habla con nuestra directora",
+      "body": "¿Tienes preguntas sobre el cuidado infantil, la inscripción, la ayuda financiera o nuestros programas? Programa una conversación personal de 30 minutos con nuestra directora para conocer cómo Heart to Heart puede apoyar a tu familia.",
+      "action": "Programar una conversación",
+      "accessibleAction": "Programar una conversación (se abre en una pestaña nueva)"
+    },
+    "fr": {
+      "heading": "Parlez à notre directrice",
+      "body": "Vous avez des questions sur la garde d’enfants, l’inscription, les aides financières ou nos programmes ? Planifiez un entretien individuel de 30 minutes avec notre directrice pour découvrir comment Heart to Heart peut accompagner votre famille.",
+      "action": "Planifier un entretien",
+      "accessibleAction": "Planifier un entretien (s’ouvre dans un nouvel onglet)"
+    },
+    "ar": {
+      "heading": "تحدّثوا مع مديرة المركز",
+      "body": "هل لديكم أسئلة حول رعاية الأطفال أو التسجيل أو المساعدة المالية أو برامجنا؟ احجزوا محادثة شخصية مدتها 30 دقيقة مع مديرة المركز للتعرّف على كيفية دعم Heart to Heart لأسرتكم.",
+      "action": "حجز محادثة",
+      "accessibleAction": "حجز محادثة (تفتح في علامة تبويب جديدة)"
+    },
+    "sw": {
+      "heading": "Zungumza na mkurugenzi wetu",
+      "body": "Je, una maswali kuhusu malezi ya watoto, usajili, msaada wa kifedha au programu zetu? Panga mazungumzo ya binafsi ya dakika 30 na mkurugenzi wetu ili ujue jinsi Heart to Heart inaweza kusaidia familia yako.",
+      "action": "Panga mazungumzo",
+      "accessibleAction": "Panga mazungumzo (inafunguka katika kichupo kipya)"
+    }
+  }
+}

@@ -2,30 +2,36 @@
   "es": {
     "404": {
       "title": "Página no encontrada",
-      "intro": "Vuelve al inicio o usa el menú para encontrar la información que necesitas."
+      "intro": "Vuelve al inicio o usa el menú para encontrar la información que necesitas.",
+      "links": [["Volver a la página principal",""]]
     },
     "thank-you": {
       "title": "Recibimos tu solicitud",
-      "intro": "El centro se comunicará contigo. Las visitas y las fechas de inicio se confirman por separado."
+      "intro": "Nos comunicaremos contigo usando los datos que nos diste. Confirmaremos por separado la hora de tu visita o la fecha de inicio del cuidado."
     },
     "programs": {
       "title": "Explora nuestros programas",
       "intro": "Cada familia busca algo distinto. Consulta con el centro sobre las opciones y los cupos actuales.",
-      "local": "Nuestro centro de aprendizaje temprano con licencia en West 25th Street ofrece guardería y preescolar en Cleveland, además de cuidado antes y después de la escuela para niños en edad escolar."
+      "local": "Nuestro centro de aprendizaje temprano con licencia en West 25th Street ofrece guardería y preescolar en Cleveland, además de cuidado antes y después de la escuela para niños en edad escolar.",
+      "localLink": ["Ayuda para el cuidado infantil y PFCC","tuition-assistance"]
     },
     "programs/infants-toddlers": {
       "title": "Bebés y niños pequeños",
-      "intro": "Pregunta por el cuidado actual para bebés y niños pequeños, y por sus rutinas de adaptación, descanso y juego."
+      "intro": "Pregunta por el cuidado actual para bebés y niños pequeños, y por sus rutinas de adaptación, descanso y juego.",
+      "local": "Heart to Heart ofrece cuidado infantil para bebés y niños pequeños en nuestro centro con licencia, ubicado en West 25th Street, Cleveland.",
+      "localLink": ["Ayuda para el cuidado infantil y PFCC","tuition-assistance"]
     },
     "programs/preschool": {
       "title": "Preescolar",
       "intro": "Pregunta por los cupos y por las actividades de aprendizaje, juego y convivencia.",
-      "local": "Nuestro programa preescolar en West 25th Street, Cleveland, incluye actividades de preparación para el kínder que desarrollan las primeras habilidades de aprendizaje."
+      "local": "Nuestro programa preescolar en West 25th Street, Cleveland, incluye actividades de preparación para el kínder que desarrollan las primeras habilidades de aprendizaje.",
+      "localLink": ["Ayuda para el cuidado infantil y PFCC","tuition-assistance"]
     },
     "programs/school-age": {
-      "title": "Cuidado para niños de edad escolar",
+      "title": "Cuidado antes y después de la escuela en Cleveland",
       "intro": "Pregunta por las opciones de cuidado, horarios y cupos actuales.",
-      "local": "Nuestro cuidado para niños en edad escolar en West 25th Street apoya a los niños antes y después de la escuela."
+      "local": "Ofrecemos cuidado antes y después de la escuela para niños en edad escolar en nuestro centro de West 25th Street.",
+      "localLink": ["Ayuda para el cuidado infantil y PFCC","tuition-assistance"]
     },
     "our-day": {
       "title": "Un día en Heart to Heart",
@@ -49,11 +55,13 @@
           "Información sobre cuidado infantil en Ohio",
           "ohio"
         ]
-      ]
+      ],
+      "local": "¿Buscas una guardería en Cleveland que acepte vales de asistencia para el cuidado infantil? Heart to Heart recibe con gusto a las familias que participan en el programa subsidiado de Cuidado Infantil con Fondos Públicos de Ohio (PFCC)."
     },
     "family-support": {
       "title": "Apoyo familiar y recursos comunitarios",
-      "intro": "Consulta al centro sobre la inscripción y explora los recursos públicos de cuidado infantil en Cleveland."
+      "intro": "Buscar cuidado infantil puede generar preguntas sobre los costos, los trámites y los servicios disponibles en tu comunidad. Consulta primero con nuestro centro si tienes preguntas sobre el cuidado infantil o la inscripción, y explora estos recursos públicos si necesitas ayuda adicional.",
+      "local": "Ofrecemos servicios de apoyo integral para las familias, incluida ayuda para entender los beneficios de cuidado infantil y los pasos para la inscripción."
     },
     "safety": {
       "title": "Seguridad y licencia",
@@ -61,7 +69,7 @@
     },
     "about": {
       "title": "Acerca de Heart to Heart",
-      "intro": "Somos un centro infantil en West 25th Street, Cleveland. Damos la bienvenida a padres, abuelos y cuidadores que quieran conocernos.",
+      "intro": "Somos un centro de cuidado infantil en West 25th Street, Cleveland. Invitamos a madres, padres, abuelos y cuidadores a conocer a nuestro equipo y a hacer preguntas sobre el cuidado infantil.",
       "sections": [
         [
           "Conoce el centro",
@@ -75,7 +83,7 @@
     },
     "faq": {
       "title": "Preguntas frecuentes",
-      "intro": "Encuentra respuestas iniciales sobre visitas, inscripción y ayuda para el cuidado infantil.",
+      "intro": "Encuentra respuestas a preguntas frecuentes sobre visitas, inscripción y ayuda para el cuidado infantil.",
       "links": [
         [
           "Tarifas y ayuda para el cuidado infantil",
@@ -100,7 +108,7 @@
           "enrollment"
         ],
         [
-          "Ayuda para el cuidado infantil",
+          "Costos y ayuda para el cuidado infantil",
           "tuition-assistance"
         ]
       ]
@@ -133,22 +141,23 @@
     "enrollment": {
       "sections": [
         [
-          "Empieza con una conversación",
-          "Inscríbete en línea para compartir tus datos de contacto o llama al centro para hablar de tus necesidades de cuidado infantil."
+          "Comienza con una conversación",
+          "Envía tus datos de contacto en línea o llama al centro para hablar sobre el cuidado infantil que necesita tu familia."
         ],
         [
           "Visita el centro",
-          "Habla con el equipo y pregunta por las rutinas, los horarios y lo que necesita tu hijo."
+          "Conoce al equipo y pregunta por las rutinas, los horarios y lo que necesita tu hijo o hija."
         ],
         [
-          "Prepara tus documentos",
-          "Pregunta al centro qué documentos necesita y cómo entregarlos de forma segura."
+          "Prepara los documentos",
+          "Pregunta qué documentos necesita el centro y cómo enviarlos de forma segura."
         ],
         [
-          "Confirma el inicio",
-          "El centro podrá confirmar la admisión y la fecha de inicio después de revisar tu información de inscripción."
+          "Confirma el inicio del cuidado",
+          "El centro puede confirmar la admisión y la fecha de inicio una vez que revise tu información de inscripción."
         ]
-      ]
+      ],
+      "local": "Presenta tu solicitud de inscripción en línea de forma gratuita o llama a nuestro centro de West 25th Street para consultar la disponibilidad de cupos."
     },
     "contact": {
       "local": "Estamos en el West Side de Cleveland (44113), cerca del campus principal de MetroHealth y de los barrios Clark-Fulton, Tremont, Ohio City, Brooklyn Centre y Stockyards."
@@ -157,66 +166,74 @@
   "ar": {
     "404": {
       "title": "الصفحة غير موجودة",
-      "intro": "عد إلى الصفحة الرئيسية أو استخدم القائمة للعثور على المعلومات."
+      "intro": "عد إلى الصفحة الرئيسية أو استخدم القائمة للعثور على المعلومات.",
+      "links": [["العودة إلى الصفحة الرئيسية",""]]
     },
     "thank-you": {
-      "title": "استلمنا طلبك",
-      "intro": "سيتواصل معك المركز. يُؤكَّد موعد الزيارة أو بدء الرعاية على حدة."
+      "title": "استلمنا طلبكم",
+      "intro": "سيتواصل معكم المركز باستخدام بيانات الاتصال التي قدّمتموها. وسيتم تأكيد موعد الزيارة أو تاريخ بدء التسجيل بشكل منفصل."
     },
     "programs": {
       "title": "استكشف برامج رعاية الأطفال",
       "intro": "تختلف احتياجات الرعاية من أسرة لأخرى. تواصل مع المركز للاستفسار عن الخيارات والأماكن المتاحة.",
-      "local": "يقدّم مركزنا المرخّص للتعلّم المبكر في شارع ويست 25 الحضانة ورعاية ما قبل المدرسة في كليفلاند، إضافةً إلى الرعاية قبل الدوام المدرسي وبعده لأطفال سن المدرسة."
+      "local": "يقدّم مركزنا المرخّص للتعلّم المبكر في شارع ويست 25 الحضانة ورعاية ما قبل المدرسة في كليفلاند، إضافةً إلى الرعاية قبل الدوام المدرسي وبعده للأطفال في سن المدرسة.",
+      "localLink": ["المساعدة في تكاليف رعاية الأطفال وبرنامج PFCC","tuition-assistance"]
     },
     "programs/infants-toddlers": {
       "title": "الرضّع وصغار الأطفال",
-      "intro": "اسأل عن خيارات الرعاية المتاحة للرضّع وصغار الأطفال وروتين اللعب والنوم والتأقلم."
+      "intro": "اسأل عن خيارات الرعاية المتاحة للرضّع وصغار الأطفال وروتين اللعب والنوم والتأقلم.",
+      "local": "يقدّم Heart to Heart خدمات رعاية الرضّع وصغار الأطفال في مركزنا المرخّص الواقع في شارع ويست 25 بمدينة كليفلاند.",
+      "localLink": ["المساعدة في تكاليف رعاية الأطفال وبرنامج PFCC","tuition-assistance"]
     },
     "programs/preschool": {
       "title": "مرحلة ما قبل المدرسة",
       "intro": "اسأل عن الأماكن المتاحة وأنشطة اللعب والتعلّم وبناء الصداقات.",
-      "local": "يتضمّن برنامج ما قبل المدرسة لدينا في شارع ويست 25 بكليفلاند أنشطة للاستعداد لرياض الأطفال تنمّي مهارات التعلّم المبكر."
+      "local": "يتضمّن برنامج مرحلة ما قبل المدرسة لدينا في شارع ويست 25 بمدينة كليفلاند أنشطة تهيّئ الأطفال للانتقال إلى صف الروضة (Kindergarten) وتنمّي مهارات التعلّم المبكر.",
+      "localLink": ["المساعدة في تكاليف رعاية الأطفال وبرنامج PFCC","tuition-assistance"]
     },
     "programs/school-age": {
-      "title": "رعاية الأطفال في سن المدرسة",
+      "title": "الرعاية قبل الدوام المدرسي وبعده",
       "intro": "اسأل عن خيارات الرعاية والمواعيد والأماكن المتاحة حاليًا.",
-      "local": "تدعم رعاية أطفال سن المدرسة لدينا في شارع ويست 25 الأطفال قبل الدوام المدرسي وبعده."
+      "local": "نقدّم في مركزنا بشارع ويست 25 الرعاية للأطفال في سن المدرسة قبل الدوام المدرسي وبعده.",
+      "localLink": ["المساعدة في تكاليف رعاية الأطفال وبرنامج PFCC","tuition-assistance"]
     },
     "our-day": {
-      "title": "يوم في مركز هارت تو هارت",
+      "title": "يوم في مركز Heart to Heart",
       "intro": "خلال الزيارة يمكنك التعرّف على المركز والسؤال عن الروتين من الوصول إلى المغادرة."
     },
     "tuition-assistance": {
       "title": "الرسوم والمساعدة في رعاية الأطفال",
-      "intro": "يقبل مركز Heart to Heart برنامج رعاية الأطفال الممولة من القطاع العام في أوهايو (PFCC). اتصلوا بالمركز لمعرفة الرسوم الحالية. يمكن لمقاطعة كوياهوغا شرح خيارات التمويل وكيفية التقديم.",
+      "intro": "يقبل مركز Heart to Heart برنامج رعاية الأطفال الممولة من الأموال العامة في أوهايو (PFCC). اتصلوا بالمركز لمعرفة الرسوم الحالية. يمكن لمقاطعة كوياغوغا شرح خيارات التمويل وكيفية التقديم.",
       "sections": [
         [
-          "رعاية الأطفال الممولة من القطاع العام",
-          "قد يساعد برنامج رعاية الأطفال الممولة من القطاع العام في أوهايو (PFCC) الأسر المؤهلة على دفع تكاليف الرعاية. يمكن لوكالة المقاطعة شرح طريقة التقديم وتحديد الأهلية."
+          "رعاية الأطفال الممولة من الأموال العامة",
+          "قد يساعد برنامج رعاية الأطفال الممولة من الأموال العامة في أوهايو (PFCC) الأسر المؤهلة على دفع تكاليف الرعاية. يمكن لوكالة المقاطعة شرح طريقة التقديم وتحديد الأهلية."
         ]
       ],
       "links": [
         [
-          "مساعدة رعاية الأطفال في مقاطعة كوياهوغا",
+          "مساعدة رعاية الأطفال في مقاطعة كوياغوغا",
           "county"
         ],
         [
           "معلومات عن رعاية الأطفال في أوهايو",
           "ohio"
         ]
-      ]
+      ],
+      "local": "هل تبحثون عن حضانة في كليفلاند تقبل قسائم المساعدة في تكاليف رعاية الأطفال؟ يرحّب Heart to Heart بالأسر المستفيدة من برنامج رعاية الأطفال المدعوم والممول من الأموال العامة في ولاية أوهايو (PFCC)."
     },
     "family-support": {
       "title": "دعم الأسرة والموارد المجتمعية",
-      "intro": "اسأل المركز عن التسجيل واطّلع على الموارد العامة لرعاية الأطفال في كليفلاند."
+      "intro": "قد يرافق البحث عن رعاية للأطفال الكثير من الأسئلة حول التكاليف والمستندات والخدمات المحلية. ابدؤوا بالتواصل مع مركزنا لطرح أسئلتكم حول رعاية الأطفال والتسجيل، واستفيدوا من هذه الموارد العامة للحصول على مساعدة إضافية.",
+      "local": "نقدّم خدمات الدعم الشامل للأسرة، بما في ذلك المساعدة في فهم مزايا رعاية الأطفال والخطوات اللازمة للتسجيل."
     },
     "safety": {
       "title": "السلامة والترخيص",
       "intro": "ابحث عن Heart to Heart Enrichment Center أو رقم الترخيص 000000300622 في السجل الرسمي لولاية أوهايو."
     },
     "about": {
-      "title": "عن مركز هارت تو هارت",
-      "intro": "نحن مركز لرعاية الأطفال في شارع 25 الغربي في كليفلاند. نرحب بالآباء والأجداد ومقدمي الرعاية لزيارة المركز والتعرّف علينا.",
+      "title": "عن مركز Heart to Heart",
+      "intro": "Heart to Heart Enrichment Center مركز لرعاية الأطفال في شارع ويست 25 بمدينة كليفلاند. نرحّب بالوالدين والأجداد والجدّات ومقدّمي الرعاية لزيارتنا والتعرّف علينا وطرح أسئلتهم حول رعاية أطفالهم.",
       "sections": [
         [
           "تعرّفوا على المركز",
@@ -289,7 +306,7 @@
       "sections": [
         [
           "ابدؤوا بمحادثة",
-          "سجّلوا عبر الإنترنت لمشاركة بيانات التواصل، أو اتصلوا بالمركز لمناقشة احتياجاتكم من رعاية الأطفال."
+          "أرسلوا بيانات الاتصال عبر الإنترنت، أو اتصلوا بالمركز لمناقشة احتياجاتكم من رعاية الأطفال."
         ],
         [
           "زوروا المركز",
@@ -303,7 +320,8 @@
           "أكّدوا موعد البدء",
           "يمكن للمركز تأكيد القبول وتاريخ البدء بعد مراجعة معلومات التسجيل."
         ]
-      ]
+      ],
+      "local": "قدّموا طلب تسجيل طفلكم مجانًا عبر الإنترنت، أو اتصلوا بمركزنا في شارع ويست 25 للاستفسار عن الأماكن المتاحة."
     },
     "contact": {
       "local": "نقع في الجانب الغربي من كليفلاند (44113)، بالقرب من المجمّع الرئيسي لـ MetroHealth وأحياء Clark-Fulton وTremont وOhio City وBrooklyn Centre وStockyards."
@@ -312,30 +330,36 @@
   "sw": {
     "404": {
       "title": "Ukurasa haupatikani",
-      "intro": "Nenda ukurasa wa mwanzo au tumia menyu kupata habari unazotafuta."
+      "intro": "Nenda ukurasa wa mwanzo au tumia menyu kupata habari unazotafuta.",
+      "links": [["Rudi kwenye ukurasa wa mwanzo",""]]
     },
     "thank-you": {
       "title": "Tumepokea ombi lako",
-      "intro": "Kituo kitawasiliana nawe. Tarehe ya ziara au kuanza huduma itathibitishwa kando."
+      "intro": "Kituo kitawasiliana nawe kupitia taarifa za mawasiliano ulizotoa. Muda wa ziara au tarehe ya kuanza huduma itathibitishwa kando."
     },
     "programs": {
       "title": "Fahamu programu za malezi",
       "intro": "Kila familia ina mahitaji tofauti. Uliza kituo kuhusu chaguo na nafasi zilizopo.",
-      "local": "Kituo chetu chenye leseni cha kujifunza mapema kwenye West 25th Street kinatoa malezi ya mchana na elimu ya awali ya shule Cleveland, pamoja na malezi kabla na baada ya shule kwa watoto wa umri wa shule."
+      "local": "Kituo chetu chenye leseni cha kujifunza mapema kwenye West 25th Street kinatoa malezi ya mchana na elimu ya awali ya shule Cleveland, pamoja na malezi kabla na baada ya shule kwa watoto wa umri wa shule.",
+      "localLink": ["Msaada wa gharama za malezi ya watoto na PFCC","tuition-assistance"]
     },
     "programs/infants-toddlers": {
       "title": "Watoto wachanga na wadogo",
-      "intro": "Uliza kuhusu malezi yanayopatikana na utaratibu wa kucheza, kupumzika na kuzoea mazingira mapya."
+      "intro": "Uliza kuhusu malezi yanayopatikana na utaratibu wa kucheza, kupumzika na kuzoea mazingira mapya.",
+      "local": "Heart to Heart inatoa huduma za malezi kwa watoto wachanga na wadogo katika kituo chetu chenye leseni kilichopo West 25th Street, Cleveland.",
+      "localLink": ["Msaada wa gharama za malezi ya watoto na PFCC","tuition-assistance"]
     },
     "programs/preschool": {
-      "title": "Chekechea",
+      "title": "Elimu ya awali",
       "intro": "Uliza kuhusu nafasi, michezo, ujifunzaji na kujenga urafiki.",
-      "local": "Programu yetu ya awali ya shule kwenye West 25th Street, Cleveland, inajumuisha shughuli za kujiandaa kwa chekechea zinazojenga ujuzi wa mwanzo wa kujifunza."
+      "local": "Programu yetu ya elimu ya awali kwenye West 25th Street, Cleveland, ina shughuli za kujiandaa kwa darasa la Kindergarten katika mfumo wa shule wa Marekani, zinazojenga ujuzi wa mwanzo wa kujifunza.",
+      "localLink": ["Msaada wa gharama za malezi ya watoto na PFCC","tuition-assistance"]
     },
     "programs/school-age": {
-      "title": "Malezi kwa watoto wa umri wa shule",
+      "title": "Malezi kabla na baada ya shule",
       "intro": "Uliza kuhusu chaguo, ratiba na nafasi zilizopo.",
-      "local": "Malezi yetu ya watoto wa umri wa shule kwenye West 25th Street huwasaidia watoto kabla na baada ya shule."
+      "local": "Malezi yetu ya watoto wa umri wa shule kwenye West 25th Street huwasaidia watoto kabla na baada ya shule.",
+      "localLink": ["Msaada wa gharama za malezi ya watoto na PFCC","tuition-assistance"]
     },
     "our-day": {
       "title": "Siku katika Heart to Heart",
@@ -343,11 +367,11 @@
     },
     "tuition-assistance": {
       "title": "Ada na msaada wa malezi ya watoto",
-      "intro": "Heart to Heart inakubali mpango wa Ohio wa malezi ya watoto unaofadhiliwa na umma (PFCC). Piga simu kituoni kuuliza ada za sasa. Kaunti ya Cuyahoga inaweza kueleza chaguo za ufadhili na jinsi ya kutuma maombi.",
+      "intro": "Heart to Heart inakubali mpango wa Ohio wa malezi ya watoto unaofadhiliwa na umma (PFCC). Pigia kituo simu kuuliza ada za sasa. Kaunti ya Cuyahoga inaweza kueleza chaguo za ufadhili na jinsi ya kutuma maombi.",
       "sections": [
         [
           "Malezi ya watoto yanayofadhiliwa na umma",
-          "Mpango wa Ohio wa Publicly Funded Child Care (PFCC) unaweza kusaidia familia zinazostahiki kulipia malezi. Wakala wa kaunti yako anaweza kueleza jinsi ya kuomba na ndiye anayeamua ustahiki."
+          "Mpango wa Ohio wa Malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC) unaweza kusaidia familia zinazostahiki kulipia malezi. Wakala wa kaunti yako anaweza kueleza jinsi ya kuomba na ndiye anayeamua ustahiki."
         ]
       ],
       "links": [
@@ -359,11 +383,13 @@
           "Maelezo ya malezi ya watoto Ohio",
           "ohio"
         ]
-      ]
+      ],
+      "local": "Je, unatafuta kituo cha malezi ya watoto huko Cleveland kinachokubali vocha za msaada wa gharama za malezi? Heart to Heart inakaribisha familia zinazoshiriki katika mpango wa Ohio wa malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC)."
     },
     "family-support": {
       "title": "Msaada kwa familia na huduma za jamii",
-      "intro": "Uliza kituo kuhusu uandikishaji na upate habari kuhusu huduma za umma za malezi ya watoto Cleveland."
+      "intro": "Kutafuta huduma za malezi ya watoto kunaweza kuleta maswali kuhusu gharama, nyaraka na huduma zinazopatikana katika eneo lako. Wasiliana na kituo chetu kwanza kuhusu maswali ya malezi ya watoto na usajili, na uchunguze rasilimali hizi za umma ikiwa unahitaji msaada zaidi.",
+      "local": "Tunatoa huduma jumuishi za kusaidia familia, ikiwemo kukusaidia kuelewa misaada ya gharama za malezi na hatua za usajili."
     },
     "safety": {
       "title": "Usalama na leseni",
@@ -371,7 +397,7 @@
     },
     "about": {
       "title": "Kuhusu Heart to Heart",
-      "intro": "Sisi ni kituo cha malezi kwenye West 25th Street, Cleveland. Wazazi, babu na bibi, na walezi wanakaribishwa kututembelea.",
+      "intro": "Heart to Heart Enrichment Center ni kituo cha malezi ya watoto kwenye West 25th Street, Cleveland. Tunakaribisha wazazi, babu na nyanya, na walezi wengine waje kutufahamu na kuuliza kuhusu malezi ya watoto wao.",
       "sections": [
         [
           "Kifahamu kituo",
@@ -385,7 +411,7 @@
     },
     "faq": {
       "title": "Maswali yanayoulizwa mara kwa mara",
-      "intro": "Pata majibu ya awali kuhusu ziara, uandikishaji na msaada wa malezi.",
+      "intro": "Pata majibu ya awali kuhusu ziara, usajili na msaada wa malezi.",
       "links": [
         [
           "Ada na msaada wa malezi ya watoto",
@@ -434,7 +460,7 @@
     },
     "accessibility": {
       "title": "Ufikivu wa tovuti",
-      "intro": "Ukipata shida kutumia tovuti au ukihitaji taarifa kwa njia nyingine, piga simu kituoni utuambie jinsi ya kukusaidia."
+      "intro": "Ukipata shida kutumia tovuti au ukihitaji taarifa kwa njia nyingine, pigia kituo simu utuambie jinsi ya kukusaidia."
     },
     "nondiscrimination": {
       "title": "Taarifa ya kutobagua",
@@ -444,7 +470,7 @@
       "sections": [
         [
           "Anza kwa mazungumzo",
-          "Jisajili mtandaoni ili kutupa maelezo yako ya mawasiliano, au piga simu kituoni kuzungumzia mahitaji yako ya malezi ya watoto."
+          "Tuma taarifa zako za mawasiliano mtandaoni au pigia kituo simu kujadili mahitaji yako ya malezi ya watoto."
         ],
         [
           "Tembelea kituo",
@@ -458,7 +484,8 @@
           "Thibitisha kuanza",
           "Kituo kinaweza kuthibitisha kukubaliwa na tarehe ya kuanza baada ya kupitia maelezo yako ya usajili."
         ]
-      ]
+      ],
+      "local": "Tuma ombi la kumsajili mtoto wako bila malipo kupitia mtandao, au piga simu katika kituo chetu cha West 25th Street kuuliza kuhusu nafasi zinazopatikana."
     },
     "contact": {
       "local": "Tuko West Side ya Cleveland (44113), karibu na kampasi kuu ya MetroHealth na mitaa ya Clark-Fulton, Tremont, Ohio City, Brooklyn Centre na Stockyards."
@@ -467,30 +494,36 @@
   "fr": {
     "404": {
       "title": "Page introuvable",
-      "intro": "Retournez à l’accueil ou utilisez le menu pour trouver les renseignements souhaités."
+      "intro": "Retournez à l’accueil ou utilisez le menu pour trouver les renseignements souhaités.",
+      "links": [["Retour à l’accueil",""]]
     },
     "thank-you": {
       "title": "Nous avons reçu votre demande",
-      "intro": "Le centre vous contactera. L’heure de visite et la date de début seront confirmées séparément."
+      "intro": "Le centre vous recontactera aux coordonnées que vous avez indiquées. L’heure de la visite ou la date de début de la garde sera confirmée séparément."
     },
     "programs": {
       "title": "Découvrez nos programmes",
       "intro": "Chaque famille a des besoins différents. Renseignez-vous auprès du centre sur les options et les places disponibles.",
-      "local": "Notre centre d’éveil et d’apprentissage agréé sur West 25th Street propose la garderie et le préscolaire à Cleveland, ainsi que la garde avant et après l’école pour les enfants d’âge scolaire."
+      "local": "Notre centre d’éveil et d’apprentissage agréé sur West 25th Street propose la garderie et le préscolaire à Cleveland, ainsi que la garde avant et après l’école pour les enfants d’âge scolaire.",
+      "localLink": ["Aides à la garde d’enfants et PFCC","tuition-assistance"]
     },
     "programs/infants-toddlers": {
       "title": "Bébés et tout-petits",
-      "intro": "Renseignez-vous sur l’accueil des plus jeunes, les jeux, le repos et l’adaptation aux nouvelles routines."
+      "intro": "Renseignez-vous sur l’accueil des plus jeunes, les jeux, le repos et l’adaptation aux nouvelles routines.",
+      "local": "Heart to Heart propose des services de garde pour les bébés et les tout-petits dans notre centre agréé situé sur West 25th Street, à Cleveland.",
+      "localLink": ["Aides à la garde d’enfants et PFCC","tuition-assistance"]
     },
     "programs/preschool": {
-      "title": "Préscolaire",
+      "title": "Programme préscolaire",
       "intro": "Renseignez-vous sur les places disponibles, les jeux, les apprentissages et la vie en groupe.",
-      "local": "Notre programme préscolaire sur West 25th Street à Cleveland comprend des activités de préparation à la maternelle qui développent les premières compétences d’apprentissage."
+      "local": "Notre programme préscolaire sur West 25th Street, à Cleveland, propose des activités de préparation au kindergarten, première année de l’école élémentaire américaine, qui développent les premières compétences d’apprentissage.",
+      "localLink": ["Aides à la garde d’enfants et PFCC","tuition-assistance"]
     },
     "programs/school-age": {
-      "title": "Garde des enfants d’âge scolaire",
+      "title": "Garde avant et après l’école",
       "intro": "Renseignez-vous sur les options, les horaires et les places disponibles.",
-      "local": "Notre accueil des enfants d’âge scolaire sur West 25th Street les accompagne avant et après l’école."
+      "local": "Sur West 25th Street, nous accueillons les enfants d’âge scolaire avant et après l’école.",
+      "localLink": ["Aides à la garde d’enfants et PFCC","tuition-assistance"]
     },
     "our-day": {
       "title": "Une journée à Heart to Heart",
@@ -498,11 +531,11 @@
     },
     "tuition-assistance": {
       "title": "Tarifs et aides à la garde d’enfants",
-      "intro": "Heart to Heart accepte le programme de garde d’enfants financée par l’État de l’Ohio (PFCC). Appelez le centre pour connaître les tarifs actuels. Le comté de Cuyahoga peut expliquer les aides possibles et la façon d’en faire la demande.",
+      "intro": "Heart to Heart accepte le programme de garde d’enfants financée par des fonds publics de l’Ohio (PFCC). Appelez le centre pour connaître les tarifs actuels. Le comté de Cuyahoga peut expliquer les aides possibles et la façon d’en faire la demande.",
       "sections": [
         [
           "Garde d’enfants financée par des fonds publics",
-          "Le programme Publicly Funded Child Care (PFCC) de l’Ohio peut aider les familles admissibles à payer la garde. L’agence de votre comté peut expliquer comment faire la demande et détermine l’admissibilité."
+          "Le programme de garde d’enfants financée par des fonds publics de l’Ohio (PFCC) peut aider les familles admissibles à payer la garde. L’organisme de votre comté peut vous expliquer comment faire une demande et détermine l’admissibilité."
         ]
       ],
       "links": [
@@ -514,11 +547,13 @@
           "Informations sur la garde d’enfants en Ohio",
           "ohio"
         ]
-      ]
+      ],
+      "local": "Vous cherchez une garderie à Cleveland qui accepte les bons d’aide à la garde d’enfants ? Heart to Heart accueille les familles qui bénéficient du programme subventionné de l’Ohio de garde d’enfants financée par des fonds publics (PFCC)."
     },
     "family-support": {
       "title": "Soutien aux familles et ressources locales",
-      "intro": "Renseignez-vous sur l’inscription auprès du centre et découvrez les ressources publiques de garde d’enfants à Cleveland."
+      "intro": "Trouver un service de garde d’enfants peut soulever des questions sur les coûts, les démarches administratives et les services disponibles près de chez vous. Adressez-vous d’abord à notre centre pour vos questions sur la garde d’enfants et l’inscription, puis consultez ces ressources publiques pour obtenir une aide supplémentaire.",
+      "local": "Nous proposons des services d’accompagnement global aux familles, notamment pour les aider à comprendre les aides à la garde d’enfants et les démarches d’inscription."
     },
     "safety": {
       "title": "Sécurité et agrément",
@@ -526,7 +561,7 @@
     },
     "about": {
       "title": "À propos de Heart to Heart",
-      "intro": "Nous sommes un centre de garde sur West 25th Street à Cleveland. Les parents, grands-parents et autres responsables sont les bienvenus.",
+      "intro": "Heart to Heart Enrichment Center est un centre de garde d’enfants sur West 25th Street, à Cleveland. Nous invitons les parents, les grands-parents et les autres personnes qui prennent soin des enfants à venir nous rencontrer et à poser leurs questions sur la garde de leurs enfants.",
       "sections": [
         [
           "Découvrez le centre",
@@ -558,7 +593,7 @@
     },
     "parents": {
       "title": "Ressources pour les parents",
-      "intro": "Demandez au centre les formulaires, politiques et avis en vigueur. Les documents approuvés seront ajoutés dès qu’ils seront disponibles.",
+      "intro": "Contactez le centre au sujet des formulaires, des politiques et des avis. Les documents approuvés seront ajoutés lorsqu’ils seront disponibles.",
       "links": [
         [
           "Inscription",
@@ -599,7 +634,7 @@
       "sections": [
         [
           "Commencez par un échange",
-          "Inscrivez-vous en ligne pour nous transmettre vos coordonnées, ou appelez le centre pour parler de vos besoins de garde."
+          "Transmettez-nous vos coordonnées en ligne ou appelez le centre pour parler de vos besoins de garde."
         ],
         [
           "Visitez le centre",
@@ -613,7 +648,8 @@
           "Confirmez la date de début",
           "Le centre pourra confirmer l’admission et la date de début après avoir examiné vos informations d’inscription."
         ]
-      ]
+      ],
+      "local": "Présentez votre demande d’inscription gratuitement en ligne ou appelez notre centre de West 25th Street pour vous renseigner sur les places disponibles."
     },
     "contact": {
       "local": "Nous sommes dans le West Side de Cleveland (44113), près du campus principal de MetroHealth et des quartiers Clark-Fulton, Tremont, Ohio City, Brooklyn Centre et Stockyards."

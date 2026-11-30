@@ -35,15 +35,15 @@ export default {
     "ctNotPfcc": "Esta sección solo se aplica si el cuidado de su hijo/a se paga mediante el Cuidado Infantil con Fondos Públicos (PFCC).",
     "pfHeading": "Información de su copago de PFCC",
     "pfLead": "Díganos lo que sabe hoy. El monto y la fecha de pago de su copago no son definitivos hasta que Heart to Heart los confirme por escrito y usted los acepte.",
-    "schoolYear": "Si se aprueba el transporte, esta autorización es válida por un año escolar académico y debe renovarse cada año escolar.",
+    "schoolYear": "Si se aprueba el transporte, esta autorización dura un año escolar y debe renovarse cada año escolar.",
     "accessTitle": "Sus documentos de inscripción",
-    "accessLead": "Para proteger la privacidad de su hijo/a, escriba su fecha de nacimiento para abrir los dos documentos de su solicitud.",
-    "accessDob": "Fecha de nacimiento del niño/a",
+    "accessLead": "Para proteger la privacidad de su hijo o hija, introduzca la fecha de nacimiento del niño o niña para abrir los dos documentos de su solicitud.",
+    "accessDob": "Fecha de nacimiento del niño o niña",
     "accessOpen": "Abrir mis documentos",
     "accessOhio": "Registros de inscripción y salud de Ohio (PDF)",
     "accessH2H": "Registros de inscripción de Heart to Heart (PDF)",
     "accessReady": "Sus documentos están listos. Guárdelos en un lugar privado.",
-    "accessBad": "Esa fecha de nacimiento no coincide con nuestros registros. Intente de nuevo.",
+    "accessBad": "Esa fecha de nacimiento no coincide con nuestros registros. Vuelva a intentarlo.",
     "accessLocked": "Este enlace se bloqueó después de demasiados intentos. Llame al (216) 938-6771.",
     "accessExpired": "Este enlace venció o ya no es válido.",
     "accessRenew": "Envíenme un enlace nuevo",
@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Abra esta página desde el enlace de su correo de confirmación.",
     "accessKeep": "Estos documentos contienen información privada de su hijo/a. No reenvíe este correo ni el enlace.",
     "finLead": "Ingresar una tarjeta es opcional. Ingrese solo el número de tarjeta, la fecha de vencimiento, el nombre y la dirección de facturación, nunca el código de seguridad (CVV) ni el PIN. Heart to Heart no procesa pagos, no verifica su tarjeta y no cobra nada al enviar esta solicitud, y no se requiere ningún pago por adelantado. Si proporciona una tarjeta, se guarda cifrada en un registro financiero restringido, separado de su solicitud, y solo el personal autorizado puede verla. Aceptar el contrato, proporcionar los datos de una tarjeta y permitir un cargo futuro son cosas distintas. Heart to Heart le pedirá su permiso escrito por separado antes de cobrar cualquier tarjeta.",
-    "finOff": "La recopilación de tarjetas en línea aún no está disponible. Por favor, entregue una fuente de pago a Heart to Heart o establezca un arreglo de pago alternativo dentro de los 30 días posteriores a la inscripción. No se requiere ningún pago por adelantado.",
+    "finOff": "Aún no podemos recibir información de tarjetas en línea. Presente una fuente de pago a Heart to Heart o acuerde otra forma de pago dentro de los 30 días posteriores a la inscripción. No se requiere ningún pago por adelantado.",
     "finName": "Nombre del titular de la tarjeta",
     "finNumber": "Número de tarjeta",
     "finExpM": "Mes de vencimiento",
@@ -66,7 +66,7 @@ export default {
     "finMonth": "Mes",
     "finYear": "Año",
     "finNoticeTitle": "Información de la tarjeta",
-    "finNoticeP1": "No ha proporcionado información de tarjeta de crédito o débito. Puede continuar con su solicitud. Por favor, proporcione una fuente de pago o establezca un arreglo de pago alternativo dentro de los 30 días posteriores a la inscripción. No se requiere ningún pago por adelantado.",
+    "finNoticeP1": "No ha proporcionado información de una tarjeta de crédito o débito. Puede continuar con su solicitud. Indique una fuente de pago o acuerde otra forma de pago dentro de los 30 días posteriores a la inscripción. No se requiere ningún pago por adelantado.",
     "finNoticeP2": "¿Desea continuar?",
     "finReturn": "Volver a la información de la tarjeta",
     "finContinue": "Continuar sin información de la tarjeta"
@@ -78,7 +78,7 @@ export default {
   "stepHelp": {
     "contract": "Lea el contrato y marque los reconocimientos obligatorios. El siguiente paso, la información financiera, es opcional.",
     "agreements": "Políticas y recibo de documentos. El Contrato entre Padres y Proveedor está en la página siguiente.",
-    "school": "Una solicitud de transporte entre la escuela de su hijo/a y el centro. La directora confirma si está disponible para su escuela y ruta; este formulario no lo garantiza. Si se aprueba, la autorización es válida por un año escolar académico y debe renovarse cada año escolar.",
+    "school": "Solicitud de transporte entre la escuela de su hijo o hija y el centro. La directora confirma la disponibilidad para su escuela y su ruta. Este formulario no garantiza el transporte. Si se aprueba, la autorización dura un año escolar y debe renovarse cada año escolar.",
     "financial": "Opcional. Puede proporcionar una tarjeta de crédito o débito para futuros arreglos financieros. Este paso nunca le impide enviar su solicitud."
   },
   "f": {
@@ -109,7 +109,7 @@ export default {
     "pf.copayAmt": "Copago semanal que aparece en su aviso del condado (dólares). Lo registramos tal como usted lo indica hasta que lo confirmemos.",
     "pf.dueDay": "¿Qué día de la semana prefiere para pagar su copago? (se acordará con la directora)",
     "pf.ack": "Entiendo los términos de PFCC de este contrato. Enviar esta solicitud no fija el monto ni la fecha de pago de mi copago. Heart to Heart los confirmará por escrito y me pedirá que los acepte.",
-    "lp.ack": "Revisé el calendario de recogida tardía de este contrato ($10.00 por hasta 10 minutos de retraso y luego $2.00 por cada minuto adicional). Entiendo mis responsabilidades de recogida y acepto la responsabilidad por los cargos aplicables por recogida tardía.",
+    "lp.ack": "He revisado las tarifas por recogida tardía establecidas en este contrato ($10.00 por un retraso de hasta 10 minutos y $2.00 por cada minuto adicional). Entiendo mis responsabilidades respecto a la recogida de mi hijo o hija y acepto la responsabilidad de pagar los cargos por recogida tardía que correspondan.",
     "ag.contractAck": "Leí el Contrato entre Padres y Proveedor de esta página. Acepto las secciones marcadas “Vigente”. Entiendo que las secciones marcadas “Aún no vigente” y mis términos financieros individuales se me entregarán para que los revise y firme antes de que se apliquen, y que enviar esta solicitud no me compromete a pagar ninguna tarifa.",
     "fin.choice": "Información de la tarjeta",
     "fin.consent": "Doy mi consentimiento para que Heart to Heart conserve esta información de la tarjeta, guardada cifrada en un registro financiero restringido, para futuros arreglos financieros. Entiendo que al enviar esta solicitud no se cobra mi tarjeta, que ahora no se procesa ni se verifica ningún pago, y que Heart to Heart me pedirá mi permiso escrito por separado antes de cualquier cargo. Heart to Heart no conserva mi código de seguridad (CVV) ni mi PIN.",
@@ -163,7 +163,7 @@ export default {
   },
   "err": {
     "phoneNeeded": "Ingrese al menos un número de teléfono válido (de casa, celular o trabajo) para este padre, madre o tutor.",
-    "nlEmail": "Para recibir el boletín, ingrese un correo electrónico del padre, madre o tutor en el paso de información de los padres, o elija No.",
+    "nlEmail": "Para recibir el boletín, ingrese el correo electrónico de un padre, una madre o un tutor en el paso de información de los padres, o seleccione «No».",
     "upload": "Vuelva a subir este archivo.",
     "money": "Escriba un monto como 15 o 15.00.",
     "tooMany": "Demasiados archivos para este tipo de documento.",
@@ -177,8 +177,8 @@ export default {
       "title": "Condiciones de inscripción",
       "p": [
         "Heart to Heart Enrichment Center (“Heart to Heart”) cuidará a su hijo/a de acuerdo con este contrato, la información de inscripción de esta solicitud y las políticas que usted reconoce en ella. Este contrato es entre Heart to Heart y el padre, la madre o el tutor que lo firma.",
-        "La inscripción requiere la información de inscripción completa de esta solicitud. Heart to Heart no exige pago por adelantado, cuota de solicitud, cuota de inscripción, depósito de garantía ni matrícula adicional por el cuidado pagado mediante el Cuidado Infantil con Fondos Públicos de Ohio (PFCC).",
-        "El lugar y la inscripción de su hijo/a no son definitivos hasta que el Director o el Administrador aprueben su solicitud."
+        "La inscripción requiere completar la información de inscripción de esta solicitud. Para el cuidado pagado por el programa de Cuidado Infantil con Fondos Públicos de Ohio (PFCC), Heart to Heart no exige pagos por adelantado, cuota de solicitud, cuota de inscripción, depósito de garantía ni cargos adicionales por el costo del cuidado.",
+        "El cupo y la inscripción de su hijo o hija se confirman únicamente cuando la directora o la persona a cargo de la administración aprueba su solicitud."
       ]
     },
     "responsibilities": {
@@ -187,7 +187,7 @@ export default {
         "Heart to Heart brindará el cuidado de acuerdo con este contrato y la información que usted proporcionó, y cumplirá las políticas que usted reconoce en esta solicitud y las reglas de Ohio que se aplican a los centros de cuidado infantil.",
         "Usted se compromete a cooperar con las políticas generales de Heart to Heart y a cumplir sus responsabilidades según lo establecido en este contrato y en esta solicitud.",
         "Usted es responsable de recoger a su hijo/a a tiempo (vea “Recogida tardía”) y de pagar los montos que le correspondan según este contrato, como su copago semanal de PFCC.",
-        "El Manual para Padres aún no está disponible. Las reglas del manual no se aplican a usted hasta que Heart to Heart se lo entregue."
+        "El Manual para familias aún no está disponible. Las reglas del manual no se aplican hasta que Heart to Heart se lo entregue."
       ]
     },
     "attendance": {
@@ -205,7 +205,7 @@ export default {
         "Usted paga su copago semanal asignado directamente a Heart to Heart. Las familias con ingresos iguales o inferiores al nivel federal de pobreza tienen un copago de $0, y el condado exime del copago a las familias que reciben cuidado infantil de protección o para personas sin hogar.",
         "La fecha de pago de su copago se acuerda con usted por escrito. El monto y la fecha que indique en esta solicitud no son definitivos hasta que Heart to Heart los confirme y usted los acepte. Si cambian más adelante, se le pedirá que acepte los nuevos términos.",
         "No se debe copago en una semana en la que solo se registran días de ausencia o días de desarrollo profesional y su hijo/a no asiste. En cualquier semana, usted paga la cantidad menor entre su copago asignado y el costo del cuidado de su hijo/a de esa semana.",
-        "Las familias de PFCC no pagan pago por adelantado, cuota de solicitud, cuota de inscripción, depósito de garantía ni matrícula adicional. Heart to Heart no le pedirá que pague la diferencia entre el pago del Estado y las tarifas habituales del centro."
+        "Las familias del programa PFCC no pagan por adelantado ni pagan cuota de solicitud, cuota de inscripción, depósito de garantía o cargos adicionales por el costo del cuidado. Heart to Heart no le pedirá que pague la diferencia entre el pago del estado y las tarifas habituales del centro."
       ]
     },
     "copayDelinquency": {
@@ -218,21 +218,21 @@ export default {
       ]
     },
     "payment": {
-      "title": "Matrícula y calendario de pagos (pago privado)"
+      "title": "Costo del cuidado y calendario de pagos (pago privado)"
     },
     "lateFees": {
       "title": "Recargos por pago tardío",
       "p": [
         "No se aplica ningún recargo por pago tardío, penalidad ni suspensión del cuidado al cuidado pagado mediante PFCC.",
         "Un copago de PFCC atrasado se maneja según la sección “Copagos de PFCC atrasados” de este contrato y las reglas de Ohio.",
-        "Los recargos por pago tardío de la matrícula de pago privado no están vigentes. Se le entregarán junto con los términos de la matrícula de pago privado para su revisión y firma antes de que se apliquen."
+        "Los recargos por pagos atrasados del costo del cuidado con pago privado aún no están vigentes. Se le entregarán junto con las condiciones de pago privado para que los revise y firme antes de que se apliquen."
       ]
     },
     "latePickup": {
       "title": "Recogida tardía",
       "p": [
         "Por favor, recoja a su hijo/a a más tardar a la hora de cierre del centro, a las 6:00 p. m. Si lo recogen después del cierre, el cargo por recogida tardía que se indica abajo se aplica a todas las familias, incluidas las familias cuyo cuidado se paga mediante PFCC.",
-        "El cargo es de $10.00 por hasta los primeros 10 minutos de retraso y luego $2.00 por cada minuto adicional.",
+        "El cargo es de $10.00 por un retraso de hasta 10 minutos y de $2.00 por cada minuto adicional.",
         "Ejemplos: 10 minutos tarde son $10.00. 15 minutos tarde son $20.00. 30 minutos tarde son $50.00.",
         "El cargo por recogida tardía es independiente de su copago de PFCC. No se aplica ningún otro cargo por recogida tardía. Heart to Heart no aplica este cargo a menos que usted lo acepte marcando el reconocimiento de recogida tardía en esta página."
       ]
@@ -240,7 +240,7 @@ export default {
     "otherFees": {
       "title": "Otras tarifas y formas de pago",
       "p": [
-        "El único cargo que Heart to Heart hace actualmente, además de su copago de PFCC fijado por el condado, es el cargo por recogida tardía indicado arriba. Heart to Heart no cobra cuota de inscripción, cuota de solicitud, depósito de garantía, pago por adelantado ni matrícula adicional por el cuidado PFCC.",
+        "El único cargo que cobra actualmente Heart to Heart, además del copago de PFCC que fija el condado, es el cargo por recogida tardía indicado arriba. Para el cuidado cubierto por PFCC, Heart to Heart no cobra cuota de inscripción, cuota de solicitud, depósito de garantía, pagos por adelantado ni cargos adicionales por el costo del cuidado.",
         "Se aceptan pagos con cheque, giro postal, cheque de caja o efectivo. En el siguiente paso puede optar por darle a Heart to Heart una tarjeta de crédito o débito para futuros arreglos financieros. No se cobra nada, y no se procesa ningún pago, al enviar esta solicitud.",
         "No se aplica ninguna otra tarifa, penalidad ni cargo. Las tarifas que no figuran en este contrato no están vigentes."
       ]
@@ -260,7 +260,7 @@ export default {
     "admin": {
       "title": "Aprobación de la administración",
       "p": [
-        "Este contrato y la inscripción de su hijo/a no son definitivos hasta que la directora o administradora revise su solicitud y firme. Enviar esta solicitud no garantiza un lugar."
+        "Este contrato y la inscripción de su hijo o hija se confirman únicamente cuando la directora o la persona a cargo de la administración revisa su solicitud y firma. Presentar esta solicitud no garantiza un cupo."
       ]
     }
   },

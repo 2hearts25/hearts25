@@ -10,6 +10,7 @@ const read = async file => JSON.parse((await readFile(new URL(file, import.meta.
 const locales = await read('./locales.json');
 const pages = await read('./pages.json');
 const policies = await read('./policy-content.json');
+const directorBooking = await read('./director-booking-content.json');
 const forms = await read('./forms.json');
 const p0 = await read('./p0.json');
 const p0Safety = await read('./p0-safety.json');
@@ -106,14 +107,14 @@ const documentBase = 'https://zebeclcvrdmisnxkwode.supabase.co/storage/v1/object
 const portalByLocale = Object.fromEntries(languages.map(language => {
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
-  const dates = new Intl.DateTimeFormat(language, {dateStyle:'long',timeZone:'UTC'});
+  const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
   const documents = documentManifest.documents.map(({copy,object,language:pdfLanguage,effectiveDate,...document}) => {
     const url = document.status === 'available' && object ? documentBase + object.split('/').map(encodeURIComponent).join('/') : null;
     const metadata = [
       document.reference,
-      pdfLanguage && `${ui.pdfLanguage}: ${languageNames.of(pdfLanguage)}`,
+      pdfLanguage && `${ui.pdfLanguage}${language === 'fr' ? ' : ' : ': '}${languageNames.of(pdfLanguage)}`,
       document.revision,
-      effectiveDate && `${ui.effective} ${dates.format(new Date(effectiveDate))}`
+      effectiveDate && `${ui.effective} ${language === 'fr' ? dates.format(new Date(effectiveDate)).replace(/^1 /, '1er ') : dates.format(new Date(effectiveDate))}`
     ].filter(Boolean).join(' · ');
     return { ...document, ...copy[language], language:pdfLanguage, effectiveDate, metadata,
       view:url, download:url && url + '?download=' + encodeURIComponent(object.split('/').at(-1)) };
@@ -182,7 +183,7 @@ ${indexable ? '' : '<meta name="robots" content="noindex,nofollow">'}
 <title>${escape(meta.fullTitle ?? (meta.metaTitle ?? title) + ' | ' + brand)}</title><meta name="description" content="${escape(description)}">
 ${indexable ? `<link rel="canonical" href="${url}">` + alternate : ''}
 <meta property="og:title" content="${escape(meta.fullTitle ?? meta.metaTitle ?? title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="${socialLocales[language]}">${socialAlternates}<meta name="twitter:card" content="summary_large_image"><meta property="og:site_name" content="${brand}"><meta property="og:image" content="${socialImage}"><meta property="og:image:alt" content="${escape(t.alts[0])}">${meta.jsonld ? '<script type="application/ld+json">' + JSON.stringify(meta.jsonld).replace(/</g,'\\u003c') + '</script>' : ''}
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/language.js"></script>${showFooterNl ? '<script defer src="/assets/newsletter.js"></script>' : ''}${privatePages.includes(slug) ? '' : '<script defer src="/assets/analytics.js"></script>'}${formScript}
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="stylesheet" href="/assets/site.css">${language === 'ar' ? '<link rel="stylesheet" href="/assets/site-ar.css">' : ''}<script defer src="/assets/language.js"></script>${showFooterNl ? '<script defer src="/assets/newsletter.js"></script>' : ''}${privatePages.includes(slug) ? '' : '<script defer src="/assets/analytics.js"></script>'}${formScript}
 </head><body${showMobileBar ? ' class="has-mobile-bar"' : ''}>
 ${link('#main',t.skip,'class="skip"')}
 ${header(language,page,slug,{tour,register,portal,virtualNav})}
@@ -237,6 +238,14 @@ function virtualTourPreview(language, standalone = false) {
 </div></section>`;
 }
 
+function directorBookingSection(language, insidePage = false) {
+  const { heading, body, action, accessibleAction } = directorBooking.copy[language];
+  const sectionClass = insidePage ? "note" : "wrap home-section";
+  const attributes = `class="button" target="_blank" rel="noopener noreferrer" aria-label="${escape(accessibleAction)}"`;
+  return `<section class="${sectionClass} director-booking" aria-labelledby="director-booking-heading"><h2 id="director-booking-heading">${escape(heading)}</h2>
+<p>${escape(body)}</p><div class="actions">${link(directorBooking.url,action,attributes)}</div></section>`;
+}
+
 function homepage(language) {
   const t = locales[language];
   const q = trust[language];
@@ -255,7 +264,8 @@ ${list([q.offer[1],offer[9],offer[12],offer[11]].map(escape))}
 <div class="cards home-cards">${t.cards.map(([title],index) => `<article class="card"><h3>${link(route(agePages[index]),title)}</h3><p>${escape(c.programs[index])}</p></article>`).join('')}</div>
 <div class="actions">${button(route('programs'),c.programsAction,true)}</div></section>
 ${servicesSection(language)}
-${virtualTourPreview(language)}`;
+${virtualTourPreview(language)}
+${directorBookingSection(language)}`;
 }
 
 const overrides = await read('./page-translations.json');
@@ -391,7 +401,7 @@ function policyBody(copy) {
   return sections[0] + sections.slice(1).map(section => '<section>' + section + '</section>').join('');
 }
 function pageContent(language, slug) {
-  if (slug === 'virtual-tour') return {title:virtualTour[language].title,fullTitle:p1[language].seo.meta[slug]?.[2],intro:virtualTour[language].visit,description:p1[language].seo.meta[slug]?.[1] ?? `${virtualStatus[language]}. ${virtualTour[language].visit}`,body:virtualTourPreview(language,true)};
+  if (slug === 'virtual-tour') return {title:virtualTour[language].title,fullTitle:p1[language].seo.meta[slug]?.[2],intro:virtualTour[language].visit,description:p1[language].seo.meta[slug]?.[1] ?? `${virtualStatus[language]}. ${virtualTour[language].visit}`,body:virtualTourPreview(language,true) + "\n" + directorBookingSection(language)};
   const t = locales[language];
   const q = trust[language];
   const english = pages[slug];
@@ -418,7 +428,7 @@ function pageContent(language, slug) {
     ? `<div class="actions">${button(tel,t.call)}${button(external.map,t.directions,true)}</div>`
     : `<div class="actions">${button(tourPath,t.tour)}</div>`;
   const localAddress = ['tour','contact'].includes(slug) ? `<section class="note"><address>${address}</address><a href="${tel}">${phone}</a></section>` : '';
-  const safety = slug === 'safety' ? `${qualitySection(language)}${p0Safety[language].map(item=>{const [heading,paragraph]=item.split('|');return `<section><h2>${escape(heading)}</h2><p>${escape(paragraph)}</p></section>`}).join('')}<div class="actions">${['09','10','14','18','19'].map(rule=>link('https://codes.ohio.gov/ohio-administrative-code/rule-5180:2-12-'+rule,'OAC 5180:2-12-'+rule)).join(' ')} ${link('https://codes.ohio.gov/ohio-revised-code/section-5104.034','ORC 5104.034')}</div><div class="actions">${button(path(language,'request-information'),p0[language][0],true)}</div>` : '';
+  const safety = slug === 'safety' ? `${qualitySection(language)}${p0Safety[language].map(item=>{const [heading,paragraph]=item.split('|');return `<section><h2>${escape(heading)}</h2><p>${escape(paragraph)}</p></section>`}).join('')}<div class="actions">${['09','10','14','18','19'].map(rule=>link('https://codes.ohio.gov/ohio-administrative-code/rule-5180:2-12-'+rule,'OAC 5180:2-12-'+rule,language === 'ar' ? 'dir="ltr"' : '')).join(' ')} ${link('https://codes.ohio.gov/ohio-revised-code/section-5104.034','ORC 5104.034',language === 'ar' ? 'dir="ltr"' : '')}</div><div class="actions">${button(path(language,'request-information'),p0[language][0],true)}</div>` : '';
   const links = page.links?.map(([label,target]) => link(external[target] ?? path(language,target),label));
   const showRating = ['about','enrollment','faq'].includes(slug);
   const seo = p1[language].seo.meta[slug];
@@ -426,7 +436,7 @@ function pageContent(language, slug) {
   return {
     title: page.title, intro:page.intro, metaTitle: seo?.[0], fullTitle: seo?.[2], description: policy ? policySummary(policy) : showRating && `${q.rating}. ${seo?.[1] ?? page.intro}`.length <= 165 ? `${q.rating}. ${seo?.[1] ?? page.intro}` : seo?.[1],
     body: policy ? `<article class="page policy section wrap">${policyBody(policy)}${actions}</article>` : `<article class="page section wrap">${hasEnglish ? `<p class="note">${escape(t.fallback)}</p>` : ''}
-<h1>${escape(language === 'en' && page.h1 || page.title)}</h1><p class="intro">${escape(page.intro)}</p>${(language === 'en' ? page.local : translation.local) ? `<p>${escape(page.local)}${language === 'en' && page.localLink ? ' ' + link(path(language,page.localLink[1]),page.localLink[0]) : ''}</p>` : ''}${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving && Date.now() < thanksgivingEnds ? thanksgivingDinner(page.thanksgiving) : ''}
+<h1>${escape(language === 'en' && page.h1 || page.title)}</h1><p class="intro">${escape(page.intro)}</p>${(language === 'en' ? page.local : translation.local) ? `<p>${escape(page.local)}${(language === 'en' ? page.localLink : translation.localLink) ? ' ' + link(path(language,page.localLink[1]),page.localLink[0]) : ''}</p>` : ''}${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving && Date.now() < thanksgivingEnds ? thanksgivingDinner(page.thanksgiving) : ''}
 ${slug === 'about' ? `<section><h2>${escape(q.about[0])}</h2><p>${escape(q.about[1])}</p><p>${escape(q.about[2])}</p><p>${escape(p1[language].home.cards[7][1])}</p><p>${link(path(language,'community'),t.footer[6])}</p></section>` : ''}
 ${showRating && slug !== 'faq' ? `<p class="note">${link(path(language,'safety'),q.rating)}</p>` : ''}
 ${['enrollment','parents'].includes(slug) ? `<p class="actions">${button(path(language,portalSlug),portalByLocale[language].ui.title,true)}</p>` : ''}
@@ -438,7 +448,7 @@ ${slug === 'privacy' ? `<p>${escape(registrations[language].privacy)}</p>` : ''}
 ${safety}
 <div${detailAttrs("sections")}>${slug !== 'safety' ? (page.sections?.map(([heading,text,bullets]) => `<section><h2>${escape(heading)}</h2><p>${escape(text)}</p>${bullets ? list(bullets.map(escape)) : ''}</section>`).join('') ?? '') : ''}${page.enrollExtra ? `<section><h2>${escape(page.enrollExtra[0])}</h2><p>${escape(page.enrollExtra[1])}</p></section>` : ''}${page.privacyExtra ? `<section><h2>${escape(page.privacyExtra[0])}</h2><p>${escape(page.privacyExtra[1])}</p></section>` : ''}</div>${slug === 'family-support' ? resourcesSection(language) : ''}
 <div${detailAttrs("questions")}>${page.questions?.map(([question,answer,key]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p>${key ? `<p>${link(faqTarget(language,key),key === 'provider' ? q.verify : p1[language].faqLinks[key],key === 'license' ? 'rel="noopener"' : '')}</p>` : ''}</details>`).join('') ?? ''}</div>
-<div${detailAttrs("links")}>${links?.length && slug !== 'programs' ? list(links) : ''}</div>${localAddress}${actions}${formContent}</article>`
+<div${detailAttrs("links")}>${links?.length && slug !== 'programs' ? list(links) : ''}</div>${localAddress}${actions}${slug === 'contact' ? directorBookingSection(language,true) : ''}${formContent}</article>`
   };
 }
 

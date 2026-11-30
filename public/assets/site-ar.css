@@ -1,0 +1,4 @@
+/* Arabic-only layout; logical properties follow the document direction. */
+.portal-actions { justify-content: flex-start; }
+.portal-actions a { max-inline-size: 100%; white-space: normal; }
+.enroll input[dir="ltr"], input[type="tel"], input[type="email"], input[autocomplete="postal-code"] { direction: ltr; text-align: left; }

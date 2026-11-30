@@ -80,11 +80,11 @@
     ],
     "question": "¿Qué calificación tiene Heart to Heart en Step Up To Quality?",
     "answer": "Heart to Heart Enrichment Center tiene una calificación Bronce en el programa Step Up To Quality de Ohio. Las familias pueden verificar la calificación y la licencia en el sitio oficial Ohio Child Care Search.",
-    "assistance": "Aprende cómo solicitar ayuda para el cuidado infantil",
+    "assistance": "Consulta cómo solicitar ayuda para el cuidado infantil",
     "offer": [
       "Aceptamos a familias del Programa de Cuidado Infantil con Fondos Públicos de Ohio (PFCC).",
-      "Las familias elegibles con cobertura completa de PFCC no pagan por el cuidado. Las familias de PFCC no pagan cuota de inscripción.",
-      "Podemos orientarte sobre la solicitud. El programa PFCC de Ohio determina la elegibilidad, la cobertura autorizada y cualquier copago."
+      "Las familias elegibles que cuentan con cobertura completa del programa PFCC no pagan el costo del cuidado infantil. Las familias que participan en el programa PFCC no pagan cuota de inscripción.",
+      "Podemos ayudarte a entender cómo presentar la solicitud. El programa PFCC de Ohio determina la elegibilidad, la cobertura autorizada y cualquier copago."
     ],
     "services": [
       "Apoyamos a toda tu familia",
@@ -125,7 +125,7 @@
     "licensed": "Centre de garde agréé par l’Ohio",
     "number": "Numéro d’agrément",
     "since": "Agréé depuis 2014",
-    "licenseDetails": "Le Département de l’enfance et de la jeunesse de l’Ohio a délivré notre agrément de garde à durée indéterminée le 11 septembre 2014.",
+    "licenseDetails": "L’Ohio Department of Children and Youth (Département de l’enfance et de la jeunesse de l’Ohio) nous a délivré notre agrément continu de garde d’enfants le 11 septembre 2014.",
     "verify": "Vérifier notre agrément et notre niveau en Ohio",
     "programLink": "Découvrir Step Up To Quality",
     "recognition": "Heart to Heart Enrichment Center a obtenu le niveau Bronze du programme Step Up To Quality de l’Ohio, qui témoigne de notre engagement pour la qualité de l’accueil et de l’éducation des jeunes enfants.",
@@ -141,9 +141,9 @@
     "answer": "Heart to Heart Enrichment Center a obtenu le niveau Bronze du programme Step Up To Quality de l’Ohio. Les familles peuvent vérifier ce niveau et les informations sur notre agrément sur le site officiel Ohio Child Care Search.",
     "assistance": "Découvrir comment demander une aide à la garde d’enfants",
     "offer": [
-      "Nous accueillons les familles du programme de garde financée par des fonds publics de l’Ohio (PFCC).",
-      "Les familles admissibles entièrement couvertes par le PFCC ne paient pas de frais de garde. Les familles du PFCC ne paient pas de frais d’inscription.",
-      "Nous pouvons vous expliquer comment déposer une demande. Le programme PFCC de l’Ohio détermine l’admissibilité, la couverture autorisée et tout reste à charge."
+      "Nous accueillons les familles qui participent au programme de garde d’enfants financée par des fonds publics de l’Ohio (PFCC).",
+      "Les familles admissibles bénéficiant d’une prise en charge intégrale par le PFCC ne paient pas de frais de garde. Les familles du programme PFCC ne paient pas de frais d’inscription.",
+      "Nous pouvons vous expliquer comment faire une demande. Le programme PFCC de l’Ohio détermine l’admissibilité, la couverture autorisée et l’éventuelle quote-part à la charge de la famille."
     ],
     "services": [
       "Accompagner toute votre famille",
@@ -153,7 +153,7 @@
       "Bien nourrir les enfants qui grandissent",
       "Faciliter la journée d’école"
     ],
-    "programLead": "Découvrez nos options de garde pour les nourrissons, les tout-petits et les enfants d’âge préscolaire ou scolaire.",
+    "programLead": "Découvrez les services de garde pour les bébés et les tout-petits, les enfants d’âge préscolaire et les enfants d’âge scolaire.",
     "programs": [
       "Un accueil bienveillant favorise le développement, l’autonomie, l’exploration et des routines adaptées à l’âge. Nous accompagnons les tout-petits dans l’apprentissage de la propreté.",
       "Les activités et les jeux adaptés à l’âge encouragent la curiosité, la créativité, la socialisation et les premiers apprentissages.",
@@ -164,10 +164,10 @@
       "Arrivée et installation",
       "Repas et soins quotidiens",
       "Apprentissage et jeux adaptés à l’âge",
-      "Échanges et activités créatives",
+      "Interactions entre enfants et activités créatives",
       "Repos et temps calme selon les besoins",
       "Temps consacré aux devoirs pour les enfants d’âge scolaire",
-      "Départ et échanges avec les familles"
+      "Départ des enfants et échanges avec les familles"
     ],
     "visit": "Venez découvrir Heart to Heart. Demandez une visite sur place pour en savoir plus sur notre centre.",
     "about": [
@@ -179,12 +179,12 @@
   "ar": {
     "safety": "السلامة والثقة",
     "heading": "تقدير لجودتنا والتزامنا بالرعاية",
-    "rating": "برنامج Step Up To Quality في أوهايو — التصنيف البرونزي",
+    "rating": "التصنيف البرونزي في برنامج Step Up To Quality في أوهايو",
     "alt": "جائزة المستوى البرونزي من برنامج Step Up To Quality في أوهايو",
     "licensed": "مركز رعاية أطفال مرخّص في أوهايو",
     "number": "رقم الترخيص",
-    "since": "مرخّص منذ عام ٢٠١٤",
-    "licenseDetails": "أصدرت إدارة الأطفال والشباب في أوهايو ترخيصنا المستمر لرعاية الأطفال في ١١ سبتمبر ٢٠١٤.",
+    "since": "مرخّص منذ عام 2014",
+    "licenseDetails": "أصدرت إدارة الأطفال والشباب في أوهايو ترخيصنا المستمر لرعاية الأطفال في 11 سبتمبر 2014.",
     "verify": "تحقّق من ترخيصنا وتصنيفنا في أوهايو",
     "programLink": "تعرّف على برنامج Step Up To Quality",
     "recognition": "حصل مركز Heart to Heart Enrichment Center على التصنيف البرونزي في برنامج Step Up To Quality في أوهايو، وهو يعكس التزامنا بجودة الرعاية والتعليم في مرحلة الطفولة المبكرة.",
@@ -196,13 +196,13 @@
       "إشراف فعّال داخل الصفوف",
       "استلام آمن وتسليم الأطفال للأشخاص المخوّلين"
     ],
-    "question": "ما تصنيف مركز هارت تو هارت في برنامج Step Up To Quality؟",
+    "question": "ما تصنيف مركز Heart to Heart في برنامج Step Up To Quality؟",
     "answer": "يحمل مركز Heart to Heart Enrichment Center التصنيف البرونزي في برنامج Step Up To Quality في أوهايو. يمكن للأسر التحقّق من التصنيف ومعلومات الترخيص عبر الموقع الرسمي Ohio Child Care Search.",
     "assistance": "تعرّف على طريقة التقديم للحصول على مساعدة في تكلفة رعاية الأطفال",
     "offer": [
-      "نرحّب بالأسر المشاركة في برنامج رعاية الأطفال المموّل من القطاع العام في أوهايو (PFCC).",
-      "لا تدفع الأسر المؤهلة ذات التغطية الكاملة رسوم الرعاية. ولا تدفع الأسر المشاركة في البرنامج رسوم التسجيل.",
-      "يمكننا مساعدتك في فهم طريقة التقديم. يحدد برنامج PFCC في أوهايو الأهلية والتغطية المعتمدة وأي مساهمة مالية."
+      "نرحّب بالأسر المشاركة في برنامج رعاية الأطفال الممولة من الأموال العامة في ولاية أوهايو (PFCC).",
+      "لا تدفع الأسر المؤهلة التي تحصل على تغطية كاملة من برنامج PFCC رسوم رعاية الأطفال. ولا تدفع الأسر المشاركة في برنامج PFCC رسوم التسجيل.",
+      "يمكننا مساعدتكم في فهم كيفية تقديم الطلب. ويحدد برنامج PFCC في ولاية أوهايو الأهلية والتغطية المعتمدة وأي مساهمة مالية على الأسرة (copay)."
     ],
     "services": [
       "ندعم أسرتك بأكملها",
@@ -228,10 +228,10 @@
       "وقت للواجبات للأطفال في سن المدرسة",
       "استلام الأطفال والتواصل مع الأسر"
     ],
-    "visit": "تفضّل بزيارة هارت تو هارت لتتعرف عليه بنفسك. اطلب جولة حضورية واعرف المزيد عن مركزنا.",
+    "visit": "تفضّل بزيارة Heart to Heart لتتعرف عليه بنفسك. اطلب جولة حضورية واعرف المزيد عن مركزنا.",
     "about": [
       "نخدم أسر كليفلاند منذ عام 2014.",
-      "قد يكون ترك الطفل في المركز لأول مرة خطوة كبيرة. ربما تعتاد الأسرة روتينًا صباحيًا جديدًا، أو تبحث عن مكان يستريح فيه طفلها بعد المدرسة. في مركزنا في شارع ٢٥ الغربي، نرافق أسر الحي في مثل هذه اللحظات اليومية.",
+      "قد يكون ترك الطفل في المركز لأول مرة خطوة كبيرة. ربما تعتاد الأسرة روتينًا صباحيًا جديدًا، أو تبحث عن مكان يستريح فيه طفلها بعد المدرسة. في مركزنا في شارع ويست 25، نرافق أسر الحي في مثل هذه اللحظات اليومية.",
       "يمتد عملنا إلى خارج المركز. نشارك بفاعلية في مجتمع كليفلاند ونتعاون مع منظمات محلية غير ربحية لربط الأسر بمجموعة واسعة من الخدمات والتجارب. وتساعدنا هذه الشراكات على تعريف الأسر بالموارد المحلية وإتاحة مزيد من الفرص لها للمشاركة في الحياة المجتمعية."
     ]
   },
@@ -259,9 +259,9 @@
     "answer": "Heart to Heart Enrichment Center ina daraja la Shaba katika mpango wa Step Up To Quality wa Ohio. Familia zinaweza kuthibitisha daraja na taarifa za leseni kwenye tovuti rasmi ya Ohio Child Care Search.",
     "assistance": "Fahamu jinsi ya kuomba msaada wa gharama za malezi ya watoto",
     "offer": [
-      "Tunakaribisha familia zinazoshiriki katika mpango wa Ohio wa Malezi ya Watoto Yanayofadhiliwa na Serikali (PFCC).",
-      "Familia zinazostahili na kupata ufadhili kamili wa PFCC hazilipi ada ya malezi. Familia za PFCC hazilipi ada ya usajili.",
-      "Tunaweza kukusaidia kuelewa jinsi ya kutuma ombi. Mpango wa PFCC wa Ohio huamua ustahiki, huduma zinazolipiwa na mchango wowote wa familia."
+      "Tunakaribisha familia zinazoshiriki katika mpango wa Ohio wa malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC).",
+      "Familia zinazostahili na zinazopata ufadhili kamili kupitia PFCC hazilipi ada ya malezi. Familia zinazoshiriki katika mpango wa PFCC hazilipi ada ya usajili.",
+      "Tunaweza kukusaidia kuelewa jinsi ya kutuma maombi. Mpango wa PFCC wa Ohio huamua ustahiki, huduma zilizoidhinishwa kugharamiwa na mchango wowote wa familia (copay)."
     ],
     "services": [
       "Kusaidia Familia Yako Nzima",
@@ -271,7 +271,7 @@
       "Kusaidia Watoto Wanaokua",
       "Kurahisisha Siku ya Shule"
     ],
-    "programLead": "Fahamu huduma za malezi kwa watoto wachanga, watoto wadogo, watoto wa shule ya awali na watoto wa umri wa kwenda shule.",
+    "programLead": "Fahamu huduma za malezi kwa watoto wachanga na wadogo, watoto wa elimu ya awali na watoto wa umri wa shule.",
     "programs": [
       "Malezi ya upendo yanasaidia ukuaji wa awali, kujitegemea, kugundua mambo mapya na mazoea yanayofaa umri. Watoto wadogo pia hupata msaada wa kujifunza kutumia choo.",
       "Shughuli na michezo inayofaa umri huchochea udadisi, ubunifu, ukuaji wa kijamii na kujifunza mapema.",
@@ -280,7 +280,7 @@
     "day": "Siku inaweza kujumuisha mambo yaliyo hapa chini. Utaratibu hutegemea umri wa watoto, mahitaji yao ya ukuaji na ratiba za programu.",
     "rhythm": [
       "Kuwasili na kuzoea mazingira",
-      "Milo na malezi ya kila siku",
+      "Milo na taratibu za kila siku za malezi",
       "Kujifunza na kucheza kulingana na umri",
       "Kushirikiana na kufanya shughuli za ubunifu",
       "Kupumzika na muda wa utulivu inapohitajika",

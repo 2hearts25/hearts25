@@ -5,7 +5,7 @@ export default {
     "pendingBanner": "Mkataba wa Mzazi na Mtoa Huduma uko kwenye ukurasa unaofuata, ukifuatiwa na hatua ya hiari ya taarifa za kifedha, kabla ya kukagua na kusaini.",
     "doneEmail": "Ukitupa anwani ya barua pepe, tutakutumia uthibitisho wenye kiungo salama cha nakala za nyaraka zako mbili za usajili.",
     "insHeading": "Bima ya afya (hiari)",
-    "insLead": "Maswali yote ya bima ni ya hiari. Kutokuwa na bima hakuathiri kamwe ombi lako. Usiandike kamwe namba ya Usalama wa Jamii (Social Security).",
+    "insLead": "Maswali yote kuhusu bima ni ya hiari. Kutokuwa na bima hakuathiri ombi lako. Usiandike kamwe namba ya utambulisho wa mpango wa hifadhi ya jamii wa Marekani — Social Security Number (SSN).",
     "upTake": "Piga picha",
     "upChoose": "Chagua faili",
     "upHint": "PDF, JPG au PNG, hadi MB 10 kila moja.",
@@ -33,8 +33,8 @@ export default {
     "ctPending": "Bado haitumiki",
     "ctPendingNote": "Heart to Heart inakamilisha sehemu hii. Haitumiki, na hukubaliani nayo kwa kutuma ombi hili. Utapewa uipitie na kuisaini kabla haijaanza kutumika.",
     "ctNotPfcc": "Sehemu hii inahusika tu ikiwa malezi ya mtoto wako yanalipiwa kupitia Malezi ya Watoto Yanayofadhiliwa na Serikali (PFCC).",
-    "pfHeading": "Taarifa za malipo yako ya pamoja ya PFCC",
-    "pfLead": "Tuambie unachojua leo. Kiasi na tarehe ya kulipa malipo yako ya pamoja si ya mwisho hadi Heart to Heart itakapovithibitisha kwa maandishi na wewe kuvikubali.",
+    "pfHeading": "Taarifa za mchango wa familia ya PFCC",
+    "pfLead": "Tuambie unachojua leo. Kiasi na tarehe ya kulipa mchango wa familia si ya mwisho hadi Heart to Heart itakapovithibitisha kwa maandishi na wewe kuvikubali.",
     "schoolYear": "Usafiri ukikubaliwa, idhini hii ni halali kwa mwaka mmoja wa masomo na lazima iongezwe kila mwaka wa masomo.",
     "accessTitle": "Nyaraka zako za usajili",
     "accessLead": "Kwa faragha ya mtoto wako, weka tarehe yake ya kuzaliwa ili kufungua nyaraka mbili za ombi lako.",
@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Tafadhali fungua ukurasa huu kupitia kiungo kilicho kwenye barua pepe yako ya uthibitisho.",
     "accessKeep": "Nyaraka hizi zina taarifa za faragha za mtoto wako. Usisambaze barua pepe hii au kiungo hiki.",
     "finLead": "Kuingiza kadi ni hiari. Weka namba ya kadi, tarehe ya kuisha muda, jina na anwani ya bili pekee, kamwe usiweke msimbo wa usalama (CVV) wala PIN. Heart to Heart haichakati malipo, haithibitishi kadi yako wala haitozi chochote kwa kuwasilisha ombi hili, na hakuna malipo ya mapema yanayohitajika. Ukitoa kadi, inahifadhiwa ikiwa imesimbwa kwenye rekodi ya kifedha yenye ulinzi, tofauti na ombi lako, na ni wafanyakazi walioidhinishwa pekee wanaoweza kuiona. Kukubali mkataba, kutoa taarifa za kadi na kuruhusu tozo ya baadaye ni mambo tofauti. Heart to Heart itaomba ruhusa yako ya maandishi tofauti kabla ya kutoza kadi yoyote.",
-    "finOff": "Ukusanyaji wa kadi mtandaoni bado haupatikani. Tafadhali mpe Heart to Heart chanzo cha malipo au weka mpangilio mbadala wa malipo ndani ya siku 30 baada ya kujiandikisha. Hakuna malipo ya mapema yanayohitajika.",
+    "finOff": "Bado huwezi kutoa taarifa za kadi mtandaoni. Tafadhali ipe Heart to Heart chanzo cha malipo au kubaliana kuhusu utaratibu mwingine wa malipo ndani ya siku 30 baada ya usajili. Hakuna malipo ya mapema yanayohitajika.",
     "finName": "Jina la mwenye kadi",
     "finNumber": "Namba ya kadi",
     "finExpM": "Mwezi wa kuisha muda",
@@ -66,7 +66,7 @@ export default {
     "finMonth": "Mwezi",
     "finYear": "Mwaka",
     "finNoticeTitle": "Taarifa za kadi",
-    "finNoticeP1": "Hujatoa taarifa za kadi ya mkopo au ya malipo. Unaweza kuendelea na ombi lako. Tafadhali toa chanzo cha malipo au weka mpangilio mbadala wa malipo ndani ya siku 30 baada ya kujiandikisha. Hakuna malipo ya mapema yanayohitajika.",
+    "finNoticeP1": "Hujatoa taarifa za kadi ya mkopo au ya benki. Unaweza kuendelea na ombi lako. Tafadhali toa chanzo cha malipo au panga utaratibu mwingine wa malipo ndani ya siku 30 baada ya usajili. Hakuna malipo ya mapema yanayohitajika.",
     "finNoticeP2": "Je, unataka kuendelea?",
     "finReturn": "Rudi kwenye taarifa za kadi",
     "finContinue": "Endelea bila taarifa za kadi"
@@ -99,15 +99,15 @@ export default {
     "up.hcp": "Mpango wa huduma ya afya (DCY 01236) au maelekezo ya daktari",
     "up.med": "Idhini ya kutoa dawa (DCY 01236)",
     "up.diet": "Taarifa ya daktari kwa lishe maalum",
-    "up.custody": "Nyaraka za malezi, ulezi au mahakama",
-    "up.pfcc": "Idhini ya PFCC au taarifa ya malipo ya pamoja",
+    "up.custody": "Nyaraka za haki ya ulezi, za uangalizi wa kisheria au za mahakama",
+    "up.pfcc": "Idhini ya PFCC au taarifa ya mchango wa familia",
     "up.other": "Nyaraka nyingine za usajili",
     "d.separate": "Nitaleta baadhi ya nyaraka kando (ana kwa ana, kwa barua pepe, au kutoka kwa daktari au shule ya mtoto wangu).",
     "ag.wt": "Uthibitisho wa Sera ya Kujiondoa na Kusitisha Huduma",
     "pf.auth": "Hali ya idhini ya PFCC",
-    "pf.copay": "Malipo yako ya pamoja ya kila wiki ya PFCC",
-    "pf.copayAmt": "Malipo ya pamoja ya kila wiki yaliyo kwenye taarifa ya kaunti (dola). Tunayaandika kama ulivyotuambia hadi tutakapoyathibitisha.",
-    "pf.dueDay": "Ungependa malipo yako ya pamoja yalipwe siku gani ya wiki? (itakubaliwa na Mkurugenzi)",
+    "pf.copay": "Mchango wa familia ya kila wiki ya PFCC",
+    "pf.copayAmt": "Mchango wa familia ya kila wiki yaliyo kwenye taarifa ya kaunti (dola). Tunayaandika kama ulivyotuambia hadi tutakapoyathibitisha.",
+    "pf.dueDay": "Ungependa mchango wa familia yalipwe siku gani ya wiki? (itakubaliwa na Mkurugenzi)",
     "pf.ack": "Ninaelewa masharti ya PFCC katika mkataba huu. Kutuma ombi hili hakuweki kiasi wala tarehe ya kulipa malipo yangu ya pamoja. Heart to Heart itavithibitisha kwa maandishi na kuniomba nivikubali.",
     "lp.ack": "Nimepitia ratiba ya ada ya kuchelewa kumchukua mtoto katika mkataba huu ($10.00 kwa kuchelewa hadi dakika 10, kisha $2.00 kwa kila dakika ya ziada). Naelewa majukumu yangu ya kumchukua mtoto na nakubali kuwajibika kwa ada zinazotumika za kuchelewa kumchukua mtoto.",
     "ag.contractAck": "Nimesoma Mkataba wa Mzazi na Mtoa Huduma ulio kwenye ukurasa huu. Ninakubali sehemu zilizowekwa alama “Inatumika”. Ninaelewa kwamba sehemu zilizowekwa alama “Bado haitumiki” na masharti yangu binafsi ya kifedha nitapewa niyapitie na kuyasaini kabla hayajaanza kutumika, na kwamba kutuma ombi hili hakunilazimishi kulipa ada yoyote.",
@@ -137,8 +137,8 @@ export default {
       "unsure": "Sina uhakika"
     },
     "pf.copay": {
-      "amount": "Taarifa yangu ya kaunti inaonyesha kiasi cha malipo ya pamoja ya kila wiki",
-      "zero": "Taarifa yangu ya kaunti inaonyesha malipo ya pamoja ya $0",
+      "amount": "Taarifa yangu ya kaunti inaonyesha kiasi cha mchango wa familia ya kila wiki",
+      "zero": "Taarifa yangu ya kaunti inaonyesha mchango wa familia ya $0",
       "unknown": "Bado sijui malipo yangu ya pamoja"
     },
     "pf.dueDay": {
@@ -146,7 +146,7 @@ export default {
     },
     "c.schedule": {
       "full": "Muda wote (angalau saa 25 kwa wiki)",
-      "part": "Muda mfupi (angalau saa 10 kwa wiki)"
+      "part": "Muda wa sehemu (angalau saa 10 kwa wiki)"
     },
     "fin.choice": {
       "provide": "Nimeingiza taarifa za kadi",
@@ -163,9 +163,9 @@ export default {
   },
   "err": {
     "phoneNeeded": "Weka angalau namba moja halali ya simu (nyumbani, ya mkononi au ya kazini) kwa mzazi au mlezi huyu.",
-    "nlEmail": "Ili kupokea jarida, weka barua pepe ya mzazi au mlezi katika hatua ya taarifa za wazazi, au chagua Hapana.",
+    "nlEmail": "Ili kupokea jarida, weka barua pepe ya mzazi au mlezi katika hatua ya Wazazi na walezi, au chagua Hapana.",
     "upload": "Tafadhali pakia faili hili tena.",
-    "money": "Weka kiasi kama 15 au 15.00.",
+    "money": "Weka kiasi kwa tarakimu 0–9, kama 15 au 15.00. Tumia nukta kutenganisha desimali.",
     "tooMany": "Faili ni nyingi mno kwa aina hii ya nyaraka.",
     "card": "Angalia namba ya kadi.",
     "exp": "Weka tarehe halali ya kuisha muda ambayo haijapita.",
@@ -177,7 +177,7 @@ export default {
       "title": "Mipango ya usajili",
       "p": [
         "Heart to Heart Enrichment Center (“Heart to Heart”) itamtunza mtoto wako kwa mujibu wa mkataba huu, taarifa za usajili katika ombi hili na sera unazokiri ndani yake. Mkataba huu ni kati ya Heart to Heart na mzazi au mlezi anayeusaini.",
-        "Kujiandikisha kunahitaji taarifa kamili za usajili katika ombi hili. Heart to Heart haihitaji malipo ya mapema, ada ya ombi, ada ya usajili, amana ya dhamana wala karo ya ziada kwa huduma inayolipiwa kupitia Ohio Publicly Funded Child Care (PFCC).",
+        "Kujiandikisha kunahitaji taarifa kamili za usajili katika ombi hili. Heart to Heart haihitaji malipo ya mapema, ada ya maombi, ada ya usajili, amana ya dhamana wala ada ya malezi ya ziada kwa huduma inayolipiwa kupitia Ohio Malezi ya watoto yanayofadhiliwa kwa fedha za umma (PFCC).",
         "Nafasi na usajili wa mtoto wako si wa mwisho hadi Mkurugenzi au Msimamizi aidhinishe ombi lako."
       ]
     },
@@ -199,21 +199,21 @@ export default {
       ]
     },
     "pfcc": {
-      "title": "Malezi ya Watoto Yanayofadhiliwa na Serikali (PFCC) na malipo ya pamoja ya kila wiki",
+      "title": "Malezi ya Watoto Yanayofadhiliwa na Serikali (PFCC) na mchango wa familia ya kila wiki",
       "p": [
-        "Ikiwa malezi ya mtoto wako yanalipiwa kupitia Malezi ya Watoto Yanayofadhiliwa na Serikali ya Ohio (PFCC), ofisi ya ajira na huduma za familia ya kaunti yako ndiyo huamua ustahiki, saa za malezi zilizoidhinishwa na malipo yako ya pamoja ya kila wiki. Heart to Heart haikokotoi wala haiamui mambo haya.",
-        "Unalipa malipo yako ya pamoja ya kila wiki moja kwa moja kwa Heart to Heart. Familia zenye kipato sawa na au chini ya kiwango cha umaskini cha shirikisho zina malipo ya pamoja ya $0, na kaunti husamehe malipo ya pamoja kwa familia zinazopokea malezi ya ulinzi au ya wasio na makazi.",
-        "Tarehe ya kulipa malipo yako ya pamoja hukubaliwa nawe kwa maandishi. Kiasi na tarehe unayoandika katika ombi hili si vya mwisho hadi Heart to Heart itakapovithibitisha na wewe kuvikubali. Vikibadilika baadaye, utaombwa kukubali masharti mapya.",
-        "Hakuna malipo ya pamoja yanayodaiwa kwa wiki ambayo zimerekodiwa siku za kutokuwepo au siku za mafunzo ya wafanyakazi pekee na mtoto wako hakuhudhuria. Katika wiki yoyote, unalipa kiasi kidogo zaidi kati ya malipo yako ya pamoja na gharama ya malezi ya mtoto wako kwa wiki hiyo.",
-        "Familia za PFCC hazilipi malipo ya mapema, ada ya ombi, ada ya usajili, amana ya dhamana wala karo ya ziada. Heart to Heart haitakuomba ulipe tofauti kati ya malipo ya Serikali na ada za kawaida za kituo."
+        "Ikiwa malezi ya mtoto wako yanalipiwa kupitia Malezi ya Watoto Yanayofadhiliwa na Serikali ya Ohio (PFCC), ofisi ya ajira na huduma za familia ya kaunti yako ndiyo huamua ustahiki, saa za malezi zilizoidhinishwa na mchango wa familia ya kila wiki. Heart to Heart haikokotoi wala haiamui mambo haya.",
+        "Unalipa mchango wa familia ya kila wiki moja kwa moja kwa Heart to Heart. Familia zenye kipato sawa na au chini ya kiwango cha umaskini cha shirikisho zina mchango wa familia ya $0, na kaunti husamehe mchango wa familia kwa familia zinazopokea malezi ya ulinzi au ya wasio na makazi.",
+        "Tarehe ya kulipa mchango wa familia hukubaliwa nawe kwa maandishi. Kiasi na tarehe unayoandika katika ombi hili si vya mwisho hadi Heart to Heart itakapovithibitisha na wewe kuvikubali. Vikibadilika baadaye, utaombwa kukubali masharti mapya.",
+        "Hakuna mchango wa familia yanayodaiwa kwa wiki ambayo zimerekodiwa siku za kutokuwepo au siku za mafunzo ya wafanyakazi pekee na mtoto wako hakuhudhuria. Katika wiki yoyote, unalipa kiasi kidogo zaidi kati ya mchango wa familia na gharama ya malezi ya mtoto wako kwa wiki hiyo.",
+        "Familia za PFCC hazilipi malipo ya mapema, ada ya maombi, ada ya usajili, amana ya dhamana wala ada ya ziada ya malezi. Heart to Heart haitakuomba ulipe tofauti kati ya malipo ya jimbo na ada za kawaida za kituo."
       ]
     },
     "copayDelinquency": {
-      "title": "Malipo ya pamoja ya PFCC yaliyochelewa",
+      "title": "Mchango wa familia ya PFCC yaliyochelewa",
       "p": [
-        "Ikiwa malipo ya pamoja ya wiki yamechelewa zaidi ya wiki mbili tangu tarehe iliyokubaliwa, sheria za Ohio zinaitaka Heart to Heart iripoti kwa ofisi ya kaunti si zaidi ya wiki tatu baada ya tarehe ya kulipa.",
-        "Familia yenye deni la malipo ya pamoja yaliyochelewa inaweza kupoteza ustahiki wa PFCC isipokuwa ifanye mpango wa malipo unaokubaliwa na familia na Heart to Heart. Tafadhali zungumza na Mkurugenzi mapema iwezekanavyo ukipata shida kulipa.",
-        "Hakuna ada ya kuchelewa inayotozwa kwa malipo ya pamoja yaliyochelewa.",
+        "Ikiwa mchango wa familia ya wiki yamechelewa zaidi ya wiki mbili tangu tarehe iliyokubaliwa, sheria za Ohio zinaitaka Heart to Heart iripoti kwa ofisi ya kaunti si zaidi ya wiki tatu baada ya tarehe ya kulipa.",
+        "Familia yenye deni la mchango wa familia yaliyochelewa inaweza kupoteza ustahiki wa PFCC isipokuwa ifanye mpango wa malipo unaokubaliwa na familia na Heart to Heart. Tafadhali zungumza na Mkurugenzi mapema iwezekanavyo ukipata shida kulipa.",
+        "Hakuna ada ya kuchelewa inayotozwa kwa mchango wa familia yaliyochelewa.",
         "Heart to Heart haitaihamisha familia ya PFCC kwenye malipo binafsi bila makubaliano tofauti ya maandishi."
       ]
     },
@@ -224,23 +224,23 @@ export default {
       "title": "Ada za kuchelewa kulipa",
       "p": [
         "Hakuna ada ya kuchelewa kulipa, adhabu wala kusitishwa kwa huduma kunakotumika kwa huduma inayolipiwa kupitia PFCC.",
-        "Malipo ya pamoja ya PFCC yaliyochelewa yanashughulikiwa chini ya sehemu ya “Malipo ya pamoja ya PFCC yaliyochelewa” ya mkataba huu na kanuni za Ohio.",
-        "Ada za kuchelewa kulipa karo ya malipo binafsi hazitumiki. Zitatolewa pamoja na masharti ya karo ya malipo binafsi ili uzipitie na uzisaini kabla hazijaanza kutumika."
+        "Mchango wa familia ya PFCC yaliyochelewa yanashughulikiwa chini ya sehemu ya “Mchango wa familia ya PFCC yaliyochelewa” ya mkataba huu na kanuni za Ohio.",
+        "Ada za kuchelewa kulipa ada ya malezi ya malipo binafsi hazitumiki. Zitatolewa pamoja na masharti ya ada ya malezi ya malipo binafsi ili uzipitie na uzisaini kabla hazijaanza kutumika."
       ]
     },
     "latePickup": {
       "title": "Kuchelewa kumchukua mtoto",
       "p": [
-        "Tafadhali mchukue mtoto wako kufikia saa ya kufungwa kwa kituo, saa 12:00 jioni (6:00 PM). Akichukuliwa baada ya kituo kufungwa, ada ya kuchelewa iliyo hapa chini inatumika kwa familia zote, ikiwemo familia ambazo huduma yao inalipiwa kupitia PFCC.",
+        "Tafadhali mchukue mtoto wako kabla au kufikia 6:00 PM (saa 12 jioni), wakati kituo kinafungwa. Mtoto akichukuliwa baada ya kufungwa, ada ya kuchelewa iliyo hapa chini inatumika kwa familia zote, pamoja na familia ambazo malezi yao yanalipiwa kupitia PFCC.",
         "Ada ni $10.00 kwa kuchelewa hadi dakika 10 za kwanza, kisha $2.00 kwa kila dakika ya ziada baada ya hapo.",
         "Mifano: kuchelewa dakika 10 ni $10.00. Kuchelewa dakika 15 ni $20.00. Kuchelewa dakika 30 ni $50.00.",
-        "Ada ya kuchelewa kumchukua mtoto ni tofauti na malipo yako ya pamoja ya PFCC. Hakuna ada nyingine ya kuchelewa kumchukua mtoto inayotumika. Heart to Heart haitozi ada hii isipokuwa ukiikubali kwa kuweka tiki kwenye uthibitisho wa kuchelewa kumchukua mtoto katika ukurasa huu."
+        "Ada ya kuchelewa kumchukua mtoto ni tofauti na mchango wa familia wa PFCC (copay). Hakuna ada nyingine ya kuchelewa kumchukua mtoto. Heart to Heart itatoza ada hii tu ikiwa utaikubali kwa kutia tiki kwenye sehemu ya uthibitisho wa kuchelewa kumchukua mtoto kwenye ukurasa huu."
       ]
     },
     "otherFees": {
       "title": "Ada nyingine na njia za malipo",
       "p": [
-        "Ada pekee ambayo Heart to Heart inatoza kwa sasa, mbali na malipo yako ya pamoja ya PFCC yanayopangwa na kaunti, ni ada ya kuchelewa kumchukua mtoto iliyo hapo juu. Heart to Heart haitozi ada ya usajili, ada ya ombi, amana ya dhamana, malipo ya mapema wala karo ya ziada kwa huduma ya PFCC.",
+        "Ada pekee ambayo Heart to Heart inatoza kwa sasa, mbali na mchango wa familia ya PFCC yanayopangwa na kaunti, ni ada ya kuchelewa kumchukua mtoto iliyo hapo juu. Heart to Heart haitozi ada ya usajili, ada ya maombi, amana ya dhamana, malipo ya mapema wala ada ya malezi ya ziada kwa huduma ya PFCC.",
         "Malipo hukubaliwa kwa hundi, hundi ya posta, hundi ya benki au pesa taslimu. Katika hatua inayofuata unaweza kuchagua kuipa Heart to Heart kadi ya mkopo au ya malipo kwa mipango ya kifedha ya baadaye. Hakuna kinachotozwa, na hakuna malipo yanayochakatwa, kwa kuwasilisha ombi hili.",
         "Hakuna ada, adhabu au tozo nyingine inayotumika. Ada zisizoorodheshwa katika mkataba huu hazitumiki."
       ]
@@ -271,7 +271,7 @@ export default {
     "version": "NL-1.0"
   },
   "fh": {
-    "fe.infant": "Tafadhali elezea mahitaji ya ulishaji wa mtoto wako, ikiwemo aina ya chakula, maziwa ya fomula au maziwa ya mama, kiasi kwa kila mlo, nyakati au mara za kulisha, na maelekezo yoyote maalum ya maandalizi au ulishaji. Ikiwa daktari, msaidizi wa daktari au muuguzi bingwa wa mtoto wako alitoa maelekezo ya ulishaji kwa maandishi, taja hapa na uyalete kabla ya siku ya kwanza. Maelekezo haya lazima yasasishwe kila mahitaji ya ulishaji ya mtoto wako yanapobadilika: tujulishe na utupatie maelekezo mapya kwa maandishi. Ikiwa mtoto wako ana chini ya miezi minne, chakula chochote kisicho fomula au maziwa ya mama kinahitaji maelekezo ya maandishi kutoka kwa daktari, msaidizi wa daktari au muuguzi bingwa wake.",
+    "fe.infant": "Tafadhali elezea mahitaji ya ulishaji wa mtoto wako, ikiwemo aina ya chakula, maziwa ya fomula ya watoto wachanga au maziwa ya mama, kiasi kwa kila mlo, nyakati au mara za kulisha, na maelekezo yoyote maalum ya maandalizi au ulishaji. Ikiwa daktari, msaidizi wa daktari au muuguzi bingwa wa mtoto wako alitoa maelekezo ya ulishaji kwa maandishi, taja hapa na uyalete kabla ya siku ya kwanza. Maelekezo haya lazima yasasishwe kila mahitaji ya ulishaji ya mtoto wako yanapobadilika: tujulishe na utupatie maelekezo mapya kwa maandishi. Ikiwa mtoto wako ana chini ya miezi minne, chakula chochote kisicho fomula au maziwa ya mama kinahitaji maelekezo ya maandishi kutoka kwa daktari, msaidizi wa daktari au muuguzi bingwa wake.",
     "tp.instructions": "Tafadhali taja bidhaa za kupaka unazoidhinisha Heart to Heart kumpaka mtoto wako, kama vile kinga ya jua, krimu ya nepi, dawa ya kufukuza wadudu au losheni. Jumuisha jina la bidhaa, wakati inapoweza kupakwa na maelekezo au vikwazo vyovyote maalum. Idhini hii ni halali kwa miezi 12 tangu tarehe utakayosaini, isipokuwa uiondoe au uibadilishe mapema kwa maandishi. Leta kila bidhaa kwenye kifungashio chake cha asili chenye jina la mtoto wako; mtoto wako lazima awe ameshaitumia hapo awali. Ikiwa maelekezo yako yanatofautiana na ya mtengenezaji, maelekezo ya maandishi kutoka kwa mtaalamu wa afya pia yanahitajika."
   },
   "mediaConsent": {
