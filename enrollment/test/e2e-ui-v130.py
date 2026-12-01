@@ -128,7 +128,7 @@ def run_lang(browser, lang, mobile):
     else: page.check('#ta-parent1')
     if page.locator('input[name=p2mode]').count(): page.check('#p2m-later')
     page.click('#submit-btn')
-    try: page.wait_for_url('**/registration-received/', timeout=20000)
+    try: page.wait_for_selector('#enroll-app [data-enroll-ref]', timeout=20000)
     except Exception: print('   STUCK:', page.locator('.errsum').all_inner_texts(), seen)
     ref = page.inner_text('[data-enroll-ref]')
     check(f'{name}: submission accepted (201) with a reference', seen['status'] == 201 and re.match(r'^H2H-\d{8}-[0-9A-F]{8}$', ref or ''), (seen, ref))

@@ -13,6 +13,14 @@ export async function startDriveMock() {
     if (url.pathname === '/token') return send(200, { access_token: 'mock-drive', expires_in: 3600 });
     if (req.headers.authorization !== 'Bearer mock-drive') return send(401, {});
     if (url.pathname.endsWith('/generateIds')) return send(200, { ids: ['mock-' + ++sequence] });
+    if (req.method === 'GET' && url.pathname === '/drive/v3/files') {
+      const query = url.searchParams.get('q') ?? '';
+      const match = /^trashed = false and mimeType = 'application\/vnd\.google-apps\.folder' and name = '((?:\\.|[^'\\])*)' and '((?:\\.|[^'\\])*)' in parents$/.exec(query);
+      if (!match) return send(400, { error: 'Unsupported folder query' });
+      const [name, parent] = match.slice(1).map(value => value.replace(/\\(.)/g, '$1'));
+      return send(200, { files: [...files.values()].map(file => file.metadata).filter(file =>
+        file.mimeType === 'application/vnd.google-apps.folder' && file.trashed === false && file.name === name && file.parents?.includes(parent)) });
+    }
     if (req.method === 'GET') {
       const file = files.get(url.pathname.split('/').at(-1));
       if (!file) return send(404, {});

@@ -18,6 +18,7 @@ const registrations = await read('./registration.json');
 const p1 = await read('./p1.json');
 const trust = await read('./trust-content.json');
 const enrollI18n = Object.fromEntries(await Promise.all(['en','es','fr','ar','sw'].map(async code => [code, (await import('./enrollment/i18n/' + code + '.mjs')).default])));
+const { siblingCopy } = await import('./enrollment/sibling-copy.mjs');
 const requestInfo = await read('./request-info.json');
 const documentManifest = await read('./enrollment/document-links.json');
 const virtualTour = await read('./virtual-tour-content.json');
@@ -347,9 +348,9 @@ function registrationPages(language) {
       body:`<article class="page section wrap"><noscript><p class="note">${escape(ui.jsRequired)}</p></noscript><div id="docs-app" class="enroll" lang="${language}" dir="${enrollI18n[language].dir}" data-lang="${language}" data-endpoint="${enrollEndpoint}"><p class="loading" role="status">${escape(ui.saving)}</p></div></article>`
     },
     'registration-received': {
-      title:ui.doneTitle,
-      intro:ui.doneBody,
-      body:`<article class="page section wrap"><div class="enroll done"><h1>${escape(ui.doneTitle)}</h1><p class="intro">${escape(ui.doneBody)}</p><p><strong>${escape(ui.doneRef)}</strong><br><span class="ref" data-enroll-ref dir="ltr"></span></p><p>${escape(ui.doneKeep)}</p><p>${escape(ui.doneEmail)}</p><p>${escape(ui.pdfNote)}</p><p><a href="${tel}">${phone}</a><br>${escape(ui.doneHours)}<br>${escape(ui.address)}</p><div class="actions">${button(path(language),ui.home)}</div></div></article>`
+      title:siblingCopy[language].siblingFinished,
+      intro:siblingCopy[language].siblingCorrection,
+      body:`<article class="page section wrap"><div class="enroll"><h1>${escape(siblingCopy[language].siblingFinished)}</h1><p>${escape(siblingCopy[language].siblingCorrection)}</p><div class="actions">${button(path(language,'register'),ui.start)}${button(path(language),ui.home,true)}</div></div></article>`
     }
   };
 }
@@ -483,6 +484,7 @@ for (const name of ['inquiry.js','analytics.js']) {
 }
 await mkdir(new URL('assets/enrollment/i18n/',dist),{recursive:true});
 await copyFile(new URL('./enrollment/core.mjs',import.meta.url),new URL('assets/enrollment/core.js',dist));
+for (const name of ['sibling', 'sibling-copy']) await copyFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),new URL('assets/enrollment/' + name + '.js',dist));
 // 1.3.0 shared modules (same files the Edge Function uses), served as .js with their relative imports rewritten
 for (const name of ['agreements','evidence','file-check','financial']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));

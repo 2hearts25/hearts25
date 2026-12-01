@@ -45,7 +45,11 @@
 .enroll .typedsig { font: italic 1.9rem/1.3 "Brush Script MT", "Segoe Script", cursive; }
 .enroll .done { text-align: start; }
 .enroll .done .ref { font-size: 1.6rem; font-weight: 800; letter-spacing: .03em; background: var(--sage); padding: .4rem .8rem; border-radius: .5rem; display: inline-block; margin-block: .25rem; }
-.enroll .idle { position: sticky; inset-block-start: .5rem; z-index: 5; background: #fff8d6; border: 2px solid #e3c63a; border-radius: .6rem; padding: .6rem .9rem; margin-block-end: 1rem; font-weight: 650; }
+.enroll .carried { color: var(--deep-blue); font-size: .9rem; font-weight: 650; margin-block: .35rem .6rem; }
+.enroll .received-list { padding-inline-start: 1.5rem; }
+.enroll .received-list li { overflow-wrap: anywhere; padding-block: .5rem; }
+.enroll .received-list p { margin-block: .25rem; }
+.enroll .done .received-list .ref { font-size: 1rem; padding: .2rem .45rem; }
 .enroll .links { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
 .enroll .hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .enroll .loading { padding: 2rem 0; text-align: center; }

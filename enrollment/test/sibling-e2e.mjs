@@ -1,0 +1,510 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { startMockV130 } from './mock-v130.mjs';
+import { startDriveMock } from './mock-drive.mjs';
+import { sample130 } from './sample-data.mjs';
+import { loadKeys, unseal, unb64 } from '../../supabase/functions/submit-enrollment/crypto.ts';
+import { acceptedReference, IDLE_MS, reusableFamily, WARNING_MS } from '../sibling.mjs';
+import { siblingCopy } from '../sibling-copy.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { PDFDocument } = require('@cantoo/pdf-lib');
+const { PGlite } = require('@electric-sql/pglite');
+const { pgcrypto } = require('@electric-sql/pglite/contrib/pgcrypto');
+const { getDocument } = await import(pathToFileURL(require.resolve('pdfjs-dist/legacy/build/pdf.mjs')).href);
+const root = new URL('../../', import.meta.url);
+const load = file => readFile(new URL(file, root), 'utf8');
+const schema = JSON.parse(await load('enrollment/schema.json'));
+const site = 'http://127.0.0.1:8899';
+const edge = 'http://127.0.0.1:8894';
+const gateway = 'http://127.0.0.1:9494';
+const submitted = [];
+const reference = /^H2H-\d{8}-[0-9A-F]{8}$/;
+const key = randomBytes(32).toString('base64');
+const keys = await loadKeys(key);
+const db = await PGlite.create({ extensions: { pgcrypto } });
+let mock, drive, backend, server, browser;
+let backendLog = '';
+let intercept;
+
+function pass(message) { console.log('PASS ' + message); }
+
+async function until(read, label, timeout = 45000) {
+  const deadline = Date.now() + timeout;
+  do {
+    const result = await read();
+    if (result) return result;
+    await delay(100);
+  } while (Date.now() < deadline);
+  throw new Error('Timed out waiting for ' + label + '\n' + backendLog.slice(-1500));
+}
+
+function launch(command, args, env) {
+  const proc = spawn(command, args, { cwd: fileURLToPath(root), env: { ...process.env, ...env }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', data => { backendLog += data; });
+  proc.stderr.on('data', data => { backendLog += data; });
+  proc.on('error', error => { backendLog += String(error); });
+  return proc;
+}
+
+async function open(locale, viewport) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const cdp = await context.newCDPSession(page);
+  cdp.on('Runtime.exceptionThrown', ({ exceptionDetails: error }) => {
+    backendLog += '\nRuntime: ' + (error.exception?.description ?? error.text) + ' at ' + error.url + ':' + (error.lineNumber + 1) + ':' + (error.columnNumber + 1);
+  });
+  await cdp.send('Runtime.enable');
+  page.on('pageerror', error => { backendLog += '\nBrowser: ' + error.message; });
+  page.on('console', message => {
+    if (message.type() === 'error') backendLog += '\nBrowser console: ' + message.text();
+  });
+  await context.route('**/*', async route => {
+    const request = route.request();
+    const origin = new URL(request.url()).origin;
+    if (![edge, site].includes(origin)) return route.abort();
+    if (request.url() === edge + '/' && request.method() === 'POST') {
+      submitted.push(request.postDataJSON());
+      if (intercept) return intercept(route);
+    }
+    return route.continue();
+  });
+  await page.goto(site + (locale === 'en' ? '' : '/' + locale) + '/register/');
+  await page.locator('#lang-sel').waitFor().catch(async error => {
+    console.error('Enrollment root:', await page.locator('#enroll-app').textContent());
+    throw error;
+  });
+  return { page, context };
+}
+
+const fieldId = path => '#f-' + path.replace(/[^\w]/g, '-');
+async function fillField(page, field, val, path = field.id) {
+  if (val === undefined || val === '' || field.t === 'upload') return;
+  const target = fieldId(path);
+  const locator = page.locator(target);
+  if (path === 'nl.choice') return page.locator('#nl-' + val).check();
+  if (field.t === 'radio') {
+    if (await page.locator(target + '-' + val).count()) await page.locator(target + '-' + val).check();
+  } else if (field.t === 'checks') {
+    for (const value of val) if (await page.locator(target + '-' + value).count()) await page.locator(target + '-' + value).check();
+  } else if (await locator.count()) {
+    if (field.t === 'select' || field.t === 'state') await locator.selectOption(val);
+    else if (field.t === 'check') await locator.setChecked(val);
+    else if (field.t === 'textna' && val === 'N/A') await page.locator(target + '-na').check();
+    else if (await locator.isEnabled() && await locator.inputValue() !== val) await locator.fill(val);
+  }
+}
+
+async function fillStep(page, step, data) {
+  for (const field of step.fields) {
+    if (field.t !== 'rep') { await fillField(page, field, data[field.id]); continue; }
+    const rows = data[field.id] || [];
+    const repeater = page.locator('.repeater');
+    if (!await repeater.count()) continue;
+    while (await repeater.locator('.card').count() > rows.length) await repeater.locator('.card').last().getByRole('button').click();
+    for (const [index, row] of rows.entries()) {
+      if (await repeater.locator('.card').count() === index) await page.locator('.repeater + button').click();
+      for (const column of field.f) await fillField(page, column, row[column.id], field.id + '[' + index + '].' + column.id);
+    }
+  }
+}
+
+const advance = page => page.locator('#enroll-app .nav button.button:not(.secondary)').first().click();
+const selectStep = (page, title) => page.locator('#step-h').filter({ hasText: title });
+const start = async page => advance(page);
+
+async function fileFixture(page, child) {
+  const document = await PDFDocument.create();
+  document.addPage([300, 300]).drawText('Synthetic document for ' + child, { x: 10, y: 150, size: 12 });
+  const file = Buffer.from(await document.save({ useObjectStreams: false }));
+  await page.locator('#f-up-immun input[type=file]:not([capture])').first().setInputFiles({
+    name: child + '-fixture.pdf', mimeType: 'application/pdf', buffer: file,
+  });
+  const result = page.locator('#f-up-immun .upload.done, #f-up-immun .upload.failed');
+  await result.waitFor({ timeout: 25000 });
+  assert.equal(await result.evaluate(node => node.classList.contains('done')), true, await result.textContent());
+}
+
+async function fillApplication(page, locale, data, { sibling = false, upload = false, inspect = () => {} } = {}) {
+  const dictionary = (await import('../i18n/' + locale + '.mjs')).default;
+  for (const step of schema.steps) {
+    if (['intro', 'review', 'sign'].includes(step.id)) continue;
+    const title = step.id === 'comms' ? dictionary.ui.cmHeading : dictionary.steps[step.id];
+    if (await page.locator('#step-h').textContent() !== title) continue;
+    await inspect(step.id, 'before');
+    if (step.id === 'media') await page.getByRole('heading', { name: dictionary.mediaConsent.title }).waitFor();
+    await fillStep(page, step, data);
+    await inspect(step.id, 'after');
+    if (upload && step.id === 'docs') await fileFixture(page, data['c.first']);
+    if (sibling) for (const checkbox of await page.locator('input[id^=confirm-]').all()) await checkbox.check();
+    await advance(page);
+    if (step.id === 'financial') await page.locator('#fin-continue').click();
+    assert.equal(await page.locator('#errsum').count(), 0, step.id + ' unexpectedly had validation errors');
+  }
+  await selectStep(page, dictionary.steps.review).waitFor();
+  await advance(page);
+  const signer = page.locator('#sn-parent1');
+  await signer.waitFor();
+  if (sibling) {
+    assert.equal(await signer.inputValue(), '');
+    assert.equal(await page.locator('#sr-parent1').inputValue(), '');
+    assert.equal(await page.locator('[id^=ack-]:checked').count(), 0);
+    assert.equal(await page.locator('#ta-parent1').isChecked(), false);
+  }
+  await signer.fill(data['p1.name']);
+  await page.locator('#sr-parent1').fill(data['p1.rel']);
+  for (const checkbox of await page.locator('[id^=ack-]').all()) await checkbox.check();
+  await page.locator('#ta-parent1').check();
+  if (await page.locator('#p2m-later').count()) {
+    assert.equal(await page.locator('input[name=p2mode]:checked').count(), 0);
+    await page.locator('#p2m-later').check();
+  }
+}
+
+async function receipt(page, n) {
+  await page.locator('[data-enroll-ref]').nth(n - 1).waitFor();
+  const refs = await page.locator('[data-enroll-ref]').allTextContents();
+  assert.equal(refs.length, n);
+  assert.equal(new Set(refs).size, n);
+  refs.forEach(ref => assert.match(ref, reference));
+  return refs;
+}
+
+async function checkBlank(page) {
+  await page.locator('#lang-sel').waitFor();
+  assert.equal(await page.locator('[data-enroll-ref]').count(), 0);
+  await start(page);
+  for (const path of ['c.first', 'c.last', 'c.dob', 'c.addr', 'c.phone']) assert.equal(await page.locator(fieldId(path)).inputValue(), '');
+  assert.equal(await page.locator('[id^=carried-]').count(), 0);
+}
+
+function dataFor(first, last, email, overrides = {}) {
+  const data = { ...structuredClone(sample130), 'c.first': first, 'c.last': last, 'p1.email': email,
+    'p1.name': 'Clara Example-Fixture', 'c.commLang': 'es', 'p1.authEmail': true, ...overrides };
+  return data;
+}
+
+async function pdfText(bytes) {
+  const task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
+  try {
+    const doc = await task.promise;
+    const pages = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      pages.push((await page.getTextContent()).items.map(item => item.str).join(' '));
+    }
+    return pages.join(' ');
+  } finally { await task.destroy(); }
+}
+
+try {
+  for (const copy of Object.values(siblingCopy)) {
+    assert.deepEqual(Object.keys(copy), Object.keys(siblingCopy.en));
+    assert.ok(Object.values(copy).every(value => value.trim()));
+    assert.match(copy.siblingIdleCountdown, /\{s\}/);
+  }
+  const projected = reusableFamily({ ...sample130, 'new.unclassified': 'secret' });
+  assert.equal(projected['new.unclassified'], undefined);
+  assert.ok(!Object.hasOwn(projected, 'p2.has'));
+  assert.deepEqual(Object.keys(projected.ec[0]), ['name', 'rel', 'city', 'state', 'phone', 'other', 'adult']);
+  assert.ok(!JSON.stringify(projected).includes('Synthetic example: a named person'));
+  assert.equal(acceptedReference(200, { ok: true, reference: 'H2H-20261201-1234ABCD' }), null);
+  assert.equal(acceptedReference(201, { ok: true, reference: 'H2H-00000000-00000000' }), null);
+  pass('five-language strings, allowlist, unclassified data and acceptance contract');
+
+  await db.exec(await load('supabase/tests/stubs.sql'));
+  for (const file of (await readdir(new URL('supabase/migrations/', root))).sort()) {
+    await db.exec((await load('supabase/migrations/' + file)).replace(/create extension if not exists pg_(net|cron)[^;]*;/gi, ''));
+  }
+  await db.exec("update website_private.feature_flags set enabled = true where key in ('enrollment_v130','enrollment_uploads','parent_document_access','comms_capture')");
+  const rpc = (name, args) => db.transaction(async tx => {
+    assert.match(name, /^[a-z0-9_]+$/);
+    const entries = Object.entries(args);
+    for (const [arg] of entries) assert.match(arg, /^[a-z0-9_]+$/);
+    await tx.exec('set local role service_role');
+    const result = await tx.query('select public.' + name + '(' + entries.map(([arg], i) => arg + ' => $' + (i + 1)).join(',') + ') as value',
+      entries.map(([, value]) => typeof value === 'object' && value !== null ? JSON.stringify(value) : value));
+    return result.rows[0].value;
+  });
+  mock = await startMockV130(9494, { rpc });
+  drive = await startDriveMock();
+  drive.files.set('mock-root', { metadata: {
+    id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder',
+    shared: false, ownedByMe: true, trashed: false,
+  } });
+  backend = launch(process.env.DENO || 'deno', ['run', '--cached-only', '--no-lock', '--allow-env', '--allow-net=127.0.0.1',
+    '--preload', 'enrollment/test/drive-test-preload.mjs', 'supabase/functions/submit-enrollment/index.ts'], {
+    SUPABASE_URL: gateway, SUPABASE_SERVICE_ROLE_KEY: 'test-service', DENO_SERVE_ADDRESS: 'tcp:127.0.0.1:8894',
+    H2H_ALLOWED_ORIGIN: site, H2H_SITE_URL: site, H2H_APP_DATA_KEY: key, H2H_FINANCIAL_KEY: '', H2H_RESEND_API_KEY: 'fixture',
+    H2H_RESEND_URL: gateway + '/resend/emails', H2H_FONT_BASE: gateway + '/fonts/', H2H_DIRECTOR_EMAIL: 'director@example.com',
+    H2H_STAFF_BCC: 'staff@example.com', H2H_ADMIN_SECRET: 'fixture-admin', H2H_DUAL_LANGUAGE_PDFS: 'true',
+    H2H_GOOGLE_TRANSLATION_ENABLED: 'false', H2H_LOCAL_TRANSLATION_FIXTURES: '{}', H2H_DRIVE_TEST_MODE: 'mock',
+    H2H_DRIVE_ARCHIVE_ENABLED: 'true', H2H_DRIVE_ARCHIVE_ROOT_ID: 'mock-root', H2H_DRIVE_ARCHIVE_SINCE: '2020-01-01T00:00:00Z',
+    H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
+  });
+  server = launch(process.execPath, ['enrollment/test/serve.mjs', '8899'], { H2H_TEST_ENDPOINT: edge + '/' });
+  await until(async () => {
+    try { return (await fetch(site + '/register/')).ok && (await fetch(edge)).status === 405; } catch { return false; }
+  }, 'local website and Edge function');
+  browser = await chromium.launch({ executablePath: process.env.H2H_CHROMIUM_PATH || undefined, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+
+  const { page: single, context: singleContext } = await open('en', { width: 1280, height: 900 });
+  await single.clock.install();
+  await start(single);
+  await fillApplication(single, 'en', dataFor('Single', 'Example-Fixture', 'single@example.com'));
+  intercept = route => route.fulfill({ status: 409, json: { ok: false, error: 'version' }, headers: { 'access-control-allow-origin': site } });
+  await single.locator('#submit-btn').click();
+  await single.getByText(siblingCopy.en.siblingReload).waitFor();
+  assert.equal(await single.locator('[data-enroll-ref]').count(), 0);
+  intercept = undefined;
+  await single.locator('#submit-btn').click();
+  const [singleRef] = await receipt(single, 1);
+  assert.equal(await single.locator('#step-h').evaluate(el => el === document.activeElement), true);
+  await single.clock.fastForward(IDLE_MS - WARNING_MS + 1000);
+  await single.locator('#idle-dialog').waitFor();
+  assert.deepEqual(await receipt(single, 1), [singleRef]);
+  await single.locator('#idle-continue').click();
+  await single.locator('#enroll-another').focus();
+  await single.keyboard.press('Tab');
+  assert.equal(await single.locator('#finish-enrollment').evaluate(el => el === document.activeElement), true);
+  await single.keyboard.press('Enter');
+  await selectStep(single, siblingCopy.en.siblingFinished).waitFor();
+  assert.equal(await single.getByText(singleRef).count(), 0);
+  await advance(single);
+  await checkBlank(single);
+  await singleContext.close();
+  pass('one enrollment, keyboard focus, finish and blank shared-device restart');
+
+  const { page, context } = await open('es', { width: 768, height: 1024 });
+  const email = 'siblings@example.com';
+  const first = dataFor('Alba', 'García-Fixture', email, { 'h.allergyDesc': 'Alba peanut fixture', 'h.dietDesc': 'Alba diet fixture',
+    'pu.restrictText': 'Alba custody fixture', 'f.arrangements': 'Alba family custody fixture' });
+  const twin = dataFor('Bruno', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor', 'p1.name': 'Clara Tutor-Fixture',
+    'h.allergyDesc': 'Bruno dairy fixture', 'h.dietDesc': 'Bruno diet fixture', 'pu.has': 'no', 'pu.restrict': 'none', 'f.arrangements': 'Bruno family custody fixture',
+    'p1.authEmail': false, 'nl.choice': 'no', 'm.internal': 'no' });
+  const infant = dataFor('Ciro', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor',
+    'c.dob': '2026-06-12', 'c.program': 'infant-toddler', 'c.payment': 'private', 'pu.has': 'no', 'pu.restrict': 'none',
+    'h.allergyDesc': 'Ciro egg fixture', 'h.dietDesc': 'Ciro diet fixture', 'fe.infant': 'Ciro requires infant formula fixture', 'nl.choice': undefined });
+  await start(page);
+  await fillApplication(page, 'es', first, { upload: true });
+  await page.locator('#submit-btn').click();
+  const [firstRef] = await receipt(page, 1);
+  await page.locator('#enroll-another').evaluate(el => { el.click(); el.click(); });
+  assert.equal(await page.locator('#f-c-first').inputValue(), '');
+  assert.equal(await page.locator('#f-c-addr').inputValue(), first['c.addr']);
+  await page.locator('#f-c-first').fill('Discard me');
+  await page.locator('#cancel-sibling').click();
+  await page.getByRole('dialog').getByRole('button', { name: siblingCopy.es.siblingCancel }).click();
+  assert.deepEqual(await receipt(page, 1), [firstRef]);
+  await page.locator('#enroll-another').click();
+  assert.equal(await page.locator('#f-c-first').inputValue(), '');
+  await fillApplication(page, 'es', twin, { sibling: true, upload: true, inspect: async (step, phase) => {
+    if (phase === 'before' && step === 'parents') {
+      assert.equal(await page.locator('#f-p1-email').inputValue(), email);
+      assert.equal(await page.locator('input[id^=f-p2-has-]:checked').count(), 0);
+    }
+    if (phase === 'before' && step === 'contacts') {
+      assert.equal(await page.locator('#f-ec-0--name').inputValue(), first.ec[0].name);
+      assert.equal(await page.locator('input[id*=canResp]:checked, input[id*=release]:checked').count(), 0);
+    }
+    if (phase === 'before' && step === 'pickup') {
+      assert.equal(await page.locator('#f-pu-0--name').inputValue(), first.pu[0].name);
+      assert.equal(await page.locator('#f-pu-idAck').isChecked(), false);
+    }
+    if (phase === 'before' && step === 'health') assert.equal(await page.locator('input[id^=f-h-allergy-]:checked').count(), 0);
+    if (phase === 'before' && step === 'docs') assert.equal(await page.locator('.upload.done').count(), 0);
+    if (phase === 'before' && step === 'comms') assert.equal(await page.locator('#f-p1-authEmail').isChecked(), false);
+    if (phase === 'after' && step === 'child') {
+      await advance(page);
+      await page.locator('#errsum').waitFor();
+      await page.locator('#confirm-child').check();
+      await page.locator('#f-c-addr').fill('4321 Edited Example Avenue');
+      assert.equal(await page.locator('#confirm-child').isChecked(), false);
+    }
+  } });
+  await page.locator('#submit-btn').click();
+  const [, twinRef] = await receipt(page, 2);
+  await page.locator('#enroll-another').click();
+  assert.equal(await page.locator('#f-c-addr').inputValue(), '4321 Edited Example Avenue');
+  await fillApplication(page, 'es', infant, { sibling: true, inspect: async (step, phase) => {
+    if (phase === 'before' && step === 'daily') {
+      await page.locator('#f-fe-infant').waitFor();
+      assert.equal(await page.locator('#f-fe-infant').inputValue(), '');
+      assert.equal(await page.locator('#f-fe-infant').getAttribute('aria-required'), 'true');
+      assert.equal(await page.locator('#f-sl-nap').inputValue(), '');
+    }
+    if (phase === 'before' && step === 'contract') assert.equal(await page.locator('#f-pf-auth-pending').count(), 0);
+  } });
+  let sent;
+  intercept = async route => { sent = await route.fetch(); await route.abort(); };
+  await page.locator('#submit-btn').evaluate(el => { el.click(); el.click(); });
+  await page.getByText(siblingCopy.es.siblingRetry).waitFor();
+  assert.equal(sent.status(), 201);
+  intercept = undefined;
+  await page.locator('#submit-btn').click();
+  const [a, b, c] = await receipt(page, 3);
+  assert.deepEqual([a, b], [firstRef, twinRef]);
+  const siblings = submitted.filter(payload => payload.data['p1.email'] === email);
+  assert.equal(siblings.length, 4);
+  assert.equal(new Set(siblings.map(payload => payload.key)).size, 3);
+  assert.deepEqual(siblings[2], siblings[3]);
+  assert.deepEqual([siblings[0].data['c.dob'], siblings[1].data['c.dob']], [first['c.dob'], first['c.dob']]);
+  assert.notEqual(siblings[0].uploadToken, siblings[1].uploadToken);
+  assert.notDeepEqual(siblings[0].data['up.immun'], siblings[1].data['up.immun']);
+  assert.equal(siblings[2].uploadToken, undefined);
+  assert.equal(siblings[1].data.pu, undefined);
+  assert.equal(siblings[1].data['pu.restrictText'], undefined);
+  assert.equal(siblings[2].data['fe.infant'], infant['fe.infant']);
+  assert.equal(siblings[2].data['pf.ack'], undefined);
+  assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length), 0);
+  pass('three Spanish siblings, twins, cancellation, separate uploads, confirmation and invalidation, infant requirements, signed retry and duplicate clicks');
+  await page.locator('#lang-top').selectOption('ar');
+  await selectStep(page, (await import('../i18n/ar.mjs')).default.ui.doneTitle).waitFor();
+  assert.equal(await page.locator('#enroll-app').getAttribute('dir'), 'rtl');
+  assert.deepEqual(await receipt(page, 3), [a, b, c]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.locator('#finish-enrollment').click();
+  assert.equal(await page.locator('[data-enroll-ref]').count(), 0);
+  await context.close();
+  pass('Arabic RTL and mobile-width confirmation preserve references before finish and clear them afterward');
+
+  for (const [locale, size] of [['fr', { width: 1024, height: 768 }], ['sw', { width: 390, height: 844 }]]) {
+    const { page: privacy, context: privacyContext } = await open(locale, size);
+    await privacy.clock.install();
+    await start(privacy);
+    await privacy.locator('#f-c-first').fill('Transient');
+    await privacy.clock.fastForward(IDLE_MS - WARNING_MS);
+    const warning = privacy.getByRole('dialog', { name: siblingCopy[locale].siblingIdleTitle });
+    await warning.waitFor();
+    assert.equal(await privacy.locator('#idle-continue').evaluate(el => el === document.activeElement), true);
+    await privacy.keyboard.press('Enter');
+    await warning.waitFor({ state: 'hidden' });
+    await privacy.clock.fastForward(WARNING_MS + 1000);
+    assert.equal(await privacy.locator('#f-c-first').inputValue(), 'Transient');
+    await privacy.clock.fastForward(IDLE_MS);
+    await privacy.getByText(siblingCopy[locale].siblingExpired).waitFor();
+    await checkBlank(privacy);
+    await privacy.locator('#f-c-first').fill('DiscardOnRefresh');
+    await privacy.reload();
+    await checkBlank(privacy);
+    await privacy.locator('#f-c-first').fill('DiscardOnLeave');
+    await privacy.goto(site + '/contact/');
+    await privacy.goBack({ waitUntil: 'commit' });
+    await checkBlank(privacy);
+    await privacy.goForward({ waitUntil: 'commit' });
+    await privacy.goBack({ waitUntil: 'commit' });
+    await checkBlank(privacy);
+    await privacy.locator('#f-c-first').fill('DiscardOnRestoration');
+    await privacy.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await checkBlank(privacy);
+    await privacy.locator('#f-c-first').fill('DiscardOnEnd');
+    await privacy.clock.fastForward(IDLE_MS - WARNING_MS);
+    await privacy.locator('#idle-end').click();
+    await checkBlank(privacy);
+    await privacyContext.close();
+  }
+  pass('French and Swahili warning and focus, countdown reset, suspended-clock expiration, refresh, Back/Forward, restored-page clearing and explicit end');
+
+  const { page: pending, context: pendingContext } = await open('en', { width: 1280, height: 900 });
+  await start(pending);
+  await fillApplication(pending, 'en', dataFor('Delayed', 'Example-Fixture', 'delay@example.com'));
+  let deliver;
+  const held = new Promise(resolve => { deliver = resolve; });
+  let pendingRef;
+  intercept = async route => {
+    const reply = await route.fetch();
+    pendingRef = (await reply.json()).reference;
+    await held;
+    await route.fulfill({ response: reply });
+  };
+  await pending.locator('#submit-btn').click();
+  await until(() => pendingRef, 'delayed response already accepted by backend');
+  await pending.evaluate(milliseconds => {
+    const now = Date.now();
+    Date.now = () => now + milliseconds;
+    window.dispatchEvent(new Event('focus'));
+  }, IDLE_MS + 1000);
+  await pending.getByText(siblingCopy.en.siblingExpired).waitFor();
+  const response = pending.waitForResponse(edge + '/');
+  deliver();
+  await response;
+  await checkBlank(pending);
+  assert.equal(await pending.locator('[data-enroll-ref]').count(), 0);
+  intercept = undefined;
+  await pendingContext.close();
+  pass('late accepted submission completes in the backend without repopulating an expired session');
+
+  const allRefs = [singleRef, a, b, c, pendingRef];
+  const stored = await until(async () => {
+    const { rows } = await db.query("select * from website_private.enrollment_applications where status = 'complete'");
+    return rows.length === allRefs.length && rows;
+  }, 'independent completed applications');
+  assert.deepEqual(new Set(stored.map(row => row.reference)), new Set(allRefs));
+  const storedAnswers = await Promise.all([a, b, c].map(async ref => {
+    const row = stored.find(x => x.reference === ref);
+    return JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), 'h2h-enrollment-payload-v1')));
+  }));
+  assert.equal(storedAnswers[0].answers['pu.restrictText'], first['pu.restrictText']);
+  assert.equal(storedAnswers[0].answers['c.addr'], first['c.addr']);
+  assert.equal(storedAnswers[1].answers['c.addr'], '4321 Edited Example Avenue');
+  assert.equal(storedAnswers[1].signatures[0].relation, 'Tutor');
+  assert.equal(storedAnswers[2].answers['fe.infant'], infant['fe.infant']);
+
+  const contacts = await db.query("select id, status from website_private.marketing_contacts where email = $1", [email]);
+  assert.deepEqual(contacts.rows.map(row => row.status), ['subscribed']);
+  const events = await db.query('select event from website_private.marketing_consent_events where contact_id = $1 order by id', [contacts.rows[0].id]);
+  assert.deepEqual(events.rows.map(row => row.event), ['opt_in', 'ignored_unverified']);
+  const channel = await db.query("select status from website_private.contact_channel_consents where contact_id=$1 and channel='operational_email'", [contacts.rows[0].id]);
+  assert.deepEqual(channel.rows.map(row => row.status), ['granted']);
+  pass('immutable stored payloads and signatures, one shared contact and newsletter subscription, preserved operational email permission');
+
+  const archiveReceipts = await until(async () => {
+    await db.exec("update website_private.enrollment_drive_failures set retry_at=now()");
+    await fetch(edge + '/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': 'fixture-admin' },
+      body: JSON.stringify({ action: 'sweep', minAge: 0 }) });
+    const result = await db.query("select * from website_private.enrollment_drive_items where item_key like 'pdf:%' and uploaded_at is not null");
+    return result.rows.length === 16 && result.rows;
+  }, 'all 16 PDF archive receipts', 60000);
+  assert.equal(new Set(archiveReceipts.map(row => row.drive_id)).size, 16);
+  for (const [ref, fixture] of [[a, first], [b, twin], [c, infant]]) {
+    const folder = [...drive.files.values()].find(file => file.metadata.name === fixture['c.last'] + ', ' + fixture['c.first']);
+    assert.ok(folder, 'child-named archive folder');
+    const driveFiles = [...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(folder.metadata.id));
+    assert.equal(driveFiles.length, 4);
+    assert.ok(driveFiles.every(file => file.metadata.name.includes(ref)));
+    const words = (await Promise.all(driveFiles.map(file => pdfText(file.bytes)))).join(' ');
+    assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
+    for (const other of [first, twin, infant].filter(x => x !== fixture)) {
+      for (const field of ['h.allergyDesc', 'h.dietDesc', 'pu.restrictText', 'f.arrangements']) {
+        assert.ok(!other[field] || !words.includes(other[field]), 'PDF excludes sibling ' + field);
+      }
+    }
+    const staffMail = mock.emails.filter(mail => mail.body.to.includes('director@example.com') && mail.body.subject.includes(ref));
+    assert.equal(staffMail.length, 2);
+    assert.ok(staffMail.every(mail => mail.body.attachments.length >= 2));
+    const parentMail = mock.emails.filter(mail => mail.body.to.includes(email) && (mail.body.subject.includes(ref) || mail.body.html.includes(ref)));
+    assert.ok(parentMail.length > 0);
+  }
+  const englishFolder = [...drive.files.values()].find(file => file.metadata.name === 'Example-Fixture, Single');
+  assert.equal([...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(englishFolder.metadata.id)).length, 2);
+  assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
+  pass('four PDFs for each Spanish sibling, two English PDFs, per-child text separation, independent parent and Director messages, independent Drive folders and no translation approval');
+} catch (error) {
+  console.error(backendLog.slice(-3000));
+  throw error;
+} finally {
+  await browser?.close();
+  backend?.kill();
+  server?.kill();
+  mock?.close();
+  drive?.close();
+  await db.close();
+}

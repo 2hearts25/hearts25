@@ -5,6 +5,8 @@ import { CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
 import { sniff, extOf, TYPES, ACCEPT, MAX_FILE_BYTES } from './file-check.js';
+import { acceptedReference, reusableFamily, reviewFields, IDLE_MS, WARNING_MS } from './sibling.js';
+import { siblingCopy } from './sibling-copy.js';
 
 const PUBLIC_KEY = '__H2H_PUBLIC_ANON_KEY__';
 const root = document.getElementById('enroll-app');
@@ -13,7 +15,6 @@ const FORM_VERSION = root.dataset.version;
 const LANGS = ['en', 'es', 'fr', 'ar', 'sw'];
 const NATIVE = { en: 'English', es: 'Español', fr: 'Français', ar: 'العربية', sw: 'Kiswahili' };
 const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
-const IDLE_MS = 15 * 60 * 1000, IDLE_WARN_S = 60;
 const SIG_W = 600, SIG_H = 200, MIN_INK = 160;
 
 let schema = null;
@@ -21,10 +22,19 @@ let documentLibrary = {};
 const trCache = {};
 let lang = LANGS.includes(root.dataset.lang) ? root.dataset.lang : 'en';
 let tr = null;
-const fresh = () => ({ card: {}, cardErrors: {}, cardEnabled: null, dialogOpen: false, uploads: [], uploadToken: null, uploadsOff: false, data: {}, acks: {}, sig: { parent1: blankSig(), parent2: blankSig() }, parent2Mode: null, stepId: 'intro', errors: {}, summary: null, returnToReview: false, key: crypto.randomUUID(), submitting: false, confirmReset: false, notice: '' });
+const fresh = () => ({
+  card: {}, cardErrors: {}, cardEnabled: null, uploads: [], uploadToken: null, uploadsOff: false,
+  uploadAbort: new AbortController(), uploadSession: null, data: {}, acks: {},
+  sig: { parent1: blankSig(), parent2: blankSig() }, parent2Mode: null, stepId: 'intro',
+  errors: {}, summary: null, returnToReview: false, key: crypto.randomUUID(), submitting: false,
+  carried: new Set(), confirmed: {}, retry: null, notice: '',
+});
 const blankSig = () => ({ mode: matchMedia('(pointer: coarse)').matches ? 'draw' : 'type', name: '', relation: '', strokes: [], ink: 0, png: '', typedAck: false });
 let S = fresh();
-let done = false;
+let screen = 'form';
+let received = [];
+let family = {};
+let flowDialog = null;
 
 // ---------- helpers ----------
 function h(tag, attrs = {}, ...kids) {
@@ -40,7 +50,7 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
-const t = (k, vars = {}) => String(tr.ui[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
+const t = (k, vars = {}) => String(siblingCopy[lang][k] ?? tr.ui[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
 const lk = id => (id.startsWith('p2.') && id !== 'p2.has' ? 'p1.' + id.slice(3) : id);
 const labelOf = (id, sub) => tr.f[sub ? id + '.' + sub : lk(id)] ?? id;
 const optLabel = (id, v) => tr.o[lk(id)]?.[v] ?? tr.o._?.[v] ?? v;
@@ -50,7 +60,7 @@ const easternToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 const addYears = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y + n, m - 1, d)).toISOString().slice(0, 10); };
 const visibleSteps = () => schema.steps.filter(s => stepShown(s, S.data, schema));
 const stepDef = id => schema.steps.find(s => s.id === id);
-const isDirty = () => Object.keys(S.data).length > 0 || S.sig.parent1.name || S.sig.parent1.strokes.length;
+const isSibling = () => received.length > 0 && screen === 'form';
 const msg = k => tr.err[k] ?? tr.err.type;
 const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return v; try { return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : lang, { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))); } catch { return v; } };
 const fmtTime = v => { const m = /^(\d\d):(\d\d)$/.exec(v || ''); if (!m) return v; try { return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : lang, { timeZone: 'UTC', timeStyle: 'short' }).format(new Date(Date.UTC(2000, 0, 1, +m[1], +m[2]))); } catch { return v; } };
@@ -103,14 +113,84 @@ function refresh(focusId) {
   if (focusId) { const el = document.getElementById(focusId); if (el) el.focus({ preventScroll: true }); }
 }
 function goto(stepId, { focus = true } = {}) {
-  S.stepId = stepId; S.errors = {}; S.summary = null; S.confirmReset = false;
+  S.stepId = stepId; S.errors = {}; S.summary = null; S.notice = '';
   render({ focusHeading: focus });
 }
-function clearAll(noticeKey) {
-  S = fresh(); done = false;
-  if (noticeKey) S.notice = t(noticeKey);
+function discardDraft() {
+  flowDialog?.remove();
+  flowDialog = null;
+  S.uploadAbort.abort();
+  for (const item of S.uploads) item.file = null;
+  // Async handlers may still hold the old draft as an identity guard.
+  for (const key of Object.keys(S)) delete S[key];
+  S = fresh();
+}
+function clearAll(noticeKey, nextScreen = 'form', repaint = true) {
+  stopIdle();
+  discardDraft();
+  received = [];
+  family = {};
+  screen = nextScreen;
+  S.notice = noticeKey;
+  if (!repaint) { root.replaceChildren(); return; }
   render({ focusHeading: true });
-  S.notice = '';
+}
+
+function invalidateReview(group) {
+  delete S.confirmed[group];
+  const checkbox = document.getElementById('confirm-' + group);
+  if (checkbox) checkbox.checked = false;
+}
+
+function setAnswer(key, value) {
+  if (S.data[key] === value) return;
+  S.data[key] = value;
+  S.carried.delete(key);
+  document.getElementById('carried-' + key)?.remove();
+  for (const [group, keys] of Object.entries(reviewFields)) {
+    if (keys.includes(key)) invalidateReview(group);
+  }
+  if (['p1.name', 'p2.name', 'p2.has'].includes(key)) invalidateReview('parents');
+  if (key === 'p1.name') invalidateReview('authority');
+  if (['c.addr', 'c.city', 'c.state', 'c.zip', 'c.phone'].includes(key)) invalidateReview('parents');
+}
+
+function needsReview(step) {
+  if (!isSibling()) return [];
+  const groups = [];
+  if (step === 'parents') groups.push('authority');
+  if (reviewFields[step]?.some(key => Object.hasOwn(family, key))) groups.push(step);
+  return groups;
+}
+
+function reviewIssues(step) {
+  return needsReview(step).filter(group => !S.confirmed[group]).map(group => ({
+    id: 'confirm-' + group, key: 'confirm-' + group, text: t('siblingConfirmError'),
+  }));
+}
+
+function reviewControls(step) {
+  return needsReview(step).map(group => {
+    const id = 'confirm-' + group;
+    const err = S.summary?.some(item => item.id === id);
+    const label = group === 'authority' ? 'siblingAuthority' : group === 'pickup' ? 'siblingPickup' : 'siblingConfirm';
+    return h('div', { class: 'notice' },
+      group === 'child' && Object.hasOwn(family, 'c.payment') ? h('p', {}, t('siblingFunding')) : null,
+      h('label', { class: 'opt' },
+        h('input', { type: 'checkbox', id, checked: S.confirmed[group], 'aria-required': 'true',
+          'aria-invalid': err ? 'true' : undefined, 'aria-describedby': err ? 'err-' + id : undefined,
+          onchange: e => { S.confirmed[group] = e.target.checked; if (err) {
+            S.summary = S.summary.filter(item => item.id !== id);
+            if (!S.summary.length) S.summary = null;
+            refresh(id);
+          } } }),
+        h('span', {}, t(label), reqMark(true))),
+      err ? h('p', { class: 'err', id: 'err-' + id }, t('siblingConfirmError')) : null);
+  });
+}
+
+function carriedLabel(key) {
+  return S.carried.has(key) ? h('p', { class: 'carried', id: 'carried-' + key }, t('siblingCarried')) : null;
 }
 
 // ---------- field rendering ----------
@@ -194,36 +274,48 @@ const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(
 const upEndpoint = p => ENDPOINT.replace(/\/+$/, '') + '/upload/' + p;
 const authHeaders = () => ({ apikey: PUBLIC_KEY, Authorization: 'Bearer ' + PUBLIC_KEY });
 // One upload session per application: concurrent uploads (e.g. both insurance card photos at once) share one in-flight request.
-let sessionP = null;
-function uploadToken() {
-  if (S.uploadToken) return Promise.resolve(S.uploadToken);
-  const owner = S;
-  return (sessionP ??= (async () => {
-    const r = await fetch(upEndpoint('session'), { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(20000) });
+function uploadToken(owner) {
+  if (owner.uploadToken) return Promise.resolve(owner.uploadToken);
+  return (owner.uploadSession ??= (async () => {
+    const r = await fetch(upEndpoint('session'), { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.any([owner.uploadAbort.signal, AbortSignal.timeout(20000)]) });
+    if (S !== owner) return;
     if (r.status === 503) { owner.uploadsOff = true; throw new Error('off'); }
     if (!r.ok) throw new Error('session');
-    owner.uploadToken = (await r.json()).token; return owner.uploadToken;
-  })().finally(() => { sessionP = null; }));
+    const { token } = await r.json();
+    if (S === owner) owner.uploadToken = token;
+    return token;
+  })().finally(() => { if (S === owner) owner.uploadSession = null; }));
 }
-function sendFile(item, token) {
+function sendFile(item, token, signal) {
   return new Promise(resolve => {
     const x = new XMLHttpRequest();
     x.open('POST', upEndpoint('file'));
     for (const [k, v] of Object.entries({ ...authHeaders(), 'Content-Type': 'application/octet-stream', 'x-upload-token': token, 'x-upload-category': item.cat, 'x-upload-name': encodeURIComponent(item.name) })) x.setRequestHeader(k, v);
     if (item.replaces) x.setRequestHeader('x-upload-replaces', item.replaces);
     x.upload.onprogress = e => { if (e.lengthComputable) { item.progress = Math.round(e.loaded / e.total * 100); const el = document.getElementById('upp-' + item.key); if (el) { el.value = item.progress; el.nextSibling.textContent = t('upUploading', { p: item.progress }); } } };
-    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { /* ignore */ } resolve({ status: x.status, body: j }); };
-    x.onerror = x.ontimeout = () => resolve({ status: 0, body: {} });
+    const abort = () => x.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    x.onloadend = () => {
+      signal.removeEventListener('abort', abort);
+      let body = {};
+      try { body = JSON.parse(x.responseText); } catch { /* empty on error or abort */ }
+      resolve({ status: x.status, body });
+    };
     x.timeout = 120000; x.send(item.file);
   });
 }
 const failText = (status, code) => status === 413 || code === 'size' ? 'upTooBig' : code === 'type' || code === 'ext' ? 'upBadType' : status === 422 ? 'upRejected' : status === 409 && /limit/.test(code || '') ? 'upTooMany' : status === 503 ? 'upUnavailable' : 'upFailed';
 async function startUpload(item) {
+  const owner = S;
   item.status = 'uploading'; item.progress = 0; item.error = ''; refresh();
   let tries = 0;
   while (tries++ < 2) {
-    let token; try { token = await uploadToken(); } catch { item.status = 'failed'; item.error = S.uploadsOff ? 'upUnavailable' : 'upFailed'; refresh(); return; }
-    const r = await sendFile(item, token);
+    let token;
+    try { token = await uploadToken(owner); }
+    catch { if (S === owner) { item.status = 'failed'; item.error = S.uploadsOff ? 'upUnavailable' : 'upFailed'; refresh(); } return; }
+    if (S !== owner) return;
+    const r = await sendFile(item, token, owner.uploadAbort.signal);
+    if (S !== owner) return;
     if (r.status === 401 || r.status === 410) { S.uploadToken = null; continue; } // session expired: get a fresh one once
     if ((r.status === 200 || r.status === 201) && r.body.id) {
       item.status = 'done'; item.id = r.body.id; item.file = null;
@@ -236,6 +328,7 @@ async function startUpload(item) {
   item.status = 'failed'; item.error = 'upFailed'; refresh();
 }
 async function addFiles(f, files, replaces) {
+  const owner = S;
   for (const file of files) {
     const item = { key: crypto.randomUUID(), field: f.id, cat: f.cat, name: file.name || 'photo.jpg', size: file.size, file, status: 'checking', progress: 0, replaces: replaces || null };
     const live = S.uploads.filter(u => u.field === f.id && u.status !== 'failed' && u.id !== replaces).length;
@@ -243,6 +336,7 @@ async function addFiles(f, files, replaces) {
     S.uploads.push(item);
     if (file.size > MAX_FILE_BYTES) { item.status = 'failed'; item.error = 'upTooBig'; item.file = null; continue; }
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (S !== owner) return;
     const mime = sniff(head), ext = extOf(item.name);
     if (!mime || (ext && !TYPES[mime].includes(ext))) { item.status = 'failed'; item.error = 'upBadType'; item.file = null; continue; }
     startUpload(item);
@@ -311,16 +405,17 @@ function repeater(f) {
   const topErr = S.errors[f.id] ? h('p', { class: 'err', role: 'alert' }, msg(S.errors[f.id])) : null;
   rows.forEach((row, i) => {
     const title = t(f.id === 'ec' ? 'contact' : 'person', { n: i + 1 });
+    const group = f.id === 'ec' ? 'contacts' : 'pickup';
     const card = h('section', { class: 'card', 'aria-label': title },
-      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); refresh(); } }, t('remove')) : null));
+      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); invalidateReview(group); refresh(); } }, t('remove')) : null));
     for (const g of f.f) {
       const cond = c => evalRow(c, row);
       if (g.s !== undefined && !evalRow(g.s, row)) continue;
-      card.append(control(g, { get: () => row[g.id], set: v => { row[g.id] = v; }, ctx: { label: labelOf(f.id, g.id), optId: f.id + '.' + g.id }, path: `${f.id}[${i}].${g.id}`, cond }));
+      card.append(control(g, { get: () => row[g.id], set: v => { if (row[g.id] !== v) invalidateReview(group); row[g.id] = v; }, ctx: { label: labelOf(f.id, g.id), optId: f.id + '.' + g.id }, path: `${f.id}[${i}].${g.id}`, cond }));
     }
     box.append(card);
   });
-  const addBtn = rows.length < f.max ? h('button', { type: 'button', class: 'button secondary', onclick: () => { rows.push({}); refresh(); } }, t(f.id === 'ec' ? 'addContact' : 'addPickup')) : null;
+  const addBtn = rows.length < f.max ? h('button', { type: 'button', class: 'button secondary', onclick: () => { rows.push({}); invalidateReview(f.id === 'ec' ? 'contacts' : 'pickup'); refresh(); } }, t(f.id === 'ec' ? 'addContact' : 'addPickup')) : null;
   return h('div', {}, topErr, box, addBtn);
 }
 // repeater rows only use eq/all/any/not on their own row fields
@@ -411,6 +506,7 @@ function financialFields() {
 }
 // Accessible confirmation dialog for the "no card information" path. Never blocks: "Continue" always proceeds.
 function askContinueWithoutCard(proceed) {
+  const owner = S;
   const prev = document.activeElement;
   const dlg = h('dialog', { class: 'fin-dialog', 'aria-labelledby': 'fin-dlg-h', 'aria-describedby': 'fin-dlg-p' },
     h('h3', { id: 'fin-dlg-h' }, t('finNoticeTitle')),
@@ -419,7 +515,15 @@ function askContinueWithoutCard(proceed) {
       h('button', { type: 'button', class: 'button secondary', id: 'fin-return', onclick: () => { dlg.close(); } }, t('finReturn')),
       h('span', { class: 'spacer' }),
       h('button', { type: 'button', class: 'button', id: 'fin-continue', onclick: () => { dlg.dataset.go = '1'; dlg.close(); } }, t('finContinue'))));
-  dlg.addEventListener('close', () => { const go = dlg.dataset.go === '1'; dlg.remove(); if (go) proceed(); else if (prev?.isConnected) prev.focus(); else document.getElementById('step-h')?.focus(); });
+  flowDialog = dlg;
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (flowDialog === dlg) flowDialog = null;
+    if (S !== owner) return;
+    if (dlg.dataset.go === '1') proceed();
+    else if (prev?.isConnected) prev.focus();
+    else document.getElementById('step-h')?.focus();
+  });
   document.body.appendChild(dlg);
   if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
   document.getElementById('fin-return')?.focus();
@@ -452,8 +556,16 @@ function fieldsFor(step) {
     if (step.id === 'docs' && f.id === 'up.immun') out.push(h('p', { class: 'notice' }, t('upPrivacy')), h('p', { class: 'muted' }, t('upInsNote')));
     if (step.id === 'agreements' && f.id === 'ag.absenceAck') out.push(absencePolicy());
     if (step.id === 'daily' && f.id === 'po.trained') out.push(diaperingText());
-    if (f.t === 'rep') { out.push(h('div', { class: 'field' }, repeater(f))); continue; }
-    out.push(control(f, { get: () => S.data[f.id], set: v => { S.data[f.id] = v; }, ctx: { label: labelOf(f.id), optId: f.id }, path: f.id }));
+    if (f.t === 'rep') { out.push(h('div', { class: 'field' }, carriedLabel(f.id), repeater(f))); continue; }
+    const field = control(f, { get: () => S.data[f.id], set: v => setAnswer(f.id, v), ctx: { label: labelOf(f.id), optId: f.id }, path: f.id });
+    const marker = carriedLabel(f.id);
+    if (marker) {
+      field.append(marker);
+      const input = field.querySelector('input,select,textarea');
+      const target = field.tagName === 'FIELDSET' ? field : input;
+      if (target) target.setAttribute('aria-describedby', [target.getAttribute('aria-describedby'), marker.id].filter(Boolean).join(' '));
+    }
+    out.push(field);
     if (step.id === 'agreements') {
       const document = library()?.documents.find(item => item.registrationField === f.id);
       if (document) out.push(documentReference(document));
@@ -535,6 +647,9 @@ function renderStep(step) {
   if (tr.stepHelp[step.id]) nodes.push(h('p', { class: 'help' }, tr.stepHelp[step.id]));
   if (step.id === 'docs') nodes.push(h('p', { class: 'help' }, t('docsLead')));
   if (step.id === 'emtrans') nodes.push(h('p', { class: 'help' }, t('emLead')), h('p', { class: 'notice' }, t('emNote')));
+  if (step.id === 'media') nodes.push(h('section', { class: 'policy', 'aria-labelledby': 'media-h' },
+    h('h3', { id: 'media-h' }, tr.mediaConsent.title),
+    tr.mediaConsent.paragraphs.map(text => h('p', {}, text))));
   if (step.id === 'agreements') {
     nodes.push(h('p', { class: 'notice' }, t('pendingBanner')));
     const documents = library()?.documents.filter(document => document.registrationReview && document.view) ?? [];
@@ -545,11 +660,13 @@ function renderStep(step) {
   if (S.summary) nodes.push(summaryNode(S.summary));
   if (step.id === 'comms') { nodes.splice(0, nodes.length, ...commsStep(step)); return nodes; }
   nodes.push(...fieldsFor(step));
+  nodes.push(...reviewControls(step.id));
   nodes.push(navRow(step, () => {
     if (step.id === 'financial') { financialNext(step); return; }
     if (uploadsBusy()) { S.summary = [{ id: 'step-h', text: t('upWait') }]; render({ focusSummary: true }); return; }
     const errs = errorsForStep(step);
-    if (Object.keys(errs).length) { S.errors = errs; S.summary = summaryOf(errs, step); render({ focusSummary: true }); return; }
+    const issues = [...summaryOf(errs, step), ...reviewIssues(step.id)];
+    if (issues.length) { S.errors = errs; S.summary = issues; render({ focusSummary: true }); return; }
     const target = S.returnToReview ? 'review' : nextStepId(step.id); S.returnToReview = false; goto(target);
   }));
   return nodes;
@@ -587,13 +704,20 @@ function renderReview(step) {
     }
     sec.append(h('div', { class: 'head' }, h('h3', {}, tr.steps[st.id]), h('button', { type: 'button', class: 'linkish', onclick: () => { S.returnToReview = true; goto(st.id); } }, t('edit'))), dl);
   }
-  out.push(sec, navRow(step, () => { const bad = firstInvalidStep(); if (bad) { S.errors = bad.errs; S.summary = summaryOf(bad.errs, bad.step); S.returnToReview = true; render({ focusSummary: true, stepId: bad.step.id }); return; } goto('sign'); }));
+  out.push(sec, navRow(step, () => { if (!showFirstInvalidStep()) goto('sign'); }));
   return out;
 }
-function firstInvalidStep() {
+function showFirstInvalidStep() {
   const all = allErrors();
-  for (const st of visibleSteps()) { const errs = errorsForStep(st, all); if (Object.keys(errs).length) return { step: st, errs }; }
-  return null;
+  for (const step of visibleSteps()) {
+    const errs = errorsForStep(step, all);
+    const issues = [...summaryOf(errs, step), ...reviewIssues(step.id)];
+    if (!issues.length) continue;
+    S.errors = errs; S.summary = issues; S.returnToReview = true;
+    render({ focusSummary: true, stepId: step.id });
+    return true;
+  }
+  return false;
 }
 
 // ---------- signatures ----------
@@ -616,8 +740,8 @@ function sigPad(sig, role) {
 function signerBlock(role, heading) {
   const sig = S.sig[role];
   const p = role === 'parent1' ? 'p1' : 'p2';
-  if (!sig.name) sig.name = S.data[p + '.name'] || '';
-  if (!sig.relation) sig.relation = S.data[p + '.rel'] || '';
+  if (!isSibling() && !sig.name) sig.name = S.data[p + '.name'] || '';
+  if (!isSibling() && !sig.relation) sig.relation = S.data[p + '.rel'] || '';
   const modeName = 'mode-' + role;
   const err = S.errors['sig.' + role] ? h('p', { class: 'err', id: 'err-sig-' + role, role: 'alert' }, S.errors['sig.' + role]) : null;
   const typed = sig.mode === 'type';
@@ -655,6 +779,11 @@ function newsletterBlock() {
 function renderSign(step) {
   const hasP2 = S.data['p2.has'] === 'yes';
   const nodes = [h('h2', { tabindex: '-1', id: 'step-h' }, t('signHeading')), h('p', { class: 'help' }, t('signLead')), S.summary ? summaryNode(S.summary) : null];
+  if (S.retry) return [
+    nodes[0],
+    h('p', { id: 'errsum', tabindex: '-1', role: S.submitting ? 'status' : 'alert' }, t(S.submitting ? 'submitting' : S.submitMessage || 'siblingRetry')),
+    h('div', { class: 'nav' }, h('button', { type: 'button', class: 'button', id: 'submit-btn', disabled: S.submitting, onclick: submit }, t(S.submitting ? 'submitting' : 'upRetry'))),
+  ];
   const acks = visibleAcks(S.data, schema);
   for (const a of acks) {
     const id = 'ack-' + a.id;
@@ -668,7 +797,7 @@ function renderSign(step) {
       S.errors.parent2Mode ? h('p', { class: 'err' }, msg('required')) : null));
     if (S.parent2Mode === 'now') nodes.push(signerBlock('parent2', t('parent2Heading')));
   }
-  if (S.submitMessage) nodes.push(h('p', { class: 'errsum', role: 'alert' }, S.submitMessage));
+  if (S.submitMessage) nodes.push(h('p', { class: 'errsum', id: 'errsum', tabindex: '-1', role: 'alert' }, t(S.submitMessage)));
   nodes.push(h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', {}, 'Website', h('input', { type: 'text', name: 'hp', id: 'hp', tabindex: '-1', autocomplete: 'off' }))));
   nodes.push(h('div', { class: 'nav' }, h('button', { type: 'button', class: 'button secondary', onclick: () => goto('review') }, t('back')), h('span', { class: 'spacer' }),
     h('button', { type: 'button', class: 'button', id: 'submit-btn', disabled: S.submitting, onclick: submit }, S.submitting ? t('submitting') : t('submit'))));
@@ -677,11 +806,11 @@ function renderSign(step) {
 
 // ---------- submit ----------
 async function submit() {
-  if (S.submitting) return;
+  if (S.submitting || screen !== 'form' || S.stepId !== 'sign') return;
+  if (S.retry) return sendSubmission();
   S.submitMessage = '';
-  if (uploadsBusy()) { S.submitMessage = t('upWait'); render({ focusSummary: true }); return; }
-  const bad = firstInvalidStep();
-  if (bad) { S.errors = bad.errs; S.summary = summaryOf(bad.errs, bad.step); S.returnToReview = true; render({ focusSummary: true, stepId: bad.step.id }); return; }
+  if (uploadsBusy()) { S.submitMessage = 'upWait'; render({ focusSummary: true }); return; }
+  if (showFirstInvalidStep()) return;
   const errors = {}, items = [];
   const acks = visibleAcks(S.data, schema);
   for (const a of acks) if (!S.acks[a.id]) { errors['ack.' + a.id] = 'required'; items.push({ id: 'ack-' + a.id, text: tr.acks[a.id].slice(0, 60) + '…' }); }
@@ -698,76 +827,232 @@ async function submit() {
     contractVersion: CONTRACT.version, mediaVersion: MEDIA_CONSENT_VERSION, uploadToken: S.uploadToken || undefined,
     ...(S.data['fin.choice'] === 'provide' && S.cardEnabled === true ? { card: { name: S.card.name.trim(), number: normalizePan(S.card.number), expM: S.card.expM, expY: S.card.expY, addr: S.card.addr.trim(), city: S.card.city.trim(), state: S.card.state, zip: S.card.zip.trim() } } : {}),
   };
-  S.submitting = true; render();
+  S.retry = {
+    payload: JSON.stringify(body),
+    family: reusableFamily(body.data),
+    child: [body.data['c.first'], body.data['c.last']].join(' '),
+    attempted: false,
+  };
+  return sendSubmission();
+}
+
+async function sendSubmission() {
+  const owner = S;
+  const retry = owner.retry.attempted;
+  owner.retry.attempted = true;
+  owner.submitting = true;
+  owner.submitMessage = '';
+  render({ focusHeading: true });
   try {
-    const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, Authorization: 'Bearer ' + PUBLIC_KEY }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
-    if (r.status === 201) {
-      const j = await r.json();
-      const target = route('registration-received');
-      done = true;
-      try { sessionStorage.setItem('h2h-confirmation', target); sessionStorage.setItem('h2h-enroll-ref', j.reference || ''); } catch { /* reference is also emailed */ }
-      S = fresh(); // drop every answer from memory before leaving
-      location.assign(target);
+    const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: owner.retry.payload, signal: AbortSignal.timeout(30000) });
+    const j = await r.json().catch(() => null);
+    if (S !== owner || expireIfDue()) return;
+    owner.submitting = false;
+    const reference = acceptedReference(r.status, j);
+    if (reference) {
+      if (received.some(entry => entry.reference === reference) || (isSibling() && !retry && j.duplicate === true)) {
+        owner.retry = null;
+        owner.submitMessage = 'siblingRepeat';
+        render({ focusSummary: true });
+        return;
+      }
+      received.push({ reference, child: owner.retry.child });
+      family = owner.retry.family;
+      discardDraft();
+      screen = 'received';
+      if (warnEl) focusAfterWarning = null;
+      render({ focusHeading: !warnEl });
       return;
     }
-    S.submitting = false;
+    // A confirmed rejection can return to editing. An ambiguous response keeps the exact submission for manual retry.
+    if (j?.ok === false && (r.status === 422 || r.status === 409 || r.status === 429)) owner.retry = null;
     if (r.status === 422) {
-      const j = await r.json().catch(() => ({})); const errs = j.errors || {};
-      const stepErr = {}; let target = null;
-      for (const st of visibleSteps()) { const e = errorsForStep(st, errs); if (Object.keys(e).length) { target = target || { step: st, errs: e }; } }
-      if (target) { S.errors = target.errs; S.summary = summaryOf(target.errs, target.step); S.returnToReview = true; render({ focusSummary: true, stepId: target.step.id }); return; }
-      S.submitMessage = t('submitFail'); render({ focusSummary: true }); return;
+      for (const step of visibleSteps()) {
+        const errs = errorsForStep(step, j?.errors || {});
+        if (owner.retry || !Object.keys(errs).length) continue;
+        owner.errors = errs; owner.summary = summaryOf(errs, step); owner.returnToReview = true;
+        render({ focusSummary: true, stepId: step.id }); return;
+      }
     }
-    S.submitMessage = r.status === 429 ? t('submitWait') : r.status === 409 ? t('submitFail') + ' (reload)' : t('submitFail');
+    owner.submitMessage = owner.retry ? 'siblingRetry'
+      : r.status === 429 ? 'submitWait' : r.status === 409 ? 'siblingReload' : 'submitFail';
     render({ focusSummary: true });
   } catch {
-    S.submitting = false; S.submitMessage = t('submitFail'); render({ focusSummary: true });
+    if (S !== owner || expireIfDue()) return;
+    owner.submitting = false; owner.submitMessage = 'siblingRetry'; render({ focusSummary: true });
   }
 }
 
 // ---------- chrome: language bar, progress, reset, idle ----------
 function chrome(step) {
   const steps = visibleSteps().filter(s => s.id !== 'intro');
-  const idx = steps.findIndex(s => s.id === step.id);
+  const idx = steps.findIndex(s => s.id === step?.id);
   const bar = h('div', { class: 'bar' },
-    h('div', { style: undefined }, step.id !== 'intro' ? [h('div', { class: 'meter-label', id: 'meter-l' }, t('progress', { n: idx + 1, m: steps.length })), h('progress', { class: 'meter', max: steps.length, value: idx + 1, 'aria-labelledby': 'meter-l' })] : null),
-    step.id !== 'intro' ? h('label', {}, t('language') + ' ', h('select', { id: 'lang-top', onchange: async e => { await loadLang(e.target.value); render(); document.getElementById('lang-top')?.focus({ preventScroll: true }); } }, LANGS.map(c => h('option', { value: c, selected: c === lang, lang: c }, NATIVE[c])))) : null);
+    idx !== -1 ? h('div', {}, h('div', { class: 'meter-label', id: 'meter-l' }, t('progress', { n: idx + 1, m: steps.length })), h('progress', { class: 'meter', max: steps.length, value: idx + 1, 'aria-labelledby': 'meter-l' })) : null,
+    step?.id !== 'intro' ? h('label', {}, t('language') + ' ', h('select', { id: 'lang-top', onchange: async e => { await loadLang(e.target.value); if (!expireIfDue()) refresh('lang-top'); } }, LANGS.map(c => h('option', { value: c, selected: c === lang, lang: c }, NATIVE[c])))) : null);
   return bar;
 }
-function resetRow() {
-  if (!isDirty()) return null;
-  if (S.confirmReset) return h('div', { class: 'notice', role: 'alertdialog', 'aria-label': t('reset') }, t('resetConfirm'), ' ', h('button', { type: 'button', class: 'button', onclick: () => clearAll() }, t('yes')), ' ', h('button', { type: 'button', class: 'button secondary', onclick: () => { S.confirmReset = false; render(); } }, t('cancel')));
-  return h('p', {}, h('button', { type: 'button', class: 'linkish', onclick: () => { S.confirmReset = true; render(); } }, t('reset')));
+
+function actionDialog(title, message, keep, action, onAction) {
+  const owner = S;
+  const prev = document.activeElement;
+  const dlg = h('dialog', { class: 'fin-dialog', lang, dir: tr.dir, 'aria-labelledby': 'action-h', 'aria-describedby': 'action-p' },
+    h('h3', { id: 'action-h' }, t(title)), h('p', { id: 'action-p' }, t(message)),
+    h('div', { class: 'nav' },
+      h('button', { type: 'button', class: 'button secondary', autofocus: true, onclick: () => dlg.close() }, t(keep)),
+      h('button', { type: 'button', class: 'button', onclick: () => { if (S === owner && !expireIfDue()) onAction(); } }, t(action))));
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (flowDialog === dlg) flowDialog = null;
+    if (S === owner && prev?.isConnected) prev.focus();
+  });
+  flowDialog = dlg;
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+function sessionActions() {
+  if ((!activeSession() && lastActive === null) || screen !== 'form') return null;
+  return h('div', { class: 'links' },
+    isSibling() && !S.submitting ? h('button', { type: 'button', class: 'linkish', id: 'cancel-sibling',
+      onclick: () => actionDialog('siblingCancel', 'siblingCancelBody', 'siblingKeep', 'siblingCancel', () => {
+        discardDraft();
+        screen = 'received';
+        render({ focusHeading: true });
+      }) }, t('siblingCancel')) : null,
+    h('button', { type: 'button', class: 'linkish', id: 'end-session',
+      onclick: () => actionDialog('siblingEnd', 'resetConfirm', 'siblingKeep', 'siblingEnd', () => clearAll()) }, t('siblingEnd')));
+}
+
+function startSibling() {
+  if (screen !== 'received' || expireIfDue()) return;
+  discardDraft();
+  S.data = structuredClone(family);
+  S.carried = new Set(Object.keys(S.data));
+  screen = 'form';
+  goto('child');
+}
+
+function renderReceived() {
+  const rows = received.map(({ child, reference }) => h('li', {},
+    h('strong', { dir: 'auto' }, child),
+    h('p', {}, t('siblingReceived')),
+    h('p', {}, t('doneRef'), ' ', h('bdi', { class: 'ref', dir: 'ltr', 'data-enroll-ref': true }, reference))));
+  return [
+    h('h2', { tabindex: '-1', id: 'step-h' }, t('doneTitle')),
+    h('p', { role: 'status' }, t('doneBody')),
+    h('section', { class: 'done', 'aria-labelledby': 'application-summary' },
+      h('h3', { id: 'application-summary' }, t('siblingSummary')),
+      h('ul', { class: 'received-list' }, rows)),
+    h('p', {}, t('siblingRecord')),
+    h('p', {}, t('siblingReuse')),
+    h('p', {}, t('siblingCorrection')),
+    h('div', { class: 'nav' },
+      h('button', { type: 'button', class: 'button', id: 'enroll-another', onclick: startSibling }, t('siblingAnother')),
+      h('button', { type: 'button', class: 'button secondary', id: 'finish-enrollment',
+        onclick: () => { if (screen === 'received') clearAll(null, 'finished'); } }, t('siblingFinish'))),
+  ];
 }
 
 function render(opts = {}) {
-  if (!schema || !tr || done) return;
+  if (!schema || !tr) return;
   if (opts.stepId) S.stepId = opts.stepId;
   const vis = visibleSteps().map(s => s.id);
   if (!vis.includes(S.stepId)) S.stepId = 'child';
-  const step = stepDef(S.stepId);
-  const body = step.id === 'intro' ? renderIntro() : step.id === 'review' ? renderReview(step) : step.id === 'sign' ? renderSign(step) : renderStep(step);
+  const step = screen === 'form' ? stepDef(S.stepId) : null;
+  const body = screen === 'received' ? renderReceived() : screen === 'finished' ? [
+    h('h2', { tabindex: '-1', id: 'step-h' }, t('siblingFinished')),
+    h('div', { class: 'nav' },
+      h('a', { class: 'button secondary', href: '/' + (lang === 'en' ? '' : lang + '/') }, t('home')),
+      h('button', { type: 'button', class: 'button', onclick: () => clearAll() }, t('start'))),
+  ] : step.id === 'intro' ? renderIntro() : step.id === 'review' ? renderReview(step) : step.id === 'sign' ? renderSign(step) : renderStep(step);
   const scrollY = window.scrollY;
-  root.replaceChildren(...[S.notice ? h('p', { class: 'notice', role: 'status' }, S.notice) : null, chrome(step), ...body.flat(), step.id !== 'intro' ? resetRow() : null].filter(Boolean));
+  const form = h('form', { autocomplete: 'off', novalidate: true, onsubmit: e => e.preventDefault() },
+    S.notice ? h('p', { class: 'notice', role: 'status' }, t(S.notice)) : null, chrome(step), ...body.flat(), sessionActions());
+  for (const el of form.querySelectorAll('input,textarea,select')) el.setAttribute('autocomplete', 'off');
+  root.replaceChildren(form);
   if (opts.focusHeading) { document.getElementById('step-h')?.focus(); window.scrollTo({ top: Math.max(0, root.getBoundingClientRect().top + window.scrollY - 16) }); }
   else if (opts.focusSummary) { document.getElementById('errsum')?.focus(); window.scrollTo({ top: Math.max(0, root.getBoundingClientRect().top + window.scrollY - 16) }); }
   else window.scrollTo({ top: scrollY });
-  armIdle();
+  if (activeSession() && lastActive === null) recordActivity();
 }
 
-// Idle: clear the form after 15 minutes of inactivity (warn for the last 60 seconds).
-let idleTimer = null, warnTimer = null, warnEl = null;
-function armIdle() {
-  clearTimeout(idleTimer); clearInterval(warnTimer); warnEl?.remove(); warnEl = null;
-  if (!isDirty() || S.submitting) return;
-  idleTimer = setTimeout(() => {
-    let left = IDLE_WARN_S;
-    warnEl = h('p', { class: 'idle', role: 'alert' }, t('idle', { s: left })); root.prepend(warnEl);
-    warnTimer = setInterval(() => { left -= 1; if (left <= 0) { clearInterval(warnTimer); clearAll('idleCleared'); } else if (warnEl) warnEl.textContent = t('idle', { s: left }); }, 1000);
-  }, IDLE_MS - IDLE_WARN_S * 1000);
+// Check a wall-clock deadline on waking and before accepting activity. Rendering and network callbacks never reset it.
+let lastActive = null, idleTimer = null, warnEl = null, countdown = null, focusAfterWarning = null;
+let pageHidden = false;
+const activeSession = () => screen === 'received' || isSibling() || (screen === 'form' && S.stepId !== 'intro');
+function stopIdle() {
+  clearTimeout(idleTimer);
+  warnEl?.remove();
+  warnEl = countdown = focusAfterWarning = lastActive = null;
 }
-for (const ev of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(ev, () => { if (warnEl || idleTimer) armIdle(); }, { passive: true });
-window.addEventListener('pageshow', e => { if (e.persisted) clearAll(); }); // back/forward cache must never resurrect answers
-window.addEventListener('beforeunload', e => { if (!done && isDirty() && !S.submitting) { e.preventDefault(); e.returnValue = ''; } });
+function expireIfDue() {
+  if (lastActive === null || Date.now() - lastActive < IDLE_MS) return false;
+  clearAll('siblingExpired');
+  return true;
+}
+function recordActivity() {
+  lastActive = Date.now();
+  checkIdle();
+}
+function checkIdle() {
+  clearTimeout(idleTimer);
+  if (lastActive === null || expireIfDue()) return;
+  const remaining = IDLE_MS - (Date.now() - lastActive);
+  if (remaining > WARNING_MS) {
+    idleTimer = setTimeout(checkIdle, remaining - WARNING_MS);
+    return;
+  }
+  if (!warnEl) {
+    focusAfterWarning = document.activeElement;
+    countdown = h('p', { id: 'idle-countdown', role: 'timer' });
+    warnEl = h('dialog', { class: 'fin-dialog', id: 'idle-dialog', lang, dir: tr.dir,
+      'aria-labelledby': 'idle-h', 'aria-describedby': 'idle-p idle-countdown' },
+      h('h3', { id: 'idle-h' }, t('siblingIdleTitle')), h('p', { id: 'idle-p' }, t('siblingIdleBody')), countdown,
+      h('div', { class: 'nav' },
+        h('button', { type: 'button', class: 'button', id: 'idle-continue', autofocus: true, onclick: () => {
+          if (expireIfDue()) return;
+          warnEl.remove();
+          warnEl = countdown = null;
+          const focus = focusAfterWarning?.isConnected ? focusAfterWarning : flowDialog?.querySelector('button') || document.getElementById('step-h');
+          focusAfterWarning = null;
+          recordActivity();
+          focus?.focus();
+        } }, t('siblingContinue')),
+        h('button', { type: 'button', class: 'button secondary', id: 'idle-end', onclick: () => clearAll() }, t('siblingEnd'))));
+    warnEl.addEventListener('cancel', e => e.preventDefault());
+    document.body.append(warnEl);
+  }
+  countdown.textContent = t('siblingIdleCountdown', { s: new Intl.NumberFormat(lang).format(Math.ceil(remaining / 1000)) });
+  if (!warnEl.open) warnEl.showModal();
+  idleTimer = setTimeout(checkIdle, Math.min(remaining, 1000));
+}
+
+for (const type of ['pointerdown', 'keydown', 'input', 'change', 'click', 'wheel']) {
+  document.addEventListener(type, event => {
+    if (!event.isTrusted || lastActive === null) return;
+    if (expireIfDue() || (warnEl && !warnEl.contains(event.target))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (warnEl) return;
+    if (Date.now() - lastActive >= IDLE_MS - WARNING_MS) {
+      checkIdle();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    recordActivity();
+  }, { capture: true });
+}
+document.addEventListener('visibilitychange', checkIdle);
+document.addEventListener('resume', checkIdle);
+window.addEventListener('focus', checkIdle);
+window.addEventListener('pagehide', () => { pageHidden = true; clearAll(null, 'form', false); });
+window.addEventListener('pageshow', event => {
+  if (pageHidden || event.persisted) { pageHidden = false; clearAll(); }
+  else checkIdle();
+});
 
 boot();
