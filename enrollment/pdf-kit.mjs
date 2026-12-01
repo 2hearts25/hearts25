@@ -108,6 +108,12 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
     }
     if (sub) for (const l of wrap(sub, 8.5, PW - 2 * MX, false)) { page.drawText(l, { x: MX, y, size: 8.5, font: F.noto, color: col(GRAY) }); y -= 11; }
     y -= 3;
+    if (meta.rendering?.classification === 'translation') {
+      const r = meta.rendering;
+      banner(`English translation of the enrollment record originally completed and signed in ${r.sourceLanguage}. This document reproduces the original submitted information and recorded authorizations. It does not represent a separate signing event.`);
+      kv('English counterpart generated (UTC)', r.generatedAt);
+      kv('Translation status', r.complete ? 'Complete — see original signed records for signing evidence.' : 'INCOMPLETE — staff review or translation pending. Use the original signed record.', { pending: !r.complete });
+    }
   }
   function banner(text, color = MAG) { for (const l of wrap(text, 8.5, PW - 2 * MX, true)) { ensure(11); page.drawText(l, { x: MX, y, size: 8.5, font: F.notoB, color: col(color) }); y -= 11; } y -= 4; }
   function section(n, t) {
@@ -146,8 +152,10 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
   const lk = id => (id === 'p2.has' ? id : id.replace(/^p2\./, 'p1.'));
   const optLabel = (id, v) => en.o[lk(id)]?.[v] ?? en.o._[v] ?? v;
   const label = id => en.f[lk(id)] ?? id;
-  function show(f, v, id = f.id) {
+  function show(f, v, id = f.id, record = null) {
     if (v === undefined || v === null || v === '') return null;
+    const english = meta.rendering?.translatedFields?.get(JSON.stringify([id, record]));
+    if (english !== undefined) return english;
     switch (f.t) {
       case 'check': return v ? 'Yes' : 'No';
       case 'radio': case 'select': return optLabel(id, v);
@@ -171,7 +179,7 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
         const rows = data[f.id] || [];
         rows.forEach((row, i) => {
           sub(f.id === 'ec' ? (i === 0 ? 'Emergency contact #1 (primary — cannot be a parent/guardian)' : `Emergency contact #${i + 1}${i === 1 ? ' (optional)' : ''}`) : `Authorized pickup person ${i + 1}`);
-          for (const g of f.f) { const s = show(g, row[g.id], f.id + '.' + g.id); if (s !== null) { kv(en.f[f.id + '.' + g.id] ?? g.id, s); printed.add(f.id + '.' + g.id); } }
+          for (const g of f.f) { const s = show(g, row[g.id], f.id + '.' + g.id, i); if (s !== null) { kv(en.f[f.id + '.' + g.id] ?? g.id, s); printed.add(f.id + '.' + g.id); } }
         });
         if (rows.length) printed.add(f.id); any = true; continue;
       }
@@ -186,11 +194,14 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
 
   // ---- signatures (printed identically in both documents, from the same stored signatures)
   async function signatures({ heading = 'Electronic signatures' } = {}) {
+    const counterpart = meta.rendering?.classification === 'translation';
+    if (counterpart) heading = 'Original signing evidence';
     for (const s of meta.signatures || []) {
       ensure(120); sub(`${heading} — ${s.role === 'parent2' ? 'Parent / guardian 2' : 'Parent / guardian 1 (primary applicant)'}`);
       kv('Signer', s.name); kv('Relationship to child', s.relation || '—');
       kv('Signature method', s.method === 'drawn' ? 'Drawn with finger/mouse on screen' : 'Typed name, with agreement that a typed name is a legal electronic signature');
       kv('Date signed (Eastern time)', easternParts(s.signedAt)); kv('Date signed (UTC)', s.signedAt);
+      if (counterpart) continue;
       if (s.method === 'drawn' && s.png) {
         const img = await doc.embedPng(s.png); const sc = Math.min(220 / img.width, 70 / img.height); const w = img.width * sc, h = img.height * sc;
         ensure(h + 14); page.drawRectangle({ x: VX, y: y - h - 4, width: w + 8, height: h + 8, borderWidth: 0.5, borderColor: rgb(0.8, 0.8, 0.85) });

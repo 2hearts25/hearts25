@@ -21,7 +21,9 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.newPage();
   k.bigTitle(H2H_TITLE, 'Center-specific application information, authorizations and agreements, prepared from the parent’s online application. Companion to the Ohio enrollment records with the same application ID.');
   k.banner('CONFIDENTIAL — internal center record. Retained for internal administration and, where applicable, licensing inspections and Step Up To Quality reviews.');
-  k.para(`Companion document: H2H_${meta.applicationId}_Ohio_Enrollment.pdf. Items shown as PENDING are documents or approvals still outstanding.`, { size: 8.5, color: [0.36, 0.4, 0.48] });
+  const companion = meta.rendering?.classification === 'translation'
+    ? `${meta.applicationId}-Ohio-Enrollment-Health-en.pdf` : `H2H_${meta.applicationId}_Ohio_Enrollment.pdf`;
+  k.para(`Companion document: ${companion}. Items shown as PENDING are documents or approvals still outstanding.`, { size: 8.5, color: [0.36, 0.4, 0.48] });
 
   k.section(1, 'Child and parent identification');
   k.printFields({ ids: ['c.first', 'c.last', 'c.nick', 'c.dob', 'c.addr', 'c.city', 'c.state', 'c.zip', 'c.phone'] });
@@ -74,10 +76,18 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   if (!k.printFields({ ids: ['ag.staffReviewed'] })) k.kv('Administration review reported by parent', 'Pending / not reported', { pending: true });
   k.para('Administrator or designee: record which materials were reviewed and note remaining items. The parent signature records the answers provided.');
   k.signLine('Administrator or designee acknowledgment', 'Date');
-  const media = meta.v130?.agreements?.find(a => a.kind === 'media-consent' && MEDIA_CONSENT_VERSIONS.includes(a.version));
+  const captured = meta.rendering?.agreementEvidence;
+  const printEvidence = kind => {
+    for (const line of captured[kind].textEn.split('\n')) {
+      if (line.startsWith('## ')) k.sub(line.slice(3));
+      else k.para(line);
+    }
+  };
+  const media = meta.v130?.agreements?.find(a => a.kind === 'media-consent' && (captured || MEDIA_CONSENT_VERSIONS.includes(a.version)));
   k.section(20, 'Internal photography consent');
   if (media) {
-    if (meta.v130.mediaTextEn) {
+    if (captured) printEvidence('media-consent');
+    else if (meta.v130.mediaTextEn) {
       for (const line of meta.v130.mediaTextEn.split('\n')) k.para(line);
     } else {
       k.sub(en.mediaConsent.title);
@@ -113,27 +123,33 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   for (const [id, name] of items) if (d[id] === 'pending') k.tick(`${name} — PENDING (parent asked that it be provided)`, false);
   if (d['ag.wt'] === 'noaccess') k.tick('Withdrawal and Termination Policy — PENDING: parent could not open it and asked for a copy; receipt NOT recorded', false);
   if (d['c.payment'] === 'pfcc') k.tick('PFCC copayment amount and due date — confirm in writing and obtain the parent’s acknowledgment (new revision)', false);
-  for (const id of pendingSections()) k.tick(`Parent/Provider Contract — “${en.ct[id].title}” is NOT YET IN EFFECT; provide for review and signature once approved`, false);
+  if (!captured) for (const id of pendingSections()) k.tick(`Parent/Provider Contract — “${en.ct[id].title}” is NOT YET IN EFFECT; provide for review and signature once approved`, false);
   if (v.fin?.status === 'follow_up_needed') k.tick(`Payment source — FOLLOW-UP NEEDED by ${v.fin.followUpDue || '30 days after enrollment'}: no card information on file; ask the family for a payment source or alternative arrangement. No advance payment is required.`, false);
   if (d['d.separate'] === true) k.tick('Parent will provide some documents separately', false);
 
   k.section(25, 'Absent Days and Attendance Policy');
-  k.kv('Policy status', ABSENCE_STATUS);
-  for (const key of ['absP1', 'absP2']) k.para(en.ui[key], { size: 9.5 });
-  k.sub(en.ui.absH1); for (const key of ['absP3', 'absP4', 'absP5']) k.para(en.ui[key], { size: 9.5 });
-  k.sub(en.ui.absH2); for (const key of ['absP6', 'absP7']) k.para(en.ui[key], { size: 9.5 });
-  k.printFields({ ids: ['ag.absenceAck'] });
+  if (captured) printEvidence('attendance');
+  else {
+    k.kv('Policy status', ABSENCE_STATUS);
+    for (const key of ['absP1', 'absP2']) k.para(en.ui[key], { size: 9.5 });
+    k.sub(en.ui.absH1); for (const key of ['absP3', 'absP4', 'absP5']) k.para(en.ui[key], { size: 9.5 });
+    k.sub(en.ui.absH2); for (const key of ['absP6', 'absP7']) k.para(en.ui[key], { size: 9.5 });
+    k.printFields({ ids: ['ag.absenceAck'] });
+  }
 
   k.section(26, 'Withdrawal and Termination Policy acknowledgment');
-  k.kv('Policy', `${POLICIES.withdrawal.title} — revision ${POLICIES.withdrawal.revision}, effective ${POLICIES.withdrawal.effectiveDate} (approved; published in the Parent Portal)`);
-  k.printFields({ ids: ['ag.wt'], pendingIf: (id, val) => val === 'noaccess' });
-  k.kv('Acknowledgment status', d['ag.wt'] === 'ack' ? `Acknowledged at signing (${meta.submittedAtEastern || meta.submittedAt})` : 'NOT RECEIVED — receipt is not recorded; provide a copy', { pending: d['ag.wt'] !== 'ack' });
+  if (captured) printEvidence('withdrawal-termination');
+  else {
+    k.kv('Policy', `${POLICIES.withdrawal.title} — revision ${POLICIES.withdrawal.revision}, effective ${POLICIES.withdrawal.effectiveDate} (approved; published in the Parent Portal)`);
+    k.printFields({ ids: ['ag.wt'], pendingIf: (id, val) => val === 'noaccess' });
+    k.kv('Acknowledgment status', d['ag.wt'] === 'ack' ? `Acknowledged at signing (${meta.submittedAtEastern || meta.submittedAt})` : 'NOT RECEIVED — receipt is not recorded; provide a copy', { pending: d['ag.wt'] !== 'ack' });
+  }
 
   k.section(27, 'Policy revisions and agreement versions presented');
   k.kv('Online form version', meta.formVersion);
-  k.kv('Parent/Provider Contract', `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
-  k.kv('Absent Days and Attendance Policy', `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
-  k.kv('Withdrawal and Termination Policy', `${POLICIES.withdrawal.revision} (effective ${POLICIES.withdrawal.effectiveDate})`);
+  k.kv('Parent/Provider Contract', captured ? contractVersion : `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
+  k.kv('Absent Days and Attendance Policy', captured ? captured.attendance.version : `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
+  k.kv('Withdrawal and Termination Policy', captured ? captured['withdrawal-termination'].version : `${POLICIES.withdrawal.revision} (effective ${POLICIES.withdrawal.effectiveDate})`);
   k.kv('Parent Handbook', 'Coming soon — no revision issued');
   k.kv('Language of the agreements accepted', `${meta.languageName || meta.language}. This record prints the English source; the exact ${meta.languageName || meta.language} text the family accepted is retained, encrypted and unalterable, under this application ID.`);
   for (const a of v.agreements || []) k.kv(`Evidence — ${a.kind}`, `${a.version} · ${a.status} · SHA-256 ${String(a.sha256).slice(0, 16)}…`);
@@ -141,28 +157,32 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   // ---- the Parent/Provider Contract is the FINAL agreement section, immediately before the signatures ----
   k.section(28, 'Parent/Provider Contract');
   k.kv('Contract version', contractVersion);
-  k.kv('Contract status', meta.contractStatus || CONTRACT_STATUS, { pending: pendingSections().length > 0 });
-  const view = contractView(en, d);
-  for (const sec of view.sections) {
-    k.sub(`${sec.title} — ${sec.status === 'final' ? 'IN EFFECT' : 'NOT YET IN EFFECT'}`);
-    if (sec.note) k.para(sec.note, muted);
-    for (const para of sec.paragraphs) k.para(para, { size: 9.5, color: sec.status === 'final' ? undefined : [0.55, 0.2, 0.25] });
-    if (sec.id === 'latePickup' && !LATE_PICKUP.active) k.para('No late pickup charge is in effect or enforceable under this contract version.', muted);
+  if (captured) printEvidence('contract');
+  else {
+    k.kv('Contract status', meta.contractStatus || CONTRACT_STATUS, { pending: pendingSections().length > 0 });
+    const view = contractView(en, d);
+    for (const sec of view.sections) {
+      k.sub(`${sec.title} — ${sec.status === 'final' ? 'IN EFFECT' : 'NOT YET IN EFFECT'}`);
+      if (sec.note) k.para(sec.note, muted);
+      for (const para of sec.paragraphs) k.para(para, { size: 9.5, color: sec.status === 'final' ? undefined : [0.55, 0.2, 0.25] });
+      if (sec.id === 'latePickup' && !LATE_PICKUP.active) k.para('No late pickup charge is in effect or enforceable under this contract version.', muted);
+    }
+    if (d['c.payment'] === 'pfcc') {
+      k.sub('PFCC copayment agreement — information reported by the parent');
+      k.printFields({ ids: ['pf.auth', 'pf.copay', 'pf.copayAmt', 'pf.dueDay', 'pf.ack'] });
+      const cs = copayStatus(d);
+      k.kv('Financial terms status', cs === 'parent_reported' ? 'PARENT-REPORTED amount — NOT confirmed by Heart to Heart; not an executed financial agreement' : cs === 'zero_reported' ? 'Parent reports a $0 copayment — NOT confirmed by Heart to Heart' : 'Copayment not yet determined — awaiting the county notice and confirmation', { pending: true });
+      k.para('Heart to Heart does not calculate PFCC eligibility or copayments. When the amount and the mutually agreed due date are confirmed in writing, the family acknowledges them as a new, separately recorded revision; this signed application is never altered.', muted);
+    }
+    k.sub('Late pickup schedule and acknowledgment');
+    k.kv('Schedule', 'After center closing at 6:00 PM: $10.00 for up to the first 10 minutes late, then $2.00 for each additional minute (examples: 10 min = $10.00, 15 min = $20.00, 30 min = $50.00). Applies to every family, including PFCC families. The only center-imposed charge for PFCC families.');
+    k.printFields({ ids: ['lp.ack'] });
+    k.kv('Late pickup acceptance', d['lp.ack'] === true ? `ACCEPTED ${meta.submittedAtEastern || meta.submittedAt} — agreement version ${contractVersion}; accepted with the electronic signature(s) shown below.` : 'NOT ACCEPTED — no late pickup charge may be applied.', { pending: d['lp.ack'] !== true });
+    k.printFields({ ids: ['ag.contractAck'] });
   }
-  if (d['c.payment'] === 'pfcc') {
-    k.sub('PFCC copayment agreement — information reported by the parent');
-    k.printFields({ ids: ['pf.auth', 'pf.copay', 'pf.copayAmt', 'pf.dueDay', 'pf.ack'] });
-    const cs = copayStatus(d);
-    k.kv('Financial terms status', cs === 'parent_reported' ? 'PARENT-REPORTED amount — NOT confirmed by Heart to Heart; not an executed financial agreement' : cs === 'zero_reported' ? 'Parent reports a $0 copayment — NOT confirmed by Heart to Heart' : 'Copayment not yet determined — awaiting the county notice and confirmation', { pending: true });
-    k.para('Heart to Heart does not calculate PFCC eligibility or copayments. When the amount and the mutually agreed due date are confirmed in writing, the family acknowledges them as a new, separately recorded revision; this signed application is never altered.', muted);
-  }
-  k.sub('Late pickup schedule and acknowledgment');
-  k.kv('Schedule', 'After center closing at 6:00 PM: $10.00 for up to the first 10 minutes late, then $2.00 for each additional minute (examples: 10 min = $10.00, 15 min = $20.00, 30 min = $50.00). Applies to every family, including PFCC families. The only center-imposed charge for PFCC families.');
-  k.printFields({ ids: ['lp.ack'] });
-  k.kv('Late pickup acceptance', d['lp.ack'] === true ? `ACCEPTED ${meta.submittedAtEastern || meta.submittedAt} — agreement version ${contractVersion}; accepted with the electronic signature(s) shown below.` : 'NOT ACCEPTED — no late pickup charge may be applied.', { pending: d['lp.ack'] !== true });
-  k.printFields({ ids: ['ag.contractAck'] });
   const fin = v.fin || {};
   k.section(29, 'Financial information (optional) — payment source');
+  if (captured) printEvidence('financial-information');
   k.kv('Collection status', ({ card_on_file: 'CARD INFORMATION ON FILE — stored separately in the restricted, encrypted financial record', follow_up_needed: 'NO CARD INFORMATION PROVIDED — follow-up needed', purged: 'Card information was provided and has since been purged under the retention policy', not_received: 'NOT RECEIVED' })[fin.status] || 'Not applicable', { pending: fin.status === 'follow_up_needed' || fin.status === 'not_received' });
   if (fin.status === 'card_on_file') {
     k.kv('Cardholder name', fin.name); k.kv('Card number (masked)', fin.masked); k.kv('Card type', String(fin.brand || 'card')); k.kv('Expiration (month / year)', `${fin.expM} / ${fin.expY}`);
@@ -172,7 +192,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   } else {
     k.printFields({ ids: ['fin.choice', 'fin.notice'] });
     if (fin.status === 'follow_up_needed') {
-      if (d['fin.notice'] === 'continued') k.kv('Notice shown to the parent', 'You have not provided credit or debit card information. You may continue with your application. Please provide a payment source or establish an alternative payment arrangement within 30 days of enrollment. No advance payment is required. Do you wish to continue?');
+      if (!captured && d['fin.notice'] === 'continued') k.kv('Notice shown to the parent', 'You have not provided credit or debit card information. You may continue with your application. Please provide a payment source or establish an alternative payment arrangement within 30 days of enrollment. No advance payment is required. Do you wish to continue?');
       k.kv('Follow-up deadline', `${fin.followUpDue || '30 days after the confirmed enrollment date'} (30 days after the requested enrollment date; recalculate from the date the Director confirms)`, { pending: true });
       if (fin.intended) k.kv('Note', 'The parent entered card information but it could not be saved. Contact the parent.', { pending: true });
     }
@@ -209,7 +229,9 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('Authorization may be changed or withdrawn by contacting the Director; every change is kept in a private consent history. Declining optional communications does not affect enrollment, eligibility or care, and essential care and safety communications are separate from newsletter preferences. No automated text messaging is active.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   const acked = new Set(meta.acks || []);
   k.section(null, 'Signing acknowledgments, electronic signatures and administrator fields');
-  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(H2H)) k.tick(en.acks[a.id], acked.has(a.id));
+  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(H2H)) {
+    k.tick(meta.rendering?.signedAcks.get(a.id) ?? en.acks[a.id], acked.has(a.id));
+  }
   await k.signatures();
   k.kv('Administrator approval', 'PENDING — the contract and enrollment are not final until the Director/Administrator reviews this application and signs below.', { pending: true });
   k.signLine('Administrator / designee signature (Heart to Heart)', 'Date');

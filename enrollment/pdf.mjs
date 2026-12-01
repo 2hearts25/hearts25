@@ -3,6 +3,7 @@
 import { buildOhioPdf, ohioFilename, OHIO_TITLE } from './pdf-ohio.mjs';
 import { buildH2hPdf, h2hFilename, H2H_TITLE } from './pdf-h2h.mjs';
 import { easternParts } from './pdf-kit.mjs';
+import { TRANSLATION_LOCALES, textSha256, translationSources, validateTranslation } from './translation.mjs';
 export { fmtDate, fmtTime } from './pdf-kit.mjs';
 export { ohioFilename, h2hFilename, OHIO_TITLE, H2H_TITLE };
 
@@ -12,4 +13,64 @@ export async function buildEnrollmentPdfs(args) {
   const ohio = await buildOhioPdf(a);
   const h2h = await buildH2hPdf(a); // if this throws, nothing is returned: callers never see a half set
   return { ohio, h2h };
+}
+
+const expectedAgreements = ['contract', 'attendance', 'withdrawal-termination', 'financial-information', 'media-consent', 'acknowledgments'];
+const localeName = new Intl.DisplayNames(['en'], { type: 'language' });
+
+// Internal rendering entry point. Authorization and review persistence belong to the caller.
+export async function buildEnglishCounterpartPdfs(args, { translations, agreementEvidence, generatedAt, diagnostic = false }) {
+  const { data, meta, schema } = args;
+  if (meta.language === 'en' || !TRANSLATION_LOCALES.includes(meta.language)
+    || !/^H2H-\d{8}-[0-9A-F]{8}$/.test(meta.applicationId)
+    || typeof generatedAt !== 'string' || !Number.isFinite(Date.parse(generatedAt))) {
+    throw new Error('Invalid English counterpart provenance');
+  }
+  for (const kind of expectedAgreements) {
+    const evidence = agreementEvidence[kind];
+    const metadata = meta.v130?.agreements?.find(row => row.kind === kind);
+    if (!evidence?.textEn || !metadata?.enSha256 || metadata.version !== evidence.version
+      || await textSha256(evidence.textEn) !== metadata.enSha256) {
+      throw new Error('Signed agreement evidence is incomplete or does not match');
+    }
+  }
+  const translatedFields = new Map();
+  const unresolved = [];
+  const fields = await translationSources(schema, data);
+  const keyOf = row => JSON.stringify([row.field, row.record, row.sourceHash]);
+  const bySource = new Map(translations.map(row => [keyOf(row), row]));
+  if (bySource.size !== translations.length) throw new Error('Duplicate translation results');
+  for (const field of fields) {
+    const result = bySource.get(keyOf(field));
+    const key = JSON.stringify([field.field, field.record]);
+    if ((result?.status === 'reviewed' && result.reviewedBy && result.reviewedAt)
+      || (result?.status === 'not_required' && result.sourceLanguage === 'en' && result.english === field.text)
+      || (!field.requiresReview && result?.status === 'translated' && !result.uncertain)) {
+      const { record, sourceHash, sourceLanguage, english, version, uncertain, method } = result;
+      validateTranslation(field, { field: result.field, record, sourceHash, sourceLanguage, english, version, uncertain }, method);
+      translatedFields.set(key, result.english);
+    } else {
+      unresolved.push(field.field);
+      translatedFields.set(key, `[English translation ${result?.status === 'failed' ? 'failed' : result?.status === 'review_required' ? 'requires review' : 'pending'}; original response follows] ${field.text}`);
+    }
+    bySource.delete(keyOf(field));
+  }
+  if (bySource.size) throw new Error('Unexpected translation source');
+  if (unresolved.length && !diagnostic) throw new Error('English counterpart translation is incomplete');
+  const signedAcks = agreementEvidence.acknowledgments.textEn.split('\n');
+  const ackIds = meta.acks ?? [];
+  if (signedAcks.length !== ackIds.length || signedAcks.some(line => !line.startsWith('[x] '))) {
+    throw new Error('Signed acknowledgment evidence does not match');
+  }
+  const rendering = {
+    classification: 'translation', language: 'en', sourceLanguage: localeName.of(meta.language),
+    generatedAt, agreementEvidence, translatedFields, complete: !unresolved.length,
+    signedAcks: new Map(ackIds.map((id, index) => [id, signedAcks[index].slice(4)])),
+  };
+  const pair = await buildEnrollmentPdfs({ ...args, meta: { ...meta, rendering } });
+  return {
+    ohio: { ...pair.ohio, filename: `${meta.applicationId}-Ohio-Enrollment-Health-en.pdf` },
+    h2h: { ...pair.h2h, filename: `${meta.applicationId}-Center-Enrollment-en.pdf` },
+    unresolved,
+  };
 }

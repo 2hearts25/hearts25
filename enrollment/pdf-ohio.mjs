@@ -19,7 +19,9 @@ export async function buildOhioPdf({ lib, fonts, schema, en, data, meta }) {
 
   k.section(1, 'Application record');
   k.kv('Application ID', meta.applicationId); k.kv('Submitted', `${meta.submittedAtEastern}  (${meta.submittedAt})`);
-  k.kv('Companion document', `H2H_${meta.applicationId}_Heart_to_Heart.pdf (center records, same application ID)`);
+  const companion = meta.rendering?.classification === 'translation'
+    ? `${meta.applicationId}-Center-Enrollment-en.pdf` : `H2H_${meta.applicationId}_Heart_to_Heart.pdf`;
+  k.kv('Companion document', `${companion} (center records, same application ID)`);
   k.kv('Form language used by parent', meta.languageName || meta.language); k.kv('Online form version', meta.formVersion); k.kv('Document format release', '1.2.1 (two-document set)');
 
   k.section(2, 'Child information');
@@ -97,7 +99,9 @@ export async function buildOhioPdf({ lib, fonts, schema, en, data, meta }) {
   const handbook = d['ag.handbook'];
   k.printFields({ ids: ['ag.handbook'], pendingIf: (id, v) => v === 'pending' });
   k.kv('Receipt of policies and procedures (Parent Handbook)', handbook === 'received' && acked.has('receipts') ? 'Parent acknowledged receipt at signing.' : 'PENDING — the Parent Handbook has not been provided yet; receipt will be acknowledged when it is.', { pending: !(handbook === 'received' && acked.has('receipts')) });
-  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(OHIO)) k.tick(en.acks[a.id], acked.has(a.id));
+  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(OHIO)) {
+    k.tick(meta.rendering?.signedAcks.get(a.id) ?? en.acks[a.id], acked.has(a.id));
+  }
   k.para('The parent attests that the information in this application is accurate. The form is to be reviewed with the parent 12 months after this acknowledgement.', { size: 9 });
   await k.signatures({ heading: 'Parent signature' });
 
