@@ -6,12 +6,19 @@ import { createLocalFixtureTranslator } from '../../supabase/functions/submit-en
 import { presetCandidates } from './translation-preset-candidates.mjs';
 import { fallbackCases } from './translation-benchmark-fixtures.mjs';
 
+import { expandedCandidates } from './translation-expanded-candidates.mjs';
+import { comfortExpected, expansionHoldouts } from './translation-expansion-holdouts.mjs';
+
 const mode = process.argv[2] ?? 'optimized';
-assert.ok(['baseline', 'optimized', 'unapproved'].includes(mode));
+assert.ok(['baseline', 'optimized', 'unapproved', 'current', 'expanded'].includes(mode));
 const baselineCommit = '31640878e288a2644e00febd01f993adcbf75fbd';
-const engine = mode === 'baseline'
+const comparison = mode === 'current' || mode === 'expanded';
+const comparisonCommit = 'b4bf6d6537c22cc81557f78a04c8ce460ed9bf16';
+const usePresets = mode === 'expanded' || mode === 'optimized';
+const candidates = comparison ? expandedCandidates : presetCandidates;
+const engine = mode === 'baseline' || mode === 'current'
   ? await import('data:text/javascript;base64,' + Buffer.from(
-    execFileSync('git', ['show', baselineCommit + ':enrollment/translation.mjs'], { cwd: new URL('../../', import.meta.url), encoding: 'utf8' })
+    execFileSync('git', ['show', (comparison ? comparisonCommit : baselineCommit) + ':enrollment/translation.mjs'], { cwd: new URL('../../', import.meta.url), encoding: 'utf8' })
       .replace(/from '(\.\/[^']+)'/g, (_, path) => "from '" + new URL(path, new URL('../', import.meta.url)).href + "'")
   ).toString('base64'))
   : await import('../translation.mjs');
@@ -25,8 +32,13 @@ const contexts = (locale, field) => {
   const key = field.replace(/^p2\./, 'p1.');
   return { question: dictionaries[locale].f[key], englishQuestion: dictionaries.en.f[key], locale };
 };
-const approvedPresets = new Map(presetCandidates.map(([locale, field, text, english]) =>
+const approvedPresets = new Map(candidates.map(([locale, field, text, english]) =>
   [JSON.stringify([locale, field, text]), { english, version: 'synthetic-preset-v1' }]));
+assert.equal(approvedPresets.size, candidates.length);
+for (const [locale, field] of candidates) {
+  assert.ok(dictionaries[locale]);
+  assert.ok(inventory.some(row => row.id === field && row.classification === 'translatable-free-text' && !row.requiresReview));
+}
 const stats = values => {
   const sorted = [...values].sort((a, b) => a - b);
   const at = fraction => Number(sorted[Math.ceil(sorted.length * fraction) - 1].toFixed(6));
@@ -61,7 +73,7 @@ async function run(locale, cases, suite) {
     const start = performance.now();
     const result = await processTranslationFields({
       schema, answers: input, adapter, attempt, previous, locale, dictionaries,
-      ...(mode === 'optimized' ? { approvedPresets } : {}),
+      ...(usePresets ? { approvedPresets } : {}),
     });
     const elapsed = performance.now() - start;
     if (mode !== 'baseline') for (const request of calls) {
@@ -85,13 +97,13 @@ async function run(locale, cases, suite) {
     for (const row of final.rows) {
       const expected = entries.find(entry => entry.field === row.field);
       assert.equal(row.english, expected.english);
-      assert.equal(row.method, suite === 'common' && mode === 'optimized' ? 'preset' : 'provider');
+      assert.equal(row.method, suite === 'common' && usePresets ? 'preset' : 'provider');
       assert.equal(row.sourceLanguage, expected.language);
       assert.equal(row.status, expected.language === 'en' ? 'not_required' :
         /^(h\.|pu\.)/.test(row.field) || expected.uncertain ? 'review_required' : 'translated');
     }
     requests = first.calls.length + (second?.calls.length ?? 0);
-    assert.equal(requests, suite === 'common' && mode === 'optimized' ? 0 : entries.length + failed.length);
+    assert.equal(requests, suite === 'common' && usePresets ? 0 : entries.length + failed.length);
     attempts = second ? 2 : 1;
     compared = final.rows.length;
     if (i >= 0) durations.push(first.elapsed + (second?.elapsed ?? 0));
@@ -114,18 +126,31 @@ async function run(locale, cases, suite) {
 
 const results = [];
 for (const locale of Object.keys(dictionaries)) {
-  results.push(await run(locale, presetCandidates.filter(row => row[0] === locale).map(row => row.slice(1)), 'common'));
-  results.push(await run(locale, fallbackCases[locale], 'holdout'));
+  const common = candidates.filter(row => row[0] === locale).map(row => row.slice(1));
+  const holdout = [...fallbackCases[locale]];
+  if (comparison) {
+    const [comfort, sleep] = expansionHoldouts[locale];
+    holdout.push(['pe.comfort', comfort, comfortExpected[locale]]);
+    holdout.push(['sl.comfort', sleep, locale === 'en' ? sleep : 'A blanket, but never over the face.']);
+  }
+  for (const [field, text] of holdout) assert.ok(!approvedPresets.has(JSON.stringify([locale, field, text])));
+  results.push(await run(locale, common, 'common'));
+  results.push(await run(locale, holdout, 'holdout'));
 }
-if (mode === 'optimized') {
-  const [locale, field, text] = presetCandidates.find(row => row[0] === 'es');
-  for (const [submissionLocale, question] of [['fr', field], [locale, 'pe.more']]) {
+if (usePresets) {
+  const [locale, field, text] = candidates.find(row => row[0] === 'es' && row[1] === (comparison ? 'pe.comfort' : 'f.pets'));
+  const misses = [['fr', field, text], [locale, 'pe.more', text], [locale, field, text.toUpperCase()],
+    [locale, field, text.slice(0, -1)]];
+  for (const [submissionLocale, question, source] of misses) {
+    let requests = 0;
+    const fixture = createLocalFixtureTranslator('{}', submissionLocale, 5);
     const result = await processTranslationFields({
-      schema, answers: { [question]: text }, locale: submissionLocale, dictionaries, approvedPresets,
-      adapter: createLocalFixtureTranslator('{}', submissionLocale, 5), attempt: 5,
+      schema, answers: { [question]: source }, locale: submissionLocale, dictionaries, approvedPresets,
+      adapter: request => { requests++; return fixture(request); }, attempt: 5,
     });
+    assert.equal(requests, 1);
     assert.equal(result.status, 'manual_intervention');
     assert.equal(result.rows[0].status, 'failed');
   }
 }
-console.log(JSON.stringify({ mode, baselineCommit, runtime: process.version, applications: results }, null, 2));
+console.log(JSON.stringify({ mode, baselineCommit: comparison ? comparisonCommit : baselineCommit, runtime: process.version, applications: results }, null, 2));
