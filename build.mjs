@@ -122,7 +122,8 @@ const portalByLocale = Object.fromEntries(languages.map(language => {
       document.reference,
       pdfLanguage && `${ui.pdfLanguage}${language === 'fr' ? ' : ' : ': '}${languageNames.of(pdfLanguage)}`,
       document.revision,
-      effectiveDate && `${ui.effective} ${language === 'fr' ? dates.format(new Date(effectiveDate)).replace(/^1 /, '1er ') : dates.format(new Date(effectiveDate))}`
+      effectiveDate && `${ui.effective} ${language === 'fr' ? dates.format(new Date(effectiveDate)).replace(/^1 /, '1er ') : dates.format(new Date(effectiveDate))}`,
+      copy[language].effectiveCondition
     ].filter(Boolean).join(' · ');
     return { ...document, ...copy[language], language:pdfLanguage, effectiveDate, metadata,
       view:url, download:url && (asset ? url : url + '?download=' + encodeURIComponent(object.split('/').at(-1))),
@@ -302,7 +303,8 @@ function servicesSection(language) {
 
 function resourcesSection(language) {
   const r = p1[language].fs.res;
-  return `<section class="resources"><h2>${escape(r.h)}</h2><p>${escape(r.intro)}</p><p class="help"><strong>${escape(r.help)}</strong></p><ul>${r.items.map(([label,key]) => `<li>${link(external[key],label,'rel="noopener" dir="auto"')}</li>`).join('')}</ul><p class="note">${escape(r.disclaimer)}</p><p class="note">${escape(r.notice)}</p><p>${privacyLink(language)}</p></section>`;
+  const handbook = portalByLocale[language].documents.find(document => document.id === 'parent-handbook');
+  return `<section class="resources"><h2>${escape(r.h)}</h2><p>${escape(r.intro)}</p><p class="help"><strong>${escape(r.help)}</strong></p><ul>${r.items.map(([label,key]) => `<li>${link(external[key],label,'rel="noopener" dir="auto"')}</li>`).join('')}</ul><p class="note">${escape(r.disclaimer)}</p><p class="note">${escape(r.notice)}</p><p>${link(path(language,portalSlug) + '#parent-handbook',handbook.title)}</p><p>${privacyLink(language)}</p></section>`;
 }
 
 function privacyLink(language) {

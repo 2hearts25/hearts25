@@ -13,7 +13,7 @@ const FORM_VERSION = root.dataset.version;
 const LANGS = ['en', 'es', 'fr', 'ar', 'sw'];
 const NATIVE = { en: 'English', es: 'Español', fr: 'Français', ar: 'العربية', sw: 'Kiswahili' };
 const STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
-const IDLE_MS = 15 * 60 * 1000, IDLE_WARN_S = 60;
+const IDLE_MS = 20 * 60 * 1000, IDLE_WARN_S = 60;
 const SIG_W = 600, SIG_H = 200, MIN_INK = 160;
 
 let schema = null;
@@ -350,6 +350,7 @@ function portalLink() {
 function documentReference(document, showTitle = false) {
   const { ui } = library();
   const actions = ['view', 'download'].map(action => h('a', { href: document[action], target: '_blank', rel: 'noopener noreferrer',
+    download: action === 'download' ? document.downloadFilename : undefined,
     'aria-label': `${ui[action]} — ${document.title}${action === 'view' ? ' (' + ui.newTab + ')' : ''}` }, ui[action]));
   return h('div', { class: 'enrollment-document', 'data-document': document.id }, showTitle ? h('strong', {}, document.title) : null,
     document.view ? [h('p', { class: 'portal-metadata' }, document.metadata), h('div', { class: 'portal-actions' }, actions)]
@@ -755,7 +756,7 @@ function render(opts = {}) {
   armIdle();
 }
 
-// Idle: clear the form after 15 minutes of inactivity (warn for the last 60 seconds).
+// Idle: clear the form after 20 minutes of inactivity (warn for the last 60 seconds).
 let idleTimer = null, warnTimer = null, warnEl = null;
 function armIdle() {
   clearTimeout(idleTimer); clearInterval(warnTimer); warnEl?.remove(); warnEl = null;
