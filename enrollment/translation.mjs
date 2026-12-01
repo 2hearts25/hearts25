@@ -4,6 +4,10 @@ import { fieldInventory } from './translation-fields.mjs';
 export const TRANSLATION_LOCALES = ['en', 'es', 'fr', 'ar', 'sw'];
 export const TRANSLATION_RETRY_MINUTES = [5, 15, 60, 240, 720];
 
+// Add only reviewed entries keyed by [submission locale, question field ID, exact source text].
+// Each entry contains the approved English text and a version identifying its approval.
+const APPROVED_PRESETS = new Map();
+
 const encoder = new TextEncoder();
 export const textSha256 = async value => Array.from(
   new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))),
@@ -21,10 +25,10 @@ export async function translationSources(schema, answers) {
     for (const [index, text] of values.entries()) {
       if (typeof text !== 'string' || !text.trim() || (field.type === 'textna' && text === 'N/A')) continue;
       const record = field.repeatedRecord ? index : null;
-      result.push({ field: field.id, record, text, sourceHash: await textSha256(text), requiresReview: field.requiresReview });
+      result.push({ field: field.id, record, text, requiresReview: field.requiresReview });
     }
   }
-  return result;
+  return Promise.all(result.map(async source => ({ ...source, sourceHash: await textSha256(source.text) })));
 }
 
 // A necessary integrity check. It does not replace human review of negation, medicine,
@@ -36,7 +40,7 @@ const sourceLanguages = new Set([...TRANSLATION_LOCALES, 'mixed', 'unknown']);
 
 export function validateTranslation(source, response, method) {
   if (!response || typeof response !== 'object' || Array.isArray(response)) throw new Error('Invalid translation response');
-  if (method !== 'manual' && method !== 'provider' && method !== 'fixture') throw new Error('Invalid translation method');
+  if (method !== 'manual' && method !== 'provider' && method !== 'fixture' && method !== 'preset') throw new Error('Invalid translation method');
   const { field, record, sourceHash, sourceLanguage, english, version, uncertain = false } = response;
   if (Object.keys(response).some(key => !['field', 'record', 'sourceHash', 'sourceLanguage', 'english', 'version', 'uncertain'].includes(key))) {
     throw new Error('Unexpected translation response property');
@@ -57,15 +61,15 @@ export function validateTranslation(source, response, method) {
 
 // An approved adapter receives one field only. Identity, signatures and the rest of the
 // application do not form part of this contract. No provider is configured here.
-export async function translateSource(source, adapter) {
+export async function translateSource(source, adapter, context = undefined) {
   const { field, record, sourceHash, text } = source;
-  const response = await adapter({ field, record, sourceHash, text });
+  const response = await adapter({ field, record, sourceHash, text, ...(context ? { context } : {}) });
   return validateTranslation(source, response, 'provider');
 }
 
 // Job state can be sealed and resumed by a caller. Never include the original field text
 // or a provider exception in returned processing metadata.
-export async function processTranslationFields({ schema, answers, previous = [], adapter, attempt = 0 }) {
+export async function processTranslationFields({ schema, answers, previous = [], adapter, attempt = 0, locale = undefined, dictionaries = undefined, approvedPresets = APPROVED_PRESETS }) {
   if (!Number.isInteger(attempt) || attempt < 0 || attempt > TRANSLATION_RETRY_MINUTES.length) {
     throw new Error('Invalid translation attempt');
   }
@@ -82,12 +86,25 @@ export async function processTranslationFields({ schema, answers, previous = [],
       continue;
     }
     const { field, record, sourceHash } = source;
-    if (!adapter) {
+    const preset = approvedPresets.size
+      ? approvedPresets.get(JSON.stringify([locale, field, source.text]))
+      : undefined;
+    if (!preset && !adapter) {
       rows.push({ field, record, sourceHash, status: 'unavailable' });
       continue;
     }
     try {
-      const translated = await translateSource(source, adapter);
+      const dictionaryKey = field.replace(/^p2\./, 'p1.');
+      const englishQuestion = dictionaries?.en?.f[dictionaryKey];
+      const context = englishQuestion ? {
+        question: dictionaries[locale]?.f[dictionaryKey] ?? englishQuestion,
+        englishQuestion,
+        locale,
+      } : undefined;
+      const translated = preset
+        ? validateTranslation(source, { field, record, sourceHash, sourceLanguage: locale,
+          english: preset.english, version: preset.version }, 'preset')
+        : await translateSource(source, adapter, context);
       rows.push(translated);
       review ||= translated.status === 'review_required';
     } catch {
