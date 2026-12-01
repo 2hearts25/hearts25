@@ -24,3 +24,5 @@ Reviewed against canonical form 1.3.0-E2 at 331211d before implementation. A is 
 | Application state | Interface language stays selected as a site preference | — | New UUID, step and conditional state, errors, upload session/file/preview/association state, submission and processing status, PDF/delivery/archive identifiers. Accepted references and names exist only in the current session summary. |
 
 The canonical form has no separate middle-name, legal-authority, mailing-address or safe-sleep acknowledgment field. Existing infant feeding and sleep fields and applicable policy acknowledgments retain their current conditions. Legal authority confirmation in this workflow is an independent UI check and adds no schema field or agreement wording.
+
+Consolidation moved the authority self-attestation from provisional review to the canonical signing acknowledgments. New applications require it and preserve the wording in signed R3 evidence. See the [consolidated release report](CONSOLIDATED_ENROLLMENT_2026-12-01.md).

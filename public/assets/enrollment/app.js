@@ -151,14 +151,12 @@ function setAnswer(key, value) {
     if (keys.includes(key)) invalidateReview(group);
   }
   if (['p1.name', 'p2.name', 'p2.has'].includes(key)) invalidateReview('parents');
-  if (key === 'p1.name') invalidateReview('authority');
   if (['c.addr', 'c.city', 'c.state', 'c.zip', 'c.phone'].includes(key)) invalidateReview('parents');
 }
 
 function needsReview(step) {
   if (!isSibling()) return [];
   const groups = [];
-  if (step === 'parents') groups.push('authority');
   if (reviewFields[step]?.some(key => Object.hasOwn(family, key))) groups.push(step);
   return groups;
 }
@@ -173,7 +171,7 @@ function reviewControls(step) {
   return needsReview(step).map(group => {
     const id = 'confirm-' + group;
     const err = S.summary?.some(item => item.id === id);
-    const label = group === 'authority' ? 'siblingAuthority' : group === 'pickup' ? 'siblingPickup' : 'siblingConfirm';
+    const label = group === 'pickup' ? 'siblingPickup' : 'siblingConfirm';
     return h('div', { class: 'notice' },
       group === 'child' && Object.hasOwn(family, 'c.payment') ? h('p', {}, t('siblingFunding')) : null,
       h('label', { class: 'opt' },

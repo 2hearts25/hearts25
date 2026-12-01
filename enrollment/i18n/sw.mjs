@@ -332,6 +332,7 @@ const base = {
     "st.when": { before: "Kutoka kituoni hadi shuleni asubuhi", after: "Kutoka shuleni hadi kituoni mchana", both: "Zote mbili" },
   },
   acks: {
+    authority: "Ninathibitisha kwamba nina mamlaka ya kumsajili mtoto huyu.",
     accuracy: "Ninathibitisha kwamba taarifa katika ombi hili ni sahihi na kamili kwa ufahamu wangu, na nitaiarifu Heart to Heart haraka kama zitabadilika.",
     esign: "Ninakubali kwamba jina langu lililoandikwa au sahihi yangu niliyochora ni sahihi yangu ya kielektroniki ya kisheria na ina athari sawa na sahihi ya mkono.",
     emtrans: "Ninathibitisha chaguo langu lililo hapo juu kuhusu usafiri wa dharura.",

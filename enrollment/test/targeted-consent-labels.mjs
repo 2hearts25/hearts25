@@ -7,7 +7,11 @@ import { startPg } from './pg-local.mjs';
 import { CONSENT_WORDING } from '../agreements.mjs';
 
 const MIGRATION = '20261201000000_consent_wording_identifiers.sql';
-const pg = await startPg(55660, { skip: [MIGRATION] }); const { rpc, db } = pg;
+const OVERLAP = '20261201090000_admin_consent_wording_versions.sql';
+const FORWARD = '20261201225044_reconcile_consent_wording_forward.sql';
+const pg = await startPg(55660, { skip: [MIGRATION, OVERLAP, FORWARD] }); const { rpc, db } = pg;
+const apply = file => (process.env.H2H_TEST_PGLITE === '1' ? db.exec : db.query).call(db,
+  readFileSync(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
 const q = async (s, a = []) => (await db.query(s, a)).rows;
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 const TABLES = ['marketing_contacts', 'marketing_consent_events', 'contact_channel_consents', 'contact_channel_consent_events', 'comms_audit_log'];
@@ -32,7 +36,7 @@ try {
     assert.equal((await lastChannel(ids.keep)).consent_version, null);
   });
   const before = await snapshot();
-  await db.query(readFileSync(new URL('../../supabase/migrations/' + MIGRATION, import.meta.url), 'utf8'));
+  for (const file of [MIGRATION, OVERLAP, FORWARD]) await apply(file);
 
   await t('applying the migration changes no existing consent, event or audit row', async () => assert.deepEqual(await snapshot(), before));
   await t('the identifiers inside the database equal the website and server identifiers', async () => {
@@ -94,6 +98,6 @@ try {
     const after = await snapshot();
     for (const x of ['marketing_consent_events', 'contact_channel_consent_events', 'comms_audit_log']) assert.deepEqual(before[x].filter(j => !after[x].includes(j)), [], x);
   });
-  await t('the migration can be applied twice', async () => { await db.query(readFileSync(new URL('../../supabase/migrations/' + MIGRATION, import.meta.url), 'utf8')); });
+  await t('the forward migration can be applied twice', async () => { await apply(FORWARD); });
   console.log(`CONSENT LABELS: ${n} passed`);
 } finally { await pg.stop(); }

@@ -452,6 +452,23 @@ try {
     const row = stored.find(x => x.reference === ref);
     return JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), 'h2h-enrollment-payload-v1')));
   }));
+  const staleMedia = { ...submitted.find(body => body.data['c.first'] === 'Alba'), mediaVersion: 'MEDIA-R1' };
+  const post = body => fetch(edge + '/', { method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await post(staleMedia)).status, 409);
+  const missingAuthority = { ...staleMedia, mediaVersion: submitted.find(body => body.data['c.first'] === 'Alba').mediaVersion };
+  missingAuthority.acks = missingAuthority.acks.filter(id => id !== 'authority');
+  assert.equal((await post(missingAuthority)).status, 422);
+  for (const record of storedAnswers) {
+    assert.ok(record.acks.includes('authority'));
+    const evidence = record.evidence.find(item => item.kind === 'acknowledgments');
+    assert.match(evidence.version, /wording R3/);
+    const signedAck = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(evidence.payload_enc), 'h2h-agreement-v1:acknowledgments')));
+    assert.ok(signedAck.text.includes((await import('../i18n/es.mjs')).default.acks.authority));
+    assert.ok(record.agreements.some(item => item.kind === 'media-consent' && item.version === 'MEDIA-R2'));
+  }
+  assert.ok([...mock.storage.entries()].filter(([path]) => path.startsWith('enrollment-pdfs/'))
+    .every(([, bytes]) => !bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))));
+  pass('server rejects stale media and unsigned authority; signed records retain authority wording and media version; stored PDF bytes are sealed');
   assert.equal(storedAnswers[0].answers['pu.restrictText'], first['pu.restrictText']);
   assert.equal(storedAnswers[0].answers['c.addr'], first['c.addr']);
   assert.equal(storedAnswers[1].answers['c.addr'], '4321 Edited Example Avenue');
@@ -482,6 +499,7 @@ try {
     assert.ok(driveFiles.every(file => file.metadata.name.includes(ref)));
     const words = (await Promise.all(driveFiles.map(file => pdfText(file.bytes)))).join(' ');
     assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
+    assert.ok(words.replace(/\s+/g, ' ').includes('I confirm that I am authorized to enroll this child.'));
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
       for (const field of ['h.allergyDesc', 'h.dietDesc', 'pu.restrictText', 'f.arrangements']) {
         assert.ok(!other[field] || !words.includes(other[field]), 'PDF excludes sibling ' + field);

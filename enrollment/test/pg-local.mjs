@@ -4,10 +4,30 @@ import { execFileSync, execSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire('/home/claude/h2h-tools/');
-const { Client, Pool } = require('pg');
+const portableRequire = createRequire(import.meta.url);
 const BIN = '/usr/lib/postgresql/16/bin';
 const ROOT = new URL('../../', import.meta.url).pathname;
 export async function startPg(port = 55433, { skip = [] } = {}) {  // skip: migration file names a test applies itself
+  if (process.env.H2H_TEST_PGLITE === '1') {
+    const { PGlite } = portableRequire('@electric-sql/pglite');
+    const { pgcrypto } = portableRequire('@electric-sql/pglite/contrib/pgcrypto');
+    const db = await PGlite.create({ extensions: { pgcrypto } });
+    const sql = file => readFileSync(new URL(file, import.meta.url), 'utf8');
+    await db.exec(sql('../../supabase/tests/stubs.sql'));
+    for (const file of readdirSync(new URL('../../supabase/migrations/', import.meta.url)).sort()) {
+      if (!skip.includes(file)) await db.exec(sql('../../supabase/migrations/' + file).replace(/create extension if not exists pg_(net|cron)[^;]*;/gi, ''));
+    }
+    const rpc = (name, args) => db.transaction(async tx => {
+      const entries = Object.entries(args);
+      if (![name, ...entries.map(([key]) => key)].every(key => /^[a-z0-9_]+$/.test(key))) throw new Error('Invalid RPC identifier');
+      await tx.exec('set local role service_role');
+      const { rows } = await tx.query('select public.' + name + '(' + entries.map(([key], i) => key + ' => $' + (i + 1)).join(',') + ') as value',
+        entries.map(([, value]) => typeof value === 'object' && value !== null ? JSON.stringify(value) : value));
+      return rows[0].value;
+    });
+    return { db, rpc, stop: () => db.close() };
+  }
+  const { Client, Pool } = require('pg');
   const dir = mkdtempSync('/tmp/h2h-e2e-pg-'); chmodSync(dir, 0o777);
   const asPg = cmd => execSync(`su postgres -c "${cmd}"`, { stdio: 'pipe' });
   asPg(`${BIN}/initdb -D ${dir}/data -A trust -U postgres`);

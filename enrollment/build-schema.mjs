@@ -291,6 +291,7 @@ export const schema = {
   // Acknowledgments the signer ticks one by one (each stored with the signature). `s` = shown condition.
   acks: [
     { id: 'accuracy', src: 'NEW2,P6,A§20' },
+    { id: 'authority', src: 'Management consolidation authorization' },
     { id: 'esign', src: 'A§20' },
     { id: 'emtrans', src: 'NEW2,P5,A§13' },
     { id: 'topical', s: eq('tp.choice', 'authorize'), src: 'M-3,OAC 5180:2-12-25' },
