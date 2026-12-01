@@ -701,8 +701,11 @@ async function submit(req: Request, origin: string | null) {
   return json({ ok: true, reference: res.reference, duplicate: Boolean(res.duplicate) }, 201, origin);
 }
 
+const OPERATIONAL_DRIVE_ROOT = "1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M";
+const OPERATIONAL_DRIVE_NAME = "Confidential Enrollment Records";
+
 type ArchiveDocument = {
-  application_id: string; reference: string; created_at: string; kind: "ohio" | "h2h"; language: string;
+  application_id: string; reference: string; kind: "ohio" | "h2h"; language: string;
   object_path: string; sha256: string; classification: string; source_revision: string; localized: boolean;
 };
 
@@ -716,13 +719,29 @@ async function processDriveArchive(limit: number) {
   if (env("H2H_DRIVE_ARCHIVE_ENABLED") !== "true") return;
   const since = env("H2H_DRIVE_ARCHIVE_SINCE");
   if (!since || !Number.isFinite(Date.parse(since))) throw new Error("Drive archive start date required");
-  const archive = env("H2H_DRIVE_ARCHIVE_NAME", "Heart to Heart — Enrollment Records");
+  const rootId = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
+  if (!/^[A-Za-z0-9_-]+$/.test(rootId)) throw new Error("Invalid Drive archive root ID");
+  const archive = rootId;
   const docs: ArchiveDocument[] = await rpc("enrollment_drive_due_p1", { p_archive: archive, p_since: since, p_limit: limit });
   if (!docs.length) return;
   const keys = await getKeys();
   const drive = enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON"));
+  const timestamps = new Map<string, Promise<string>>();
   await archiveEnrollmentDocuments({
-    drive, archive, docs,
+    drive, rootId, rootName: rootId === OPERATIONAL_DRIVE_ROOT ? OPERATIONAL_DRIVE_NAME : undefined, docs,
+    submittedAt: (doc: ArchiveDocument) => {
+      let timestamp = timestamps.get(doc.application_id);
+      if (!timestamp) {
+        timestamp = (async () => {
+          const row = await rpc("enrollment_get_p1", { p_reference: doc.reference });
+          if (row?.id !== doc.application_id || !row.payload_enc) throw new Error("Archive submission unavailable");
+          const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), PAYLOAD_AAD)));
+          return payload.submittedAt;
+        })();
+        timestamps.set(doc.application_id, timestamp);
+      }
+      return timestamp;
+    },
     reserve: (key: string, id: string | null) => rpc("enrollment_drive_reserve_p1", { p_archive: archive, p_key: key, p_id: id }),
     finish: (doc: ArchiveDocument, success: boolean) => rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),
     read: async (doc: ArchiveDocument) => {

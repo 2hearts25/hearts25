@@ -2,6 +2,14 @@ const folderMime = 'application/vnd.google-apps.folder';
 const pdfMime = 'application/pdf';
 const fields = 'id,name,mimeType,parents,trashed,ownedByMe,shared,sha256Checksum';
 const api = 'https://www.googleapis.com';
+const archiveDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit' });
+
+function verifyItem(file, { id, name, parent, mimeType, sha256 }) {
+  if (file.id !== id || (name && file.name !== name) || file.mimeType !== mimeType || file.trashed !== false ||
+      file.ownedByMe !== true || file.shared !== false ||
+      (parent && (file.parents?.length !== 1 || file.parents[0] !== parent)) ||
+      (sha256 && file.sha256Checksum !== sha256)) throw new Error('Drive item integrity or privacy check failed');
+}
 
 export function createEnrollmentDrive(credentialsJson, request = fetch) {
   let token;
@@ -51,6 +59,31 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Invalid Drive ID');
       return id;
     },
+    async verifyFolder({ id, name, parent }) {
+      const file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent(fields)));
+      verifyItem(file, { id, name, parent, mimeType: folderMime });
+    },
+    async findFolder(name, parent) {
+      const quote = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";
+      const query = new URLSearchParams({
+        q: "trashed = false and mimeType = '" + folderMime + "' and name = " + quote(name) + " and " + quote(parent) + " in parents",
+        fields: 'nextPageToken,files(' + fields + ')', pageSize: '100',
+      });
+      let match;
+      do {
+        const { files, nextPageToken } = await json(await call('/drive/v3/files?' + query));
+        if (!Array.isArray(files)) throw new Error('Invalid Drive folder list');
+        for (const file of files) {
+          if (match) throw new Error('Multiple existing archive folders match');
+          if (typeof file.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(file.id)) throw new Error('Invalid Drive folder ID');
+          verifyItem(file, { id: file.id, name, parent, mimeType: folderMime });
+          match = file.id;
+        }
+        if (nextPageToken) query.set('pageToken', nextPageToken);
+        else query.delete('pageToken');
+      } while (query.has('pageToken'));
+      return match;
+    },
     async ensure({ id, name, parent, bytes, sha256 }) {
       const mimeType = bytes ? pdfMime : folderMime;
       const metadata = JSON.stringify({ id, name, mimeType, ...(parent ? { parents: [parent] } : {}) });
@@ -73,35 +106,47 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       } else {
         file = await json(response);
       }
-      if (file.id !== id || file.name !== name || file.mimeType !== mimeType || file.trashed !== false ||
-          file.ownedByMe !== true || file.shared !== false ||
-          (parent && (file.parents?.length !== 1 || file.parents[0] !== parent)) ||
-          (bytes && file.sha256Checksum !== sha256)) throw new Error('Drive item integrity or privacy check failed');
+      verifyItem(file, { id, name, parent, mimeType, sha256 });
     },
   };
 }
 
-export async function archiveEnrollmentDocuments({ drive, archive, docs, reserve, finish, read, filename }) {
+export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submittedAt }) {
   const folders = new Map();
   async function stableId(key) {
     return await reserve(key, null) ?? await reserve(key, await drive.generateId());
   }
   async function folder(path, name, parent) {
     if (folders.has(path)) return folders.get(path);
-    const id = await stableId('folder:' + path);
+    const key = 'folder:' + path;
+    let id = await reserve(key, null);
+    if (!id) {
+      const existing = await drive.findFolder(name, parent);
+      id = await reserve(key, existing ?? await drive.generateId());
+      if (id === existing) {
+        folders.set(path, id);
+        return id;
+      }
+    }
     await drive.ensure({ id, name, parent });
     folders.set(path, id);
     return id;
   }
 
+  let rootVerified = false;
   for (const doc of docs) {
     try {
       const bytes = await read(doc);
-      const date = new Date(doc.created_at);
-      const year = String(date.getUTCFullYear());
-      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-      const root = await folder('/', archive, undefined);
-      const yearFolder = await folder(year, year, root);
+      const submitted = await submittedAt(doc);
+      if (typeof submitted !== 'string' || !Number.isFinite(Date.parse(submitted))) throw new Error('Invalid original submission date');
+      const parts = archiveDate.formatToParts(new Date(submitted));
+      const year = parts.find(part => part.type === 'year').value;
+      const month = parts.find(part => part.type === 'month').value;
+      if (!rootVerified) {
+        await drive.verifyFolder({ id: rootId, name: rootName, parent: undefined });
+        rootVerified = true;
+      }
+      const yearFolder = await folder(year, year, rootId);
       const monthFolder = await folder(year + '/' + month, month, yearFolder);
       const parent = await folder(year + '/' + month + '/' + doc.reference, doc.reference, monthFolder);
       const id = await stableId('pdf:' + doc.object_path);
