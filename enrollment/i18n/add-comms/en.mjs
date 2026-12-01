@@ -38,12 +38,12 @@ export default {
     "authEmailNeeded": "To authorize email, enter a valid email address for this parent or guardian on the Parents and guardians step, or clear the box."
   },
   "comms": {
-    "version": "COMMS-1.0",
+    "version": "COMMS-1.1",
     "tel": "I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages, including automated text messages, regarding my child's care, attendance, center closures, schedule changes, emergencies and other essential center operations.",
     "telNote": "Message frequency varies. Message and data rates may apply. Once automated text messaging becomes available, you may reply STOP to opt out of automated text messages.",
     "mail": "I authorize Heart to Heart Enrichment Center to send me emails regarding enrollment, my child's care, attendance, center operations, closures, schedule changes, emergencies and other important information related to my child's care.",
     "heading": "Communication Preferences and Authorization",
-    "emergencyVersion": "EM-1.0",
+    "emergencyVersion": "EM-1.1",
     "emergency": "I choose to opt out of emergency email notifications."
   }
 };

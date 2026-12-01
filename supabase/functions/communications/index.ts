@@ -257,7 +257,7 @@ async function publicSubscribe(req: Request, b: any, origin: string | null) {
   if (!(await rpc("comms_flag_p4", { p_key: "comms_capture" }))) return json({ ok: true, disabled: true }, 200, origin);
   const src = ["footer", "website-tour", "website-information", "website-contact"].includes(b.source) ? b.source : "footer";
   const r = await rpc("contact_capture_p4", { p: { email, name: String(b.name ?? "").slice(0, 120) || null, language: lang, source: "newsletter-" + src, roles: ["community"],
-    newsletter: { choice: "yes", trust: "public", source: src, version: "NL-1.0", event_key: null } } });
+    newsletter: { choice: "yes", trust: "public", source: src, version: "NL-1.1", event_key: null } } });
   // Only the address owner can complete the subscription: a confirmation link goes to that address. Responses never reveal whether the address already existed.
   if (r?.newsletter === "confirmation_requested" && resendOn() && r.id) {
     try {

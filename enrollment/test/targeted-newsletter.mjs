@@ -73,7 +73,7 @@ try {
   await t('five-language wording is identical in meaning and complete (heading, lead, two choices, note, version)', async () => {
     const I = (await import('../i18n/merge.mjs')); for (const l of ['en', 'es', 'fr', 'ar', 'sw']) {
       const L = (await import(`../i18n/${l}.mjs`)).default; for (const k of ['heading', 'lead', 'note', 'version']) assert.ok(L.nl?.[k], `${l}.nl.${k}`);
-      assert.ok(L.o['nl.choice'].yes && L.o['nl.choice'].no && L.f['nl.choice'] && L.err.nlEmail, l); assert.equal(L.nl.version, 'NL-1.0');
+      assert.ok(L.o['nl.choice'].yes && L.o['nl.choice'].no && L.f['nl.choice'] && L.err.nlEmail, l); assert.equal(L.nl.version, 'NL-1.1');
     }
     const en = (await import('../i18n/en.mjs')).default.nl, eno = (await import('../i18n/en.mjs')).default.o['nl.choice'];
     assert.equal(en.heading, 'Stay Connected with Heart to Heart');
@@ -83,12 +83,12 @@ try {
   });
   await t('backend: "Yes" → contact created, normalized email, subscribed, evidence recorded; enrollment completes with 2 PDFs', async () => {
     const d = NL('yes', { 'p1.email': '  Parent.Example@Example.COM ' }); const ref = await submit(d, 'es');
-    const c = await reg(); assert.equal(c.length, 1); assert.equal(c[0].email, 'parent.example@example.com'); assert.equal(c[0].status, 'subscribed'); assert.equal(c[0].language, 'es'); assert.equal(c[0].source, 'enrollment-application'); assert.equal(c[0].consent_version, 'NL-1.0'); assert.match(c[0].consent_sha256, /^[0-9a-f]{64}$/); assert.ok(c[0].subscribed_at);
+    const c = await reg(); assert.equal(c.length, 1); assert.equal(c[0].email, 'parent.example@example.com'); assert.equal(c[0].status, 'subscribed'); assert.equal(c[0].language, 'es'); assert.equal(c[0].source, 'enrollment-application'); assert.equal(c[0].consent_version, 'NL-1.1'); assert.match(c[0].consent_sha256, /^[0-9a-f]{64}$/); assert.ok(c[0].subscribed_at);
     const e = await evs(); assert.equal(e.length, 1); assert.equal(e[0].event, 'opt_in'); assert.equal(e[0].contact_id, c[0].id);
     assert.ok(await until(async () => (await appRow(ref))?.status === 'complete'), 'not completed; log:\n' + log.slice(-1500));
     const staff = mailsTo('hearttoheart3095@yahoo.com').filter(m => m.body.attachments?.length === 2).at(-1); assert.equal(staff.body.attachments.length, 2, 'exactly two PDFs');
     const o = text(Buffer.from(staff.body.attachments[0].content, 'base64')), h = text(Buffer.from(staff.body.attachments[1].content, 'base64'));
-    assert.match(h, /Monthly newsletter preference/); assert.match(h, /SUBSCRIBED/); assert.match(h, /NL-1\.0 \(newsletter\)/); assert.match(h, /Source\s+Online enrollment application/); assert.match(h, /Recorded \(authorization date and time\)/); assert.match(h, /Application language\s+(Español|Spanish)/i);
+    assert.match(h, /Monthly newsletter preference/); assert.match(h, /SUBSCRIBED/); assert.match(h, /NL-1\.1 \(newsletter\)/); assert.match(h, /Source\s+Online enrollment application/); assert.match(h, /Recorded \(authorization date and time\)/); assert.match(h, /Application language\s+(Español|Spanish)/i);
     assert.ok(!/newsletter/i.test(o), 'the newsletter preference is NOT in the Ohio PDF');
     assert.match(h, /Parent\/Provider Contract/); assert.match(h, /Administrator approval/); // existing content intact
   });

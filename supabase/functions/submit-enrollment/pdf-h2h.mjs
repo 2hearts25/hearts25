@@ -4,7 +4,7 @@
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
-import { CONTRACT, POLICIES, LATE_PICKUP, pendingSections, MEDIA_CONSENT_VERSION } from './agreements.mjs';
+import { CONTRACT, POLICIES, LATE_PICKUP, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING } from './agreements.mjs';
 import { contractView, copayStatus } from './evidence.mjs';
 
 export const H2H_TITLE = 'Heart to Heart Enrichment Center — Internal Enrollment Records';
@@ -74,7 +74,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   if (!k.printFields({ ids: ['ag.staffReviewed'] })) k.kv('Administration review reported by parent', 'Pending / not reported', { pending: true });
   k.para('Administrator or designee: record which materials were reviewed and note remaining items. The parent signature records the answers provided.');
   k.signLine('Administrator or designee acknowledgment', 'Date');
-  const media = meta.v130?.agreements?.find(a => a.kind === 'media-consent' && a.version === MEDIA_CONSENT_VERSION);
+  const media = meta.v130?.agreements?.find(a => a.kind === 'media-consent' && MEDIA_CONSENT_VERSIONS.includes(a.version));
   k.section(20, 'Internal photography consent');
   if (media) {
     k.sub(en.mediaConsent.title);
@@ -89,6 +89,9 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
 
   const v = meta.v130 || { documents: [], agreements: [], contractVersion: CONTRACT.version };
   const agr = kind => (v.agreements || []).find(a => a.kind === kind);
+  // A regenerated record shows the identifiers the family signed under, never merely the current ones.
+  const contractVersion = v.contractVersion || CONTRACT.version;
+  const wording = v.consentVersions || (meta.v130 ? PRIOR_CONSENT_WORDING : CONSENT_WORDING);
   const docs = v.documents || [];
   const muted = { size: 8.5, color: [0.36, 0.4, 0.48] };
 
@@ -124,8 +127,8 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
 
   k.section(27, 'Policy revisions and agreement versions presented');
   k.kv('Online form version', meta.formVersion);
-  k.kv('Parent/Provider Contract', `${CONTRACT.version} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
-  k.kv('Absent Days and Attendance Policy', `${POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
+  k.kv('Parent/Provider Contract', `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
+  k.kv('Absent Days and Attendance Policy', `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
   k.kv('Withdrawal and Termination Policy', `${POLICIES.withdrawal.revision} (effective ${POLICIES.withdrawal.effectiveDate})`);
   k.kv('Parent Handbook', 'Coming soon — no revision issued');
   k.kv('Language of the agreements accepted', `${meta.languageName || meta.language}. This record prints the English source; the exact ${meta.languageName || meta.language} text the family accepted is retained, encrypted and unalterable, under this application ID.`);
@@ -133,7 +136,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
 
   // ---- the Parent/Provider Contract is the FINAL agreement section, immediately before the signatures ----
   k.section(28, 'Parent/Provider Contract');
-  k.kv('Contract version', CONTRACT.version);
+  k.kv('Contract version', contractVersion);
   k.kv('Contract status', meta.contractStatus || CONTRACT_STATUS, { pending: pendingSections().length > 0 });
   const view = contractView(en, d);
   for (const sec of view.sections) {
@@ -152,7 +155,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.sub('Late pickup schedule and acknowledgment');
   k.kv('Schedule', 'After center closing at 6:00 PM: $10.00 for up to the first 10 minutes late, then $2.00 for each additional minute (examples: 10 min = $10.00, 15 min = $20.00, 30 min = $50.00). Applies to every family, including PFCC families. The only center-imposed charge for PFCC families.');
   k.printFields({ ids: ['lp.ack'] });
-  k.kv('Late pickup acceptance', d['lp.ack'] === true ? `ACCEPTED ${meta.submittedAtEastern || meta.submittedAt} — agreement version ${CONTRACT.version}; accepted with the electronic signature(s) shown below.` : 'NOT ACCEPTED — no late pickup charge may be applied.', { pending: d['lp.ack'] !== true });
+  k.kv('Late pickup acceptance', d['lp.ack'] === true ? `ACCEPTED ${meta.submittedAtEastern || meta.submittedAt} — agreement version ${contractVersion}; accepted with the electronic signature(s) shown below.` : 'NOT ACCEPTED — no late pickup charge may be applied.', { pending: d['lp.ack'] !== true });
   k.printFields({ ids: ['ag.contractAck'] });
   const fin = v.fin || {};
   k.section(29, 'Financial information (optional) — payment source');
@@ -161,7 +164,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
     k.kv('Cardholder name', fin.name); k.kv('Card number (masked)', fin.masked); k.kv('Card type', String(fin.brand || 'card')); k.kv('Expiration (month / year)', `${fin.expM} / ${fin.expY}`);
     k.kv('Billing address', `${fin.addr}, ${fin.city}, ${fin.state}`); k.kv('Billing ZIP code', fin.zip);
     k.printFields({ ids: ['fin.choice', 'fin.consent'] });
-    k.kv('Signed acknowledgment', `Consent to retain this card information recorded ${meta.submittedAtEastern || meta.submittedAt}, signed electronically below; agreement version ${CONTRACT.version}.`);
+    k.kv('Signed acknowledgment', `Consent to retain this card information recorded ${meta.submittedAtEastern || meta.submittedAt}, signed electronically below; agreement version ${contractVersion}.`);
   } else {
     k.printFields({ ids: ['fin.choice', 'fin.notice'] });
     if (fin.status === 'follow_up_needed') {
@@ -171,7 +174,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
     }
   }
   k.para('This record never contains a security code (CVV), PIN or magnetic-stripe data, and never the full card number. This application did NOT process a payment, verify the card with a card network, or charge anything, and sets up no recurring billing. No advance payment is required. Heart to Heart will ask for the family’s separate written permission before any charge. Acceptance of the contract, permission to keep card information, and authorization of future charges are three separate things; only the first two are recorded here.', { size: 8.5, color: [0.36, 0.4, 0.48] });
-  // ---- Communication Preferences and Authorization (COMMS-1.0) + optional monthly newsletter (NL-1.0). Printed in this document ONLY (the Ohio record is unchanged).
+  // ---- Communication Preferences and Authorization (COMMS) + optional monthly newsletter (NL). Printed in this document ONLY (the Ohio record is unchanged).
   // Consent contact data is kept in a separate private register; this is the record tied to the signed application. An unchecked box is NOT consent.
   const when = meta.submittedAtEastern || meta.submittedAt;
   k.section(30, 'Communication Preferences and Authorization');
@@ -184,17 +187,17 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
     k.kv('Applies to telephone number', ap ? `${ap.number} (entered as ${ap.type === 'mobile' ? 'a cell/mobile number — the only kind usable for future automated texts' : ap.type === 'home' ? 'a home number' : 'a work number'})` : 'No valid telephone number entered');
     k.kv('Operational email authorization', st(d[p + '.authEmail']), { pending: d[p + '.authEmail'] !== true });
     k.kv('Applies to email address', d[p + '.email'] || 'No email address entered');
-    k.kv('Emergency email notifications (EM-1.0)', d[p + '.emergencyOptOut'] === true ? 'EXPLICIT OPT-OUT — use alternative contact method for emergency notices' : d[p + '.emergencyOptOut'] === false ? 'NO NEW OPT-OUT — default eligible; previous opt-outs remain in effect' : 'NOT RECORDED — default eligible; previous opt-outs remain in effect');
+    k.kv(`Emergency email notifications (${wording.emergency})`, d[p + '.emergencyOptOut'] === true ? 'EXPLICIT OPT-OUT — use alternative contact method for emergency notices' : d[p + '.emergencyOptOut'] === false ? 'NO NEW OPT-OUT — default eligible; previous opt-outs remain in effect' : 'NOT RECORDED — default eligible; previous opt-outs remain in effect');
     if (typeof d[p + '.emergencyOptOut'] === 'boolean') k.printed.add(p + '.emergencyOptOut');
     if (typeof d[p + '.authTel'] === 'boolean') k.printed.add(p + '.authTel'); if (typeof d[p + '.authEmail'] === 'boolean') k.printed.add(p + '.authEmail');
   });
   const nlc = d['nl.choice'];
   k.printFields({ ids: ['nl.choice'] });
-  k.kv('Monthly newsletter preference (NL-1.0, optional, separate from the above)', nlc === 'yes' ? 'SUBSCRIBED to the monthly newsletter' : nlc === 'no' ? 'DECLINED — not subscribed' : 'NO SELECTION — treated as no newsletter consent');
+  k.kv(`Monthly newsletter preference (${wording.newsletter}, optional, separate from the above)`, nlc === 'yes' ? 'SUBSCRIBED to the monthly newsletter' : nlc === 'no' ? 'DECLINED — not subscribed' : 'NO SELECTION — treated as no newsletter consent');
   k.kv('Recorded (authorization date and time)', when);
   k.kv('Source', 'Online enrollment application (form ' + meta.formVersion + '), recorded with the electronic signature(s) below');
   k.kv('Application language', meta.languageName || meta.language);
-  k.kv('Consent wording versions', `${en.comms.version} (telephone/text, email) · ${en.nl.version} (newsletter)`);
+  k.kv('Consent wording versions', `${wording.comms} (telephone/text, email) · ${wording.newsletter} (newsletter)`);
   k.para(en.comms.tel + ' ' + en.comms.telNote, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.comms.mail, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.ui.cmEmergencyLead + ' ' + en.comms.emergency, { size: 8.5, color: [0.36, 0.4, 0.48] });

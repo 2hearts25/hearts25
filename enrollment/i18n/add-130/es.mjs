@@ -268,7 +268,7 @@ export default {
     "heading": "Manténgase en contacto con Heart to Heart",
     "lead": "Reciba nuestro boletín mensual con noticias del centro, próximos eventos, novedades sobre inscripciones, recursos comunitarios e información útil para su familia.",
     "note": "Puede cancelar su suscripción en cualquier momento. Su elección no afectará la inscripción, la elegibilidad ni el cuidado de su hijo o hija.",
-    "version": "NL-1.0"
+    "version": "NL-1.1"
   },
   "fh": {
     "fe.infant": "Describa los requisitos de alimentación de su hijo, incluido el tipo de alimento, fórmula o leche materna, la cantidad por toma, los horarios o la frecuencia de las tomas y cualquier instrucción especial de preparación o alimentación. Si el médico, el asistente médico o el enfermero de práctica avanzada de su hijo le dio instrucciones de alimentación por escrito, indíquelo aquí y tráigalas antes del primer día. Estas instrucciones deben actualizarse cada vez que cambien las necesidades de alimentación de su hijo: avísenos y entréguenos las nuevas instrucciones por escrito. Si su hijo tiene menos de cuatro meses, cualquier alimento que no sea fórmula o leche materna requiere instrucciones escritas de su médico, asistente médico o enfermero de práctica avanzada.",

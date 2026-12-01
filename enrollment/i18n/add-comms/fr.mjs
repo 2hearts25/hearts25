@@ -38,12 +38,12 @@ export default {
     "authEmailNeeded": "Pour autoriser le e-mail, saisissez une adresse e-mail valide pour ce parent ou tuteur à l’étape des parents et tuteurs, ou décochez la case."
   },
   "comms": {
-    "version": "COMMS-1.0",
+    "version": "COMMS-1.1",
     "tel": "J’autorise Heart to Heart Enrichment Center à me contacter par téléphone et à m’envoyer des SMS, y compris des SMS automatisés, concernant la garde et la présence de mon enfant, les fermetures du centre, les changements d’horaire, les urgences et les autres activités essentielles du centre.",
     "telNote": "La fréquence des messages varie. Des frais de messagerie et de données peuvent s’appliquer. Lorsque les SMS automatisés seront disponibles, vous pourrez répondre STOP pour ne plus recevoir de SMS automatisés.",
     "mail": "J’autorise Heart to Heart Enrichment Center à m’envoyer des e-mails concernant l’inscription, la garde et la présence de mon enfant, le fonctionnement du centre, les fermetures, les changements d’horaire, les urgences et toute autre information importante liée à la garde de mon enfant.",
     "heading": "Préférences de communication et autorisation",
-    "emergencyVersion": "EM-1.0",
+    "emergencyVersion": "EM-1.1",
     "emergency": "Je choisis de ne pas recevoir les avis d’urgence par e-mail."
   }
 };

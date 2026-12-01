@@ -62,13 +62,13 @@ try {
     for (const f of schema.steps.find(s => s.id === 'comms').fields) assert.ok(f.t === 'check' ? f.r === undefined : f.r === undefined, 'nothing on the page is required');
   });
 
-  await t('3/6/7: both authorizations recorded INDEPENDENTLY per adult, tied to that adult\'s own number and email; wording version COMMS-1.0; newsletter keeps NL-1.0', async () => {
+  await t('3/6/7: both authorizations recorded INDEPENDENTLY per adult, tied to that adult\'s own number and email; wording version COMMS-1.1; newsletter recorded as NL-1.1', async () => {
     const r = await post('', body130(A({ 'p1.authTel': true, 'p1.authEmail': false, 'p2.authTel': false, 'p2.authEmail': true, 'p2.contactPath': 'email', 'nl.choice': 'yes' }))); const j = await r.json(); assert.equal(r.status, 201, JSON.stringify(j) + log.slice(-800));
     assert.ok(await until(async () => (await ctc(P2)) && (await cons(P1, 'telephone_text')).length > 0));
     const t1 = await cons(P1, 'telephone_text'), m1 = await cons(P1, 'operational_email'), t2 = await cons(P2, 'telephone_text'), m2 = await cons(P2, 'operational_email');
-    assert.equal(t1.length, 1); assert.equal(t1[0].status, 'granted'); assert.equal(t1[0].destination, '+12165550144'); assert.equal(t1[0].destination_type, 'mobile'); assert.equal(t1[0].consent_version, 'COMMS-1.0'); assert.match(t1[0].application_ref, /^app:/); assert.equal(t1[0].language, 'en'); assert.equal(t1[0].source, 'enrollment-application'); assert.ok(t1[0].authorized_at);
+    assert.equal(t1.length, 1); assert.equal(t1[0].status, 'granted'); assert.equal(t1[0].destination, '+12165550144'); assert.equal(t1[0].destination_type, 'mobile'); assert.equal(t1[0].consent_version, 'COMMS-1.1'); assert.match(t1[0].application_ref, /^app:/); assert.equal(t1[0].language, 'en'); assert.equal(t1[0].source, 'enrollment-application'); assert.ok(t1[0].authorized_at);
     assert.equal(m1[0].status, 'not_provided'); assert.equal(m1[0].destination, P1); assert.equal(t2[0].status, 'not_provided'); assert.equal(t2[0].destination, '+12165550146'); assert.equal(m2[0].status, 'granted'); assert.equal(m2[0].destination, P2);
-    assert.equal((await ctc(P1)).status, 'subscribed'); assert.equal((await q("select c.consent_version from website_private.marketing_consent_events c join website_private.marketing_contacts k on k.id=c.contact_id where k.email=$1", [P1]))[0].consent_version, 'NL-1.0');
+    assert.equal((await ctc(P1)).status, 'subscribed'); assert.equal((await q("select c.consent_version from website_private.marketing_consent_events c join website_private.marketing_contacts k on k.id=c.contact_id where k.email=$1", [P1]))[0].consent_version, 'NL-1.1');
     assert.equal((await evs(P1)).length, 2, 'one event per channel, nothing else'); assert.match((await evs(P1))[0].consent_sha256, /^[0-9a-f]{64}$/);
   });
 
@@ -161,23 +161,23 @@ try {
       const staff = mailsTo('hearttoheart3095@yahoo.com').filter(e => e.body.attachments?.length === 2).at(-1); return [text(Buffer.from(staff.body.attachments[0].content, 'base64')), text(Buffer.from(staff.body.attachments[1].content, 'base64'))]; };
     const norm = s => s.replace(/H2H-\d{8}-[0-9A-F]{8}/g, 'ID').replace(/\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} [AP]M( [A-Z]{3})?/g, 'TS').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'ISO').replace(/Page \d+ of \d+/g, 'PG').replace(/pdf0?\.(one|two)@example\.com/g, 'EM').replace(/\s+/g, ' ');
     const [o1, h1] = await grab(d1); const [o0, h0] = await grab(d0);
-    { const a = norm(o1).split(' '), b = norm(o0).split(' '); let i = 0; while (i < a.length && a[i] === b[i]) i++; assert.equal(norm(o1), norm(o0), 'Ohio differs near: ' + a.slice(i - 6, i + 8).join(' ') + ' | vs | ' + b.slice(i - 6, i + 8).join(' ')); } assert.ok(!/Communication Preferences and Authorization|COMMS-1\.0/.test(o1));
+    { const a = norm(o1).split(' '), b = norm(o0).split(' '); let i = 0; while (i < a.length && a[i] === b[i]) i++; assert.equal(norm(o1), norm(o0), 'Ohio differs near: ' + a.slice(i - 6, i + 8).join(' ') + ' | vs | ' + b.slice(i - 6, i + 8).join(' ')); } assert.ok(!/Communication Preferences and Authorization|COMMS-1\./.test(o1));
     assert.match(h1, /Communication Preferences and Authorization/); assert.match(h1, /AUTHORIZED/); assert.match(h1, /NOT AUTHORIZED \(box not checked/); assert.match(h1, /Applies to telephone number\s+\(216\) 555-0144/); assert.match(h1, /Applies to email address\s+pdf\.one@example\.com/);
-    assert.match(h1, /Parent \/ guardian 1/); assert.match(h1, /Parent \/ guardian 2/); assert.match(h1, /COMMS-1\.0 \(telephone\/text, email\)/); assert.match(h1, /NL-1\.0 \(newsletter\)/); assert.match(h1, /Recorded \(authorization date and time\)/); assert.match(h1, /I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages/);
+    assert.match(h1, /Parent \/ guardian 1/); assert.match(h1, /Parent \/ guardian 2/); assert.match(h1, /COMMS-1\.1 \(telephone\/text, email\)/); assert.match(h1, /NL-1\.1 \(newsletter\)/); assert.match(h1, /Recorded \(authorization date and time\)/); assert.match(h1, /I authorize Heart to Heart Enrichment Center to contact me by telephone and send text messages/);
     assert.match(h1, /DECLINED — not subscribed/); assert.match(h0, /NOT RECORDED/);
   });
 
-  await t('EM-1.0: the opt-out box records an opt-out per adult with the wording shown (family language), prints in the H2H PDF only, and a later blank box does not clear it', async () => {
+  await t('EM-1.1: the opt-out box records an opt-out per adult with the wording shown (family language), prints in the H2H PDF only, and a later blank box does not clear it', async () => {
     const e1 = 'em.one@example.com', e2 = 'em.two@example.com', lang = 'es';
     const dict = (await import('../i18n/es.mjs')).default;
     const r = await post('', body130(A({ 'p1.email': e1, 'p2.email': e2, 'p1.emergencyOptOut': true, 'p2.emergencyOptOut': false, 'nl.choice': 'yes' }), { lang })); const j = await r.json(); assert.equal(r.status, 201, JSON.stringify(j));
     assert.ok(await until(async () => (await appRow(j.reference))?.status === 'complete' && (await ctc(e2))), log.slice(-800));
     assert.ok((await ctc(e1)).emergency_opt_out_at); assert.equal((await ctc(e2)).emergency_opt_out_at, null);
     const audit = (await q("select detail from website_private.comms_audit_log where action='emergency_email_opt_out' and contact_id=$1", [(await ctc(e1)).id]))[0].detail;
-    assert.equal(audit.version, 'EM-1.0'); assert.equal(audit.sha, createHash('sha256').update([dict.ui.cmEmergencyLead, dict.comms.emergency].join('\n')).digest('hex'), 'hash matches the text the screen shows');
+    assert.equal(audit.version, 'EM-1.1'); assert.equal(audit.sha, createHash('sha256').update([dict.ui.cmEmergencyLead, dict.comms.emergency].join('\n')).digest('hex'), 'hash matches the text the screen shows');
     const eligible = (await pg.rpc('comms_recipients_p4', { p_category: 'critical' })).map(x => x.email); assert.ok(!eligible.includes(e1) && eligible.includes(e2));
     const staff = mailsTo('hearttoheart3095@yahoo.com').filter(m => m.body.attachments?.length === 2).at(-1); const [o, h] = [0, 1].map(i => text(Buffer.from(staff.body.attachments[i].content, 'base64')));
-    assert.match(h, /EXPLICIT OPT-OUT/); assert.match(h, /NO NEW OPT-OUT/); assert.ok(!/EM-1\.0/.test(o));
+    assert.match(h, /EXPLICIT OPT-OUT/); assert.match(h, /NO NEW OPT-OUT/); assert.ok(!/EM-1\./.test(o));
     const again = await post('', body130(A({ 'c.first': 'Later', 'p1.email': e1, 'p2.has': 'no', 'p1.emergencyOptOut': false }, ['p2.name', 'p2.email']))); assert.equal(again.status, 201); await new Promise(r => setTimeout(r, 1500));
     assert.ok((await ctc(e1)).emergency_opt_out_at, 'blank box keeps the earlier opt-out');
   });

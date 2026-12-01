@@ -38,12 +38,12 @@ export default {
     "authEmailNeeded": "Ili kuruhusu barua pepe, weka barua pepe halali ya mzazi au mlezi huyu katika hatua ya wazazi na walezi, au ondoa alama kwenye kisanduku."
   },
   "comms": {
-    "version": "COMMS-1.0",
+    "version": "COMMS-1.1",
     "tel": "Naruhusu Heart to Heart Enrichment Center kuwasiliana nami kwa simu na kunitumia ujumbe mfupi wa maandishi, ikiwa ni pamoja na ujumbe wa kiotomatiki, kuhusu malezi ya mtoto wangu, mahudhurio, kufungwa kwa kituo, mabadiliko ya ratiba, dharura na shughuli nyingine muhimu za kituo.",
     "telNote": "Idadi ya ujumbe hutofautiana. Gharama za ujumbe na data zinaweza kutumika. Ujumbe wa kiotomatiki utakapopatikana, unaweza kujibu STOP ili kuacha kupokea ujumbe wa kiotomatiki.",
     "mail": "Naruhusu Heart to Heart Enrichment Center kunitumia barua pepe kuhusu usajili, malezi ya mtoto wangu, mahudhurio, uendeshaji wa kituo, kufungwa, mabadiliko ya ratiba, dharura na taarifa nyingine muhimu zinazohusu malezi ya mtoto wangu.",
     "heading": "Mapendeleo ya Mawasiliano na Idhini",
-    "emergencyVersion": "EM-1.0",
+    "emergencyVersion": "EM-1.1",
     "emergency": "Ninachagua kutopokea taarifa za dharura kwa barua pepe."
   }
 };

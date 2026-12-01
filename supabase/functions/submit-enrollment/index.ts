@@ -12,7 +12,7 @@ import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONTRACT, FORM_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, FORM_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
 import { agreementTexts, copayStatus, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -240,7 +240,7 @@ async function recordNewsletter(keys: any, applicationId: string, answers: Recor
   const L: any = (I18N as any)[lang]?.nl, wording = [L?.heading, L?.lead, (I18N as any)[lang]?.o?.["nl.choice"]?.[choice], L?.note].join("\n");
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await rpc("marketing_record_p3", { p_email: email, p_choice: choice, p_language: lang, p_source: "enrollment-application", p_version: L?.version ?? "NL-1.0",
+      const r = await rpc("marketing_record_p3", { p_email: email, p_choice: choice, p_language: lang, p_source: "enrollment-application", p_version: L?.version ?? CONSENT_WORDING.newsletter,
         p_sha: await sha256Hex(utf8(wording)), p_event_key: await hmacHex(keys, "newsletter", applicationId) });
       if (r?.ok) return;
     } catch (e) { console.error("newsletter register attempt failed:", errName(e)); }
@@ -292,7 +292,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
-        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], contractVersion: payload.contractVersion, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
+        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], contractVersion: payload.contractVersion, consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy
@@ -501,7 +501,7 @@ async function submit(req: Request, origin: string | null) {
   // rows (already encrypted, with their hashes), the upload-session binding, and the payment-source choice. No card number is ever in here.
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
-    ...(current ? { contractVersion: CONTRACT.version, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
+    ...(current ? { contractVersion: CONTRACT.version, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
   const contactKey = primaryEmail(answers) || "tel:" + digits(answers["p1.cell"] || answers["p1.home"]);

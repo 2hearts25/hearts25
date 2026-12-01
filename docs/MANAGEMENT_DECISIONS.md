@@ -75,3 +75,22 @@ Paper-contract terms **not** carried online, and why:
 8. **Parent acknowledgment of confirmed financial terms**: staff can record confirmed copay/due day as a new revision; choose how the family acknowledges it (paper signature now, or an online acknowledgment step in a later release).
 9. **Native-speaker review** of all new Spanish, French, Arabic and Swahili text, and extension of the Translated Agreements Approval to the 1.3.0 wording.
 10. **When to publish** the 1.3.0 website (then run Phase B of the activation checklist).
+
+## J. Approved by management and implemented (release dated December 1, 2026)
+1. **Consent and agreement identifiers.** Translated wording (Spanish, French, Arabic, Swahili) changed after the earlier identifiers were recorded in production, so each affected identifier moved on. The English wording of these texts is unchanged.
+
+| Record | Earlier identifier | This release | Languages whose recorded wording changed |
+|---|---|---|---|
+| Parent/Provider Contract and financial information | PPC-2026.11-R2 | PPC-2026.12-R3 | es, fr, ar, sw |
+| Media consent | MEDIA-R1 | MEDIA-R2 | es, fr, ar, sw |
+| Absent Days and Attendance Policy | approved 2026-11-24 | approved 2026-11-24 (wording R2) | fr |
+| Acknowledgments | form 1.3.0-E2 | form 1.3.0-E2 (wording R2) | fr, ar, sw |
+| Communication authorization | COMMS-1.0 | COMMS-1.1 | fr |
+| Emergency email notices | EM-1.0 | EM-1.1 | fr |
+| Monthly newsletter | NL-1.0 | NL-1.1 | fr (application); es, fr, ar, sw (website sign-up) |
+| Withdrawal and Termination Policy | v1.1 | unchanged | none |
+
+   The approval and effective date of the attendance policy (11/24/2026) is unchanged. The form version stays 1.3.0-E2.
+2. **Historical evidence is preserved.** No stored record, hash or signed text is rewritten, and no database change is required. Applications now store the consent identifiers they were signed under. A regenerated PDF shows the stored identifiers; applications stored earlier show COMMS-1.0, EM-1.0 and NL-1.0.
+3. **Not changed (database functions).** Consents that staff record in the administration tool are still labelled COMMS-1.0, and unsubscribe events are still labelled NL-1.0, because those labels are set inside database functions and this release makes no database change.
+4. **Deploy together.** The website, `submit-enrollment` and `communications` must be published in the same window. The server refuses an application whose contract version differs from its own and asks the family to reload.

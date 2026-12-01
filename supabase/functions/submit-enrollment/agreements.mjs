@@ -10,10 +10,18 @@
 //               signature" notice; no draft wording, amount or deadline is shown or agreed.
 
 export const FORM_VERSION = '1.3.0-E2';
-export const MEDIA_CONSENT_VERSION = 'MEDIA-R1';
+export const MEDIA_CONSENT_VERSION = 'MEDIA-R2';
+// Every media-consent revision whose stored evidence the PDF may print. The English wording is the same in R1 and R2.
+export const MEDIA_CONSENT_VERSIONS = ['MEDIA-R1', MEDIA_CONSENT_VERSION];
+// December 1, 2026: translated (es/fr/ar/sw) consent and agreement wording changed, so each affected identifier moved on.
+// Stored evidence keeps the identifier, hash and exact text it was signed under and is never rewritten.
+export const ACKNOWLEDGMENT_WORDING = 'R2';
+export const CONSENT_WORDING = { comms: 'COMMS-1.1', emergency: 'EM-1.1', newsletter: 'NL-1.1' };
+// Applications stored before consent identifiers were saved with the application were signed under these.
+export const PRIOR_CONSENT_WORDING = { comms: 'COMMS-1.0', emergency: 'EM-1.0', newsletter: 'NL-1.0' };
 
 export const POLICIES = {
-  attendance: { id: 'attendance', title: 'Absent Days and Attendance Policy', revision: 'approved 2026-11-24', effectiveDate: '2026-11-24', approvedBy: 'Management, 11/24/2026' },
+  attendance: { id: 'attendance', title: 'Absent Days and Attendance Policy', revision: 'approved 2026-11-24 (wording R2)', effectiveDate: '2026-11-24', approvedBy: 'Management, 11/24/2026' },
   // The approved Withdrawal and Termination Policy is published in the Parent Portal (enrollment/document-links.json, id withdrawal-and-termination).
   withdrawal: { id: 'withdrawal-and-termination', title: 'Withdrawal and Termination Policy', revision: 'v1.1', effectiveDate: '2026-12-01', approvedBy: 'Management (published in the Parent Portal)' },
   handbook: { id: 'parent-handbook', title: 'Parent Handbook', revision: null, effectiveDate: null, status: 'coming-soon' },
@@ -21,7 +29,7 @@ export const POLICIES = {
 
 export const CONTRACT = {
   id: 'parent-provider-contract',
-  version: 'PPC-2026.11-R2',   // online contract revision presented with form 1.3.0-E2 (R2: management activation of 11/25/2026)
+  version: 'PPC-2026.12-R3',   // online contract revision presented with form 1.3.0-E2 (R2: management activation of 11/25/2026; R3: translated wording, 12/1/2026)
   basis: 'Heart to Heart paper Parent/Provider Contract (supplied 11/25/2026), approved policies, and current Ohio PFCC rules',
   // Order = order shown to the family and printed in the Heart to Heart PDF. The contract is the LAST step of the application.
   sections: [

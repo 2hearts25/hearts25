@@ -268,7 +268,7 @@ export default {
     "heading": "Restez en contact avec Heart to Heart",
     "lead": "Recevez notre lettre d’information mensuelle : nouvelles du centre, événements à venir, informations sur les inscriptions, ressources communautaires et conseils utiles pour votre famille.",
     "note": "Vous pouvez vous désabonner à tout moment. Votre choix n’aura aucune incidence sur l’inscription, l’admissibilité ou la garde de votre enfant.",
-    "version": "NL-1.0"
+    "version": "NL-1.1"
   },
   "fh": {
     "fe.infant": "Décrivez les besoins alimentaires de votre enfant : type d’aliment, de lait infantile ou de lait maternel, quantité par repas, heures ou fréquence des repas, et toute consigne particulière de préparation ou d’alimentation. Si le médecin, l’assistant de médecin (physician assistant) ou l’infirmier praticien (nurse practitioner) de votre enfant a donné des instructions écrites, indiquez-le ici et apportez-les avant le premier jour. Ces instructions doivent être mises à jour chaque fois que les besoins alimentaires de votre enfant changent : prévenez-nous et remettez-nous les nouvelles instructions par écrit. Pour un enfant de moins de quatre mois, tout aliment autre que le lait infantile ou le lait maternel exige des instructions écrites de son médecin, assistant de médecin (physician assistant) ou infirmier praticien (nurse practitioner).",

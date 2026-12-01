@@ -268,7 +268,7 @@ export default {
     "heading": "Endelea Kuwasiliana na Heart to Heart",
     "lead": "Pokea jarida letu la kila mwezi lenye habari za kituo, matukio yajayo, taarifa za usajili, rasilimali za jamii na taarifa muhimu kwa familia yako.",
     "note": "Unaweza kujiondoa wakati wowote. Chaguo lako halitaathiri usajili, ustahiki au malezi ya mtoto wako.",
-    "version": "NL-1.0"
+    "version": "NL-1.1"
   },
   "fh": {
     "fe.infant": "Tafadhali elezea mahitaji ya ulishaji wa mtoto wako, ikiwemo aina ya chakula, maziwa ya fomula ya watoto wachanga au maziwa ya mama, kiasi kwa kila mlo, nyakati au mara za kulisha, na maelekezo yoyote maalum ya maandalizi au ulishaji. Ikiwa daktari, msaidizi wa daktari au muuguzi bingwa wa mtoto wako alitoa maelekezo ya ulishaji kwa maandishi, taja hapa na uyalete kabla ya siku ya kwanza. Maelekezo haya lazima yasasishwe kila mahitaji ya ulishaji ya mtoto wako yanapobadilika: tujulishe na utupatie maelekezo mapya kwa maandishi. Ikiwa mtoto wako ana chini ya miezi minne, chakula chochote kisicho fomula au maziwa ya mama kinahitaji maelekezo ya maandishi kutoka kwa daktari, msaidizi wa daktari au muuguzi bingwa wake.",

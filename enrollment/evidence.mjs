@@ -1,7 +1,7 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
 export function contractView(L, data) {
@@ -47,7 +47,7 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, car
     { kind: 'attendance', version: POLICIES.attendance.revision, language: lang, status: data['ag.absenceAck'] === true ? 'acknowledged' : 'not_acknowledged', ...att },
     ...(mediaVersion === MEDIA_CONSENT_VERSION && acks.includes('media')
       ? [{ kind: 'media-consent', version: MEDIA_CONSENT_VERSION, language: lang, status: 'choices_recorded', ...media }] : []),
-    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || ''), language: lang, status: 'accepted', ...ack },
+    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + ACKNOWLEDGMENT_WORDING + ')', language: lang, status: 'accepted', ...ack },
   ];
 }
 
