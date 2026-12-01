@@ -41,13 +41,13 @@ Each failure shows the same signature on the baseline `9007f75`, the multilingua
 
 ## QA-06 `enrollment/test/e2e-lang.py` (cause now established)
 
-* **Observed:** 30 checks pass and 13 fail. All six runs stop at the health step: the field "topical product authorization" is required.
+* **Observed:** 30 checks pass and 12 fail (earlier reports said 13, which counted the summary line). All six runs stop at the health step: the field "topical product authorization" is required.
 * **Cause:** the test is written for the 1.2.0 form: old sample data, old step navigation and an old database mock.
 * **Method:** diagnostic copies changed only the test's inputs and plumbing, one layer at a time. No assertion line changed.
 
 | Diagnostic copy | Change | Result |
 |---|---|---|
-| 1 | Current-form sample data; stops before submission | Gets further, still stops before Review (13 failed): the old harness skips the new steps |
+| 1 | Current-form sample data; stops before submission | Gets further, still stops before Review (12 failed): the old harness skips the new steps |
 | 2 | Plus 1.3.0 step headings and optional payment screen; stops before submission | 96 passed, 0 failed; all six runs reach Review |
 | 3 | Plus the current-form backend (real function, real local SQL); runs to completion | 175 passed, 0 failed, including both PDFs, native-language answers, Arabic text and emails |
 
