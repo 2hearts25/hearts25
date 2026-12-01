@@ -222,10 +222,13 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Source', 'Online enrollment application (form ' + meta.formVersion + '), recorded with the electronic signature(s) below');
   k.kv('Application language', meta.languageName || meta.language);
   k.kv('Consent wording versions', `${wording.comms} (telephone/text, email) · ${wording.newsletter} (newsletter)`);
+  if (captured?.communications) printEvidence('communications');
+  else {
   k.para(en.comms.tel + ' ' + en.comms.telNote, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.comms.mail, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.ui.cmEmergencyLead + ' ' + en.comms.emergency, { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para(en.nl.heading + ' — ' + en.nl.lead + ' ' + en.nl.note, { size: 8.5, color: [0.36, 0.4, 0.48] });
+  }
   k.para('Authorization may be changed or withdrawn by contacting the Director; every change is kept in a private consent history. Declining optional communications does not affect enrollment, eligibility or care, and essential care and safety communications are separate from newsletter preferences. No automated text messaging is active.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   const acked = new Set(meta.acks || []);
   k.section(null, 'Signing acknowledgments, electronic signatures and administrator fields');

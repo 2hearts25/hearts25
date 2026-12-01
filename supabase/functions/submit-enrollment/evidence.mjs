@@ -1,7 +1,7 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { ACKNOWLEDGMENT_WORDING, CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
 export function contractView(L, data) {
@@ -23,7 +23,7 @@ const lines = v => [`${v.title} — ${v.version}`, ...v.sections.flatMap(s => [`
 const choice = (L, id, v) => (v === undefined ? '' : `${L.f[id]}: ${typeof v === 'boolean' ? (v ? L.ui.yes : L.ui.no) : (L.o[id]?.[v] ?? L.o._?.[v] ?? v)}`);
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.
-export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, card = /** @type {null | { name: string, masked: string, expM: string, expY: string }} */ (null) }) {
+export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, captureCommunications = false, card = /** @type {null | { name: string, masked: string, expM: string, expY: string }} */ (null) }) {
   const both = fn => ({ text: fn(L), textEn: fn(EN) });
   const pfcc = data['c.payment'] === 'pfcc';
   const contract = both(X => [lines(contractView(X, data)),
@@ -40,6 +40,16 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, car
   const media = both(X => [X.mediaConsent.title, ...X.mediaConsent.paragraphs,
     ...['m.internal', 'm.marketing'].map(id => choice(X, id, data[id])), X.acks.media].join('\n'));
   const ack = both(X => acks.map(a => '[x] ' + X.acks[a]).join('\n'));
+  const communications = () => both(X => [
+    ...['cmHeading', 'cmLead', 'cmLead2', 'cmTelHeading', 'cmTelNote', 'cmMailHeading', 'cmEmergencyHeading', 'cmEmergencyLead'].map(key => X.ui[key]),
+    ...['p1', ...(data['p2.has'] === 'yes' ? ['p2'] : [])].flatMap((parent, index) =>
+      ['authTel', 'authEmail', 'emergencyOptOut'].map(field => {
+        const value = data[`${parent}.${field}`];
+        return typeof value === 'boolean' ? `${index + 1} · ${choice(X, 'p1.' + field, value)}` : '';
+      })),
+    X.nl.heading, X.nl.lead, X.nl.note, choice(X, 'nl.choice', data['nl.choice']),
+    ...['cmPrefHeading', 'cmPref1', 'cmPref2', 'cmPref3'].map(key => X.ui[key]),
+  ].filter(Boolean).join('\n'));
   return [
     { kind: 'contract', version: CONTRACT.version, language: lang, status: CONTRACT.sections.every(s => s.status === 'final') ? 'final' : 'partial', ...contract },
     { kind: 'withdrawal-termination', version: POLICIES.withdrawal.revision, language: lang, status: data['ag.wt'] === 'ack' ? 'acknowledged' : 'not_received', ...wt },
@@ -47,6 +57,8 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, car
     { kind: 'attendance', version: POLICIES.attendance.revision, language: lang, status: data['ag.absenceAck'] === true ? 'acknowledged' : 'not_acknowledged', ...att },
     ...(mediaVersion === MEDIA_CONSENT_VERSION && acks.includes('media')
       ? [{ kind: 'media-consent', version: MEDIA_CONSENT_VERSION, language: lang, status: 'choices_recorded', ...media }] : []),
+    ...(captureCommunications ? [{ kind: 'communications', version: Object.values(CONSENT_WORDING).join('/'),
+      language: lang, status: 'choices_recorded', ...communications() }] : []),
     { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + ACKNOWLEDGMENT_WORDING + ')', language: lang, status: 'accepted', ...ack },
   ];
 }

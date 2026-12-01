@@ -1,5 +1,7 @@
 # Dual-language enrollment development checkpoint
 
+This file describes checkpoint `bc97432`. See [the integration report](DUAL_LANGUAGE_INTEGRATION.md) for the subsequent backend work and review limits.
+
 ## Source and scope
 
 Authoritative release `92a6f501ecec5f08300acf80b338729528f8da94`. Corrective foundation `ef93feda7cbe6ac117e45d09170e956fba7fda7b`. See the local review package for bundle checksums, synthetic acceptance files and the before/after title comparison.

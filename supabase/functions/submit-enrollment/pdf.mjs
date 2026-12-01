@@ -26,7 +26,7 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
     || typeof generatedAt !== 'string' || !Number.isFinite(Date.parse(generatedAt))) {
     throw new Error('Invalid English counterpart provenance');
   }
-  for (const kind of expectedAgreements) {
+  for (const kind of [...new Set([...expectedAgreements, ...Object.keys(agreementEvidence)])]) {
     const evidence = agreementEvidence[kind];
     const metadata = meta.v130?.agreements?.find(row => row.kind === kind);
     if (!evidence?.textEn || !metadata?.enSha256 || metadata.version !== evidence.version

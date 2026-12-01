@@ -7,12 +7,14 @@
 import { PDFDocument, PDFHexString, PDFName, PDFOperator, rgb } from "npm:@cantoo/pdf-lib@2.11.1";
 import * as fontkit from "npm:fontkit@2.0.4"; // upstream build: the @pdf-lib/fork has a broken Arabic shaper under Deno
 // ---- 1.3.0-E2 modules
-import { buildEnrollmentPdfs, h2hFilename, ohioFilename } from "./pdf.mjs";
+import { buildEnglishCounterpartPdfs, buildEnrollmentPdfs, h2hFilename, ohioFilename } from "./pdf.mjs";
+import { buildLocalizedOriginalPdfs, enrollmentDocumentName } from "./pdf-original.mjs";
+import { processTranslationFields, translationSources, validateTranslation } from "./translation.mjs";
 import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONSENT_WORDING, CONTRACT, FORM_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, FORM_VERSION, MEDIA_CONSENT_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
 import { agreementTexts, copayStatus, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -286,7 +288,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
   // 1+2. Both PDFs are generated from the same stored record and stored privately. Nothing is emailed unless BOTH exist.
   const haveBoth = row.pdf_status === "generated" && row.pdf_path && row.h2h_pdf_path;
   const hasUploads = !legacy && Boolean(payload.documents?.length);
-  if (!haveBoth || (opts.force && !hasUploads)) {
+  if (!haveBoth || (opts.force && !hasUploads && !payload.dualLanguage)) {
     try {
       const mediaAgreement = payload.agreements?.find((a: any) => a.kind === "media-consent");
       const mediaEvidence = payload.evidence?.find((a: any) => a.kind === "media-consent" && a.version === mediaAgreement?.version);
@@ -305,15 +307,28 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy
         ? await buildLegacyPdfs({ lib, fonts: await getFonts(), schema: schemaLegacy, en: enLegacy, data: payload.answers, meta })
+        : payload.dualLanguage
+        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getFonts(), schema, en: I18N[payload.lang], data: payload.answers, meta }, await capturedAgreements(keys, payload))
         : await buildEnrollmentPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta });
       ohio = built.ohio.bytes; h2h = built.h2h.bytes;
       const d = new Date(payload.submittedAt), dir = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${row.reference}`;
-      const ohioPath = `${dir}.ohio.pdf.enc`, h2hPath = `${dir}.h2h.pdf.enc`;
+      const attemptTag = payload.dualLanguage ? "." + crypto.randomUUID() : "";
+      const ohioPath = `${dir}${attemptTag}.ohio.pdf.enc`, h2hPath = `${dir}${attemptTag}.h2h.pdf.enc`;
       await storagePut(ohioPath, await seal(keys, ohio!, pdfAad(row.reference, "ohio")));
       await storagePut(h2hPath, await seal(keys, h2h!, pdfAad(row.reference, "h2h")));
       const ohioSha = await sha256Hex(ohio!), h2hSha = await sha256Hex(h2h!);
-      await mark({ pdf_status: "generated", pdf_path: ohioPath, pdf_sha256: ohioSha, pdf_bytes: ohio!.length, pdf_pages: built.ohio.pageCount,
-        h2h_pdf_path: h2hPath, h2h_pdf_sha256: h2hSha, h2h_pdf_bytes: h2h!.length, h2h_pdf_pages: built.h2h.pageCount, pdf_error: "" });
+      const patch = { pdf_status: "generated", pdf_path: ohioPath, pdf_sha256: ohioSha, pdf_bytes: ohio!.length, pdf_pages: built.ohio.pageCount,
+        h2h_pdf_path: h2hPath, h2h_pdf_sha256: h2hSha, h2h_pdf_bytes: h2h!.length, h2h_pdf_pages: built.h2h.pageCount, pdf_error: "" };
+      if (payload.dualLanguage) {
+        const committed = await rpc("enrollment_translation_original_p1", { p_id: row.id, p_source: await sha256Hex(utf8(row.payload_enc)),
+          p_patch: patch, p_agreements: Object.fromEntries(payload.agreements.map((a: any) => [a.kind, a.version])) });
+        if (!committed) {
+          await Promise.allSettled([storageDelete(ohioPath, PDF_BUCKET), storageDelete(h2hPath, PDF_BUCKET)]);
+          return { ok: true };
+        }
+      } else {
+        await mark(patch);
+      }
       row.pdf_path = ohioPath; row.h2h_pdf_path = h2hPath; row.pdf_status = "generated"; row.pdf_sha256 = ohioSha; row.h2h_pdf_sha256 = h2hSha;
     } catch (e) {
       console.error("enrollment pdf step failed:", errName(e));
@@ -345,8 +360,8 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         };
       }
       const info = { reference: row.reference, submittedAt: payload.submittedAt };
-      const ohioAttachment = { filename: ohioFilename(row.reference), bytes: ohio! };
-      const h2hAttachment = { filename: h2hFilename(row.reference), bytes: h2h! };
+      const ohioAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "ohio", payload.lang) : ohioFilename(row.reference), bytes: ohio! };
+      const h2hAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "h2h", payload.lang) : h2hFilename(row.reference), bytes: h2h! };
       const recipients = { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo };
       let res: { ok: boolean; id: string; error: string };
       if (hasUploads) {
@@ -424,7 +439,133 @@ async function processApplication(reference: string, opts: { force?: boolean } =
     await mark({ [`${kind}_delivery_status`]: status, [`${kind}_delivery_event`]: d.event, [`${kind}_delivery_checks_inc`]: 1 });
   };
   await checkDelivery("staff"); await checkDelivery("family"); if (!legacy) await checkDelivery("access");
+  if (payload.dualLanguage && env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(2).catch(() => {});
   return { ok: true };
+}
+
+async function capturedAgreements(keys: Keys, payload: any) {
+  const records: Record<string, { text: string; textEn: string; version: string }> = {};
+  for (const metadata of payload.agreements ?? []) {
+    const source = payload.evidence?.find((row: any) => row.kind === metadata.kind && row.version === metadata.version);
+    if (!source) throw new Error("signed evidence unavailable");
+    const value = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(source.payload_enc), "h2h-agreement-v1:" + metadata.kind)));
+    if (typeof value.text !== "string" || typeof value.textEn !== "string"
+      || await sha256Hex(utf8(value.text)) !== metadata.sha256 || await sha256Hex(utf8(value.textEn)) !== metadata.enSha256) {
+      throw new Error("signed evidence integrity");
+    }
+    records[metadata.kind] = { text: value.text, textEn: value.textEn, version: metadata.version };
+  }
+  return records;
+}
+
+// The only adapter shipped here is for isolated synthetic tests. Its lookup table
+// contains exact fixtures, never falls back to translating or echoing arbitrary text.
+function fixtureAdapter(lang: string, attempt: number) {
+  const config = env("H2H_LOCAL_TRANSLATION_FIXTURES");
+  const local = (value: string) => { try { return new URL(value).hostname === "127.0.0.1"; } catch { return false; } };
+  if (!config || !local(sbUrl()) || !local(mailCfg().resendUrl)) return undefined;
+  const fixtures = JSON.parse(config);
+  return ({ field, record, sourceHash, text }: { field: string; record: number | null; sourceHash: string; text: string }) => {
+    const row = fixtures[lang]?.[field]?.find((entry: any) => entry.text === text);
+    if (!row || (row.failFirst && attempt === 0)) throw new Error("Fixture unavailable");
+    return { field, record, sourceHash, english: row.english, sourceLanguage: row.language, version: "synthetic-v1" };
+  };
+}
+
+type TranslationJob = { application_id: string; lease_id: string; source_locale: string; source_revision: string; stage: string; attempt: number; updated_at: string };
+
+async function sweepTranslations(limit: number) {
+  const keys = await getKeys();
+  for (let pass = 0; pass < 3; pass++) {
+    const jobs: TranslationJob[] = await rpc("enrollment_translation_claim_p1", { p_limit: limit });
+    if (!jobs?.length) return;
+    for (const job of jobs) {
+      const id = { p_application: job.application_id, p_lease: job.lease_id };
+      const aad = "h2h-enrollment-translations-v1:" + job.application_id + ":" + job.source_revision;
+      const finish = async (outcome: string, rows?: unknown[]) => {
+        const data = rows ? utf8(JSON.stringify(rows)) : null;
+        return rpc("enrollment_translation_finish_p1", { ...id, p_outcome: outcome,
+          p_payload: data ? b64(await seal(keys, data, aad)) : null, p_sha256: data ? await sha256Hex(data) : null });
+      };
+      try {
+        const context = await rpc("enrollment_translation_context_p1", { p_id: job.application_id, p_lease: job.lease_id });
+        if (!context) continue;
+        const row = await rpc("enrollment_get_p1", { p_reference: context.reference });
+        if (!row || row.id !== job.application_id || await sha256Hex(utf8(row.payload_enc)) !== job.source_revision) {
+          await finish("manual_intervention");
+          continue;
+        }
+        const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), PAYLOAD_AAD)));
+        if (!payload.dualLanguage || payload.lang !== job.source_locale) { await finish("manual_intervention"); continue; }
+        let previous = [];
+        if (context.revision) {
+          const bytes = await unseal(keys, unb64(context.revision.payload_enc), aad);
+          if (await sha256Hex(bytes) !== context.revision.payload_sha256) throw new Error("Translation revision integrity");
+          previous = JSON.parse(new TextDecoder().decode(bytes));
+        }
+        if (job.stage === "translation") {
+          const adapter = fixtureAdapter(payload.lang, job.attempt);
+          const result = await processTranslationFields({ schema, answers: payload.answers, previous, adapter, attempt: job.attempt });
+          if (adapter) {
+            // Predetermined fixture translations are reviewed synthetic inputs, never live review decisions.
+            for (const item of result.rows) if (item.status === "review_required") {
+              Object.assign(item, { status: "reviewed", reviewedBy: "synthetic-fixture", reviewedAt: payload.submittedAt });
+            }
+          }
+          await finish(result.status === "complete" || (adapter && result.status === "review_required") ? "advance" : result.status, result.rows);
+        } else if (job.stage === "render") {
+          const agreementEvidence = await capturedAgreements(keys, payload);
+          const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
+          const meta = { applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang],
+            formVersion: row.form_version, acks: payload.acks, parent2Mode: payload.parent2Mode,
+            signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
+            v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
+              consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } };
+          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta },
+            { translations: previous, agreementEvidence, generatedAt: new Date().toISOString() });
+          const documents = [];
+          for (const kind of ["ohio", "h2h"] as const) {
+            const bytes: Uint8Array = pair[kind].bytes;
+            const digest = await sha256Hex(bytes);
+            const path = `translations/${row.reference}/${digest}.${kind}.en.pdf.enc`;
+            await storagePut(path, await seal(keys, bytes, aad + ":" + kind + ":" + digest));
+            documents.push({ kind, sha256: digest, object_path: path, byte_count: bytes.length,
+              template_version: "dual-pdf-1", dictionary_version: payload.contractVersion,
+              agreement_versions: Object.fromEntries(payload.agreements.map((a: any) => [a.kind, a.version])) });
+          }
+          await rpc("enrollment_translation_documents_p1", { p_id: job.application_id, p_lease: job.lease_id, p_documents: documents });
+        } else if (job.stage === "delivery") {
+          const docs = context.documents as { kind: "ohio" | "h2h"; object_path: string; sha256: string; byte_count: number; created_at: string }[];
+          if (docs.length !== 2) throw new Error("Missing counterpart pair");
+          if (Date.now() - Math.min(...docs.map(doc => Date.parse(doc.created_at))) >= 23 * 3600 * 1000) {
+            await finish("manual_intervention");
+            continue;
+          }
+          const files = docs.map(doc => ({ ...doc, filename: enrollmentDocumentName(row.reference, doc.kind, "en"), bytes: doc.byte_count }));
+          const parts = packetParts([], files) as (typeof files)[];
+          const cfg = mailCfg();
+          const receipt: Record<string, string> = {};
+          for (const [i, part] of parts.entries()) {
+            const attachments = [];
+            for (const doc of part) {
+              const bytes = await unseal(keys, await storageGet(doc.object_path), aad + ":" + doc.kind + ":" + doc.sha256);
+              if (bytes.length !== doc.byte_count || await sha256Hex(bytes) !== doc.sha256) throw new Error("Counterpart PDF integrity");
+              attachments.push({ filename: doc.filename, content: b64(bytes) });
+            }
+            const sent = await sendResend(cfg, { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo,
+              subject: `English enrollment records — ${row.reference}${parts.length > 1 ? ` — ${i + 1}/${parts.length}` : ""}`,
+              text: "English administrative counterparts to the original enrollment records already delivered. Confidential enrollment records.",
+              attachments }, `heart-to-heart/enrollment-english/${row.reference}/${i + 1}`);
+            if (!sent.ok || !sent.id) throw new Error("Counterpart delivery requires retry");
+            receipt[String(i + 1)] = sent.id;
+          }
+          await rpc("enrollment_translation_delivered_p1", { p_id: job.application_id, p_lease: job.lease_id, p_receipt: receipt });
+        }
+      } catch {
+        await finish("retry").catch(() => {});
+      }
+    }
+  }
 }
 const accessUrl = (lang: string, token: string) => `${siteBase()}/${lang === "en" ? "" : lang + "/"}register/documents/#t=${token}`;
 
@@ -491,10 +632,11 @@ async function submit(req: Request, origin: string | null) {
   const signatures = [s1.ok ? { ...s1.sig, relation: s1.sig.relation || String(answers["p1.rel"] ?? "") } : null, s2].filter(Boolean);
   const acksKept = acks.filter((a) => VA(answers, S).some((v: any) => v.id === a));
   const formVersion = current ? FORM_VERSION : LEGACY_VERSION;
+  const dualLanguage = current && body.lang !== "en" && body.mediaVersion === MEDIA_CONSENT_VERSION && env("H2H_DUAL_LANGUAGE_PDFS") === "true";
   // 1.3.0: the exact agreement text shown to the family (their language + English), hashed; stored encrypted, append-only.
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {
-    const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion,
+    const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
       card: cardIn ? { name: cardIn.name, masked: maskPanPlain(cardIn.number), expM: cardIn.expM, expY: cardIn.expY } : null });
     for (const r of recs) {
       const sha = await sha256Hex(utf8(r.text));
@@ -509,6 +651,7 @@ async function submit(req: Request, origin: string | null) {
   // rows (already encrypted, with their hashes), the upload-session binding, and the payment-source choice. No card number is ever in here.
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
+    ...(dualLanguage ? { dualLanguage: true } : {}),
     ...(current ? { contractVersion: CONTRACT.version, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
@@ -556,6 +699,7 @@ async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "12
   if (!configured()) return 0;
   const refs: string[] = (await rpc("enrollment_unfinished_p1", { p_older_than_seconds: minAge, p_limit: limit })) ?? [];
   for (const r of refs) await processApplication(r).catch(() => {});
+  if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => {});
   return refs.length;
 }
 
@@ -700,6 +844,49 @@ async function admin(req: Request, origin: string | null) {
   if (!secret || !safeEqual(req.headers.get("x-admin-secret") ?? "", secret)) return json({ ok: false }, 401, origin);
   const b = await req.json().catch(() => ({}));
   const ref = typeof b.reference === "string" ? b.reference : "";
+  if (b.action === "correctTranslation" && REF_RE.test(ref)) {
+    const actor = await staffUser(req);
+    if (!actor) return json({ ok: false, error: "unauthorized" }, 401, origin);
+    if (!Array.isArray(b.fields) || b.fields.length < 1 || b.fields.length > 218 || !Number.isSafeInteger(b.revision)) {
+      return json({ ok: false, error: "invalid_correction" }, 400, origin);
+    }
+    const row = await rpc("enrollment_get_p1", { p_reference: ref });
+    if (!row) return json({ ok: false, error: "unavailable" }, 404, origin);
+    const review = await rpc("enrollment_translation_review_p1", { p_id: row.id });
+    if (!review || review.source_revision !== await sha256Hex(utf8(row.payload_enc))
+      || (review.revision?.revision ?? 0) !== b.revision) return json({ ok: false, error: "review_changed" }, 409, origin);
+    const keys = await getKeys();
+    const record = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), PAYLOAD_AAD)));
+    const aad = "h2h-enrollment-translations-v1:" + row.id + ":" + review.source_revision;
+    let prior: any[] = [];
+    if (review.revision) {
+      const bytes = await unseal(keys, unb64(review.revision.payload_enc), aad);
+      if (await sha256Hex(bytes) !== review.revision.payload_sha256) return json({ ok: false, error: "integrity" }, 500, origin);
+      prior = JSON.parse(new TextDecoder().decode(bytes));
+    }
+    const sourceKey = (value: any) => JSON.stringify([value?.field, value?.record, value?.sourceHash]);
+    const sources = new Map((await translationSources(schema, record.answers)).map(source => [sourceKey(source), source]));
+    const results = new Map(prior.map(value => [sourceKey(value), value]));
+    const seen = new Set();
+    try {
+      for (const value of b.fields) {
+        const key = sourceKey(value);
+        const source = sources.get(key);
+        if (!source || seen.has(key) || value.uncertain || value.sourceLanguage === "unknown") throw new Error("Invalid correction");
+        seen.add(key);
+        const correction = validateTranslation(source, value, "manual");
+        results.set(key, { ...correction, status: correction.status === "not_required" ? "not_required" : "reviewed",
+          reviewedAt: new Date().toISOString(), reviewedBy: actor.id });
+      }
+    } catch {
+      return json({ ok: false, error: "invalid_correction" }, 400, origin);
+    }
+    const bytes = utf8(JSON.stringify([...results.values()]));
+    const saved = await rpc("enrollment_translation_correct_p1", { p_application: row.id, p_revision: b.revision,
+      p_payload: b64(await seal(keys, bytes, aad)), p_sha256: await sha256Hex(bytes), p_actor: "staff:" + actor.id });
+    if (saved && env("H2H_DUAL_LANGUAGE_PDFS") === "true") background(sweepTranslations(2).catch(() => {}));
+    return json({ ok: Boolean(saved) }, saved ? 202 : 409, origin);
+  }
   if (b.action === "resend" && REF_RE.test(ref)) return json(await processApplication(ref, { force: Boolean(b.force) }), 200, origin);
   if (b.action === "status" && REF_RE.test(ref)) {
     const row = await rpc("enrollment_get_p1", { p_reference: ref }); if (!row) return json({ ok: false }, 404, origin);

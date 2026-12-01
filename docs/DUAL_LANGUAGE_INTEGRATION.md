@@ -1,0 +1,27 @@
+# Dual-language enrollment backend
+
+## Workflow
+
+The existing submission endpoint accepts and seals one canonical application. An opt-in setting, `H2H_DUAL_LANGUAGE_PDFS=true`, selects the new path for prospective current-format foreign-language applications carrying the applicable media wording identifier. English, legacy forms and previously accepted applications retain their existing generation path.
+
+Originals share the existing PDF toolkit, schema, approved dictionaries and document mapping. Original PDFs render the family's applicable fields and accepted wording in the form language, with Arabic layout and shaping. They preserve signer evidence. PDF-only labels and the original report arrangement are supplied by the localized renderer and should be included in independent equivalence and language review.
+
+The same encrypted storage bucket holds both pairs. One database transaction records original PDF checksums, original representations, and the qualified translation job. The original PDFs are sent through the existing Director workflow with existing supporting files. Parent confirmation and download routes continue exposing only the original pair. The existing sweeper claims queued translation jobs after Director acceptance of the original packet. It processes field-level translations, snapshots progress in encrypted revisions, writes the counterpart pair under separate object paths, and sends an English-only follow-up through the existing Resend configuration. Existing supporting attachments are sent only through the original workflow. The English pair is sent in a separate follow-up even when available immediately.
+
+Jobs are scoped to the application and encrypted source digest. Updates check a database lease. Temporary failures receive five scheduled retries, at 5 minutes, 15 minutes, 1 hour, 4 hours and 12 hours. Resend idempotency keys are stable for each numbered follow-up part. Delivery outside the idempotency safety window requires operator reconciliation. An exceptional correction uses an existing backend operator and staff authorization, checks field hashes and the current revision, and appends a new encrypted snapshot. There is no staff UI. Already-English text is retained. Unresolved or high-risk translation is withheld from completed English delivery until resolved. The original delivery does not depend on translation completion.
+
+## Local verification
+
+The 18-document review set comes from five synthetic submissions to the actual Deno function with embedded PostgreSQL and loopback-only Storage, Auth and Resend stand-ins. The French fixture initially fails one field and resumes via the existing sweep. Tests compare parent bytes to delivered originals, reject counterpart downloads on the parent route, check checksums and encrypted counterpart storage, and exercise the existing PDF evidence and queue restrictions. The fixture adapter cannot call an external service. Its lookup requires a synthetic exact-text fixture in an explicitly loopback-only environment. These tests do not measure translation quality.
+
+The localized original layout uses the schema and Ohio/center field mapping while the English pair uses the existing detailed templates. Independent review should compare PDF-only administrative notes and local-language phrasing against the forms and approved operating requirements. The new code does not assert regulatory acceptance of translated copies.
+
+## Provider recommendation
+
+Evaluate Google Cloud Translation Advanced with pretrained NMT via the US multi-regional endpoint. It covers Spanish, French, Arabic and Swahili to English. Google documents regional processing controls and states that Cloud Translation customer content is not used to improve its models. Use a dedicated least-privilege service identity, regional endpoint, request quotas and field-level adapter. Approve the applicable data-processing terms, retention/logging settings and safeguards for identifiers embedded in free text before implementation. Independently validate high-risk and mixed-language examples. [Language support](https://docs.cloud.google.com/translate/docs/languages) · [Data usage](https://docs.cloud.google.com/translate/data-usage) · [Regional endpoints](https://docs.cloud.google.com/translate/docs/advanced/endpoints)
+
+Public standard NMT pricing lists a monthly credit covering 500,000 characters and $20 per million above it. For illustration, 100 foreign-language applications at 2,000 billable characters each would use 200,000 characters monthly, or about $0 within an unused credit. One million monthly would cost about $10 after that credit. Include additional detection and retry volume, shared project usage, taxes and any other paid services in the estimate. [Pricing](https://cloud.google.com/products/translate/pricing)
+
+## Release and rollback
+
+Preserve the corrective baseline and apply the additive registry and integration migrations before any future authorized enablement. Verify that the deployed website sends the matching consent and contract identifiers. The fixture adapter is for local tests. The eligible production provider and credentials require separate approval and integration. Keep the new processing setting off while review is pending. A later rollback can disable new intake into this workflow and pause translation sweep without deleting secured records or queued work. Continue serving existing parent PDF paths and checksums. Avoid rolling back database objects underneath accepted prospective applications.
