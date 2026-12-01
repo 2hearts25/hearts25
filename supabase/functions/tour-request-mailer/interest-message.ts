@@ -14,7 +14,7 @@ export function interestMessage(adultName: string) {
     ["Free childcare for eligible families", "We proudly welcome families participating in Ohio's Publicly Funded Child Care (PFCC) program."],
     ["No application fee", "Getting started is easy."],
     ["Free meals", "Provided for children in our care."],
-    ["Free school transportation", "School pickup offered within 10 miles of our center, subject to route availability."],
+    ["Free school transportation", "School pickup offered within 10 miles of our center, subject to eligible schools and route availability."],
     ["Homework assistance", "Dedicated homework time and support for school-age children."],
     ["Toddler potty training", "Encouraging independence through patient, supportive care."],
     ["Wraparound services", "Helping families navigate public benefits and access community resources."],

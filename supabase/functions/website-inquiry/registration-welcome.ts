@@ -27,7 +27,7 @@ export function registrationMessage(adultName: string, preferred: string) {
   const thanks = "Thank you for choosing Heart to Heart Enrichment Center. We have received your online registration and are excited to get to know you and your family.";
   const belief = "At Heart to Heart, we believe childcare is about more than providing a place for children to spend their day. It's about creating a nurturing environment where children can learn, grow and belong, while supporting their families along the way.";
   const heading = "More than childcare — we're here for your whole family.";
-  const benefits = ["Free childcare tuition for eligible families.", "Free meals for children in our care.", "Free school transportation, with school pickup offered within 10 miles, subject to route availability.", "Dedicated homework time and assistance.", "Toddler potty training support.", "Wraparound services and assistance navigating public benefits."];
+  const benefits = ["Free childcare tuition for eligible families.", "Free meals for children in our care.", "Free school transportation, with school pickup offered within 10 miles, subject to eligible schools and route availability.", "Dedicated homework time and assistance.", "Toddler potty training support.", "Wraparound services and assistance navigating public benefits."];
   const next = "Our team will contact you to discuss availability, your family's childcare needs, required enrollment paperwork and the next steps in the enrollment process.";
   const explore = "In the meantime, we invite you to explore our programs and learn more about our center at hearts25.com.";
   const help = "If you have any questions or need assistance, simply reply to this email or call us at (216) 938-6771. We're here to help!";
