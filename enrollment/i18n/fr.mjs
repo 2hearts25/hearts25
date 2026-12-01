@@ -334,6 +334,7 @@ const base = {
     "st.when": { before: "Du centre à l’école le matin", after: "De l’école au centre l’après-midi", both: "Les deux" },
   },
   acks: {
+    authority: "Je confirme que je suis autorisé à inscrire cet enfant.",
     accuracy: "Je confirme que les informations de cette demande sont exactes et complètes à ma connaissance, et que j’informerai rapidement Heart to Heart de tout changement.",
     esign: "J’accepte que mon nom saisi ou ma signature dessinée constitue ma signature électronique légale, avec le même effet qu’une signature manuscrite.",
     emtrans: "Je confirme mon choix ci-dessus concernant le transport d’urgence.",

@@ -42,6 +42,7 @@ export const docsOf = id => {
   throw new Error('unclassified field: ' + id);
 };
 export const ackDocs = {
+  authority: [H2H],
   accuracy: B, esign: B,                       // statements the signer makes about the whole application
   emtrans: O, topical: O, conscience: O,                    // state-form items
   pickup: H, school: H, media: H, receipts: H, pending: H,  // centre agreements (pending names the center contract and documents, so it prints only in the center PDF)

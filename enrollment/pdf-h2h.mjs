@@ -235,7 +235,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('Authorization may be changed or withdrawn by contacting the Director; every change is kept in a private consent history. Declining optional communications does not affect enrollment, eligibility or care, and essential care and safety communications are separate from newsletter preferences. No automated text messaging is active.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   const acked = new Set(meta.acks || []);
   k.section(null, 'Signing acknowledgments, electronic signatures and administrator fields');
-  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(H2H)) {
+  for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(H2H) && (a.id !== 'authority' || acked.has(a.id))) {
     k.tick(meta.rendering?.signedAcks.get(a.id) ?? en.acks[a.id], acked.has(a.id));
   }
   await k.signatures();

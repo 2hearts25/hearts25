@@ -3155,6 +3155,10 @@
    "src": "NEW2,P6,A§20"
   },
   {
+   "id": "authority",
+   "src": "Management consolidation authorization"
+  },
+  {
    "id": "esign",
    "src": "A§20"
   },

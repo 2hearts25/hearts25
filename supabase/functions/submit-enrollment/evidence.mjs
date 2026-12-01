@@ -79,7 +79,7 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, cap
       ? [{ kind: 'media-consent', version: MEDIA_CONSENT_VERSION, language: lang, status: 'choices_recorded', ...media }] : []),
     ...(captureCommunications ? [{ kind: 'communications', version: Object.values(CONSENT_WORDING).join('/'),
       language: lang, status: 'choices_recorded', ...communications() }] : []),
-    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + ACKNOWLEDGMENT_WORDING + ')', language: lang, status: 'accepted', ...ack },
+    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + (acks.includes('authority') ? 'R3' : ACKNOWLEDGMENT_WORDING) + ')', language: lang, status: 'accepted', ...ack },
   ];
 }
 
