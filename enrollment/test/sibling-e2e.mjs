@@ -515,6 +515,9 @@ try {
     const words = (await Promise.all(driveFiles.map(file => pdfText(file.bytes)))).join(' ');
     assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
     assert.ok(words.replace(/\s+/g, ' ').includes('I confirm that I am authorized to enroll this child.'));
+    assert.ok(words.includes('PPC-2026.12-R4'));
+    assert.ok(words.includes('H2H-01') && words.includes('v2.6'));
+    assert.ok(!words.includes('Coming soon — no revision issued'));
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
       for (const field of ['h.allergyDesc', 'h.dietDesc', 'pu.restrictText', 'f.arrangements']) {
         assert.ok(!other[field] || !words.includes(other[field]), 'PDF excludes sibling ' + field);
