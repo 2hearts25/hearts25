@@ -1,0 +1,44 @@
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+
+export async function startDriveMock() {
+  let sequence = 0;
+  const files = new Map();
+  const server = createServer(async (req, res) => {
+    const send = (status, body) => {
+      res.writeHead(status, { 'Content-Type': Buffer.isBuffer(body) ? 'application/pdf' : 'application/json' });
+      res.end(Buffer.isBuffer(body) ? body : JSON.stringify(body));
+    };
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/token') return send(200, { access_token: 'mock-drive', expires_in: 3600 });
+    if (req.headers.authorization !== 'Bearer mock-drive') return send(401, {});
+    if (url.pathname.endsWith('/generateIds')) return send(200, { ids: ['mock-' + ++sequence] });
+    if (req.method === 'GET') {
+      const file = files.get(url.pathname.split('/').at(-1));
+      if (!file) return send(404, {});
+      return send(200, url.searchParams.get('alt') === 'media' ? file.bytes : file.metadata);
+    }
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    let metadata, bytes;
+    if (url.pathname.startsWith('/upload/')) {
+      const boundary = req.headers['content-type'].split('boundary=')[1];
+      const opening = Buffer.from('\r\n\r\n');
+      const divider = Buffer.from('\r\n--' + boundary + '\r\nContent-Type: application/pdf\r\n\r\n');
+      const closing = Buffer.from('\r\n--' + boundary + '--\r\n');
+      const split = body.indexOf(divider);
+      metadata = JSON.parse(body.subarray(body.indexOf(opening) + opening.length, split));
+      bytes = body.subarray(split + divider.length, body.length - closing.length);
+    } else {
+      metadata = JSON.parse(body);
+    }
+    if (files.has(metadata.id)) return send(409, {});
+    Object.assign(metadata, { ownedByMe: true, shared: false, trashed: false,
+      ...(bytes ? { sha256Checksum: createHash('sha256').update(bytes).digest('hex') } : {}) });
+    files.set(metadata.id, { metadata, bytes });
+    return send(200, metadata);
+  });
+  await new Promise(resolve => server.listen(9495, '127.0.0.1', resolve));
+  return { files, close: () => server.close() };
+}

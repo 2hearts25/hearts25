@@ -9,6 +9,7 @@ import * as fontkit from "npm:fontkit@2.0.4"; // upstream build: the @pdf-lib/fo
 // ---- 1.3.0-E2 modules
 import { buildEnglishCounterpartPdfs, buildEnrollmentPdfs, h2hFilename, ohioFilename } from "./pdf.mjs";
 import { buildLocalizedOriginalPdfs, enrollmentDocumentName } from "./pdf-original.mjs";
+import { archiveEnrollmentDocuments, createEnrollmentDrive } from "./drive-archive.mjs";
 import { createGoogleTranslator } from "./google-translation.mjs";
 import { createLocalFixtureTranslator } from "./local-translation-fixture.ts";
 import { processTranslationFields, translationSources, validateTranslation } from "./translation.mjs";
@@ -700,11 +701,51 @@ async function submit(req: Request, origin: string | null) {
   return json({ ok: true, reference: res.reference, duplicate: Boolean(res.duplicate) }, 201, origin);
 }
 
+type ArchiveDocument = {
+  application_id: string; reference: string; created_at: string; kind: "ohio" | "h2h"; language: string;
+  object_path: string; sha256: string; classification: string; source_revision: string; localized: boolean;
+};
+
+let enrollmentDrive: ReturnType<typeof createEnrollmentDrive> | undefined;
+let driveSweep: Promise<void> | undefined;
+function sweepDrive(limit: number) {
+  return driveSweep ??= processDriveArchive(limit).finally(() => { driveSweep = undefined; });
+}
+
+async function processDriveArchive(limit: number) {
+  if (env("H2H_DRIVE_ARCHIVE_ENABLED") !== "true") return;
+  const since = env("H2H_DRIVE_ARCHIVE_SINCE");
+  if (!since || !Number.isFinite(Date.parse(since))) throw new Error("Drive archive start date required");
+  const archive = env("H2H_DRIVE_ARCHIVE_NAME", "Heart to Heart — Enrollment Records");
+  const docs: ArchiveDocument[] = await rpc("enrollment_drive_due_p1", { p_archive: archive, p_since: since, p_limit: limit });
+  if (!docs.length) return;
+  const keys = await getKeys();
+  const drive = enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON"));
+  await archiveEnrollmentDocuments({
+    drive, archive, docs,
+    reserve: (key: string, id: string | null) => rpc("enrollment_drive_reserve_p1", { p_archive: archive, p_key: key, p_id: id }),
+    finish: (doc: ArchiveDocument, success: boolean) => rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),
+    read: async (doc: ArchiveDocument) => {
+      const aad = doc.classification === "translation"
+        ? "h2h-enrollment-translations-v1:" + doc.application_id
+          + ":" + doc.source_revision + ":" + doc.kind + ":" + doc.sha256
+        : pdfAad(doc.reference, doc.kind);
+      const bytes = await unseal(keys, await storageGet(doc.object_path), aad);
+      if (await sha256Hex(bytes) !== doc.sha256) throw new Error("Archive source integrity");
+      return bytes;
+    },
+    filename: (doc: ArchiveDocument) => doc.localized
+      ? enrollmentDocumentName(doc.reference, doc.kind, doc.language)
+      : doc.kind === "ohio" ? ohioFilename(doc.reference) : h2hFilename(doc.reference),
+  });
+}
+
 async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "120"))) {
   if (!configured()) return 0;
   const refs: string[] = (await rpc("enrollment_unfinished_p1", { p_older_than_seconds: minAge, p_limit: limit })) ?? [];
   for (const r of refs) await processApplication(r).catch(() => {});
   if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => {});
+  await sweepDrive(limit).catch(() => {});
   return refs.length;
 }
 
