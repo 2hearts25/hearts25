@@ -111,7 +111,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
   };
 }
 
-export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submittedAt }) {
+export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName }) {
   const folders = new Map();
   async function stableId(key) {
     return await reserve(key, null) ?? await reserve(key, await drive.generateId());
@@ -137,7 +137,10 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
   for (const doc of docs) {
     try {
       const bytes = await read(doc);
-      const submitted = await submittedAt(doc);
+      const { submittedAt: submitted, firstName, lastName } = await submission(doc);
+      if (typeof firstName !== "string" || !firstName.trim() || typeof lastName !== "string" || !lastName.trim()) {
+        throw new Error("Invalid original child name");
+      }
       if (typeof submitted !== 'string' || !Number.isFinite(Date.parse(submitted))) throw new Error('Invalid original submission date');
       const parts = archiveDate.formatToParts(new Date(submitted));
       const year = parts.find(part => part.type === 'year').value;
@@ -148,7 +151,16 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
       }
       const yearFolder = await folder(year, year, rootId);
       const monthFolder = await folder(year + '/' + month, month, yearFolder);
-      const parent = await folder(year + '/' + month + '/' + doc.reference, doc.reference, monthFolder);
+      const childName = lastName + ', ' + firstName;
+      const owner = await claimChildName(monthFolder, childName, doc.reference);
+      const name = owner === doc.reference ? childName : childName + ' (' + doc.reference + ')';
+      // A child folder belongs to one application, even when names are identical.
+      const applicationKey = 'folder:application:' + doc.reference;
+      const parent = await stableId(applicationKey);
+      if (!folders.has(applicationKey)) {
+        await drive.ensure({ id: parent, name, parent: monthFolder });
+        folders.set(applicationKey, parent);
+      }
       const id = await stableId('pdf:' + doc.object_path);
       await drive.ensure({ id, name: filename(doc), parent, bytes, sha256: doc.sha256 });
       await finish(doc, true);

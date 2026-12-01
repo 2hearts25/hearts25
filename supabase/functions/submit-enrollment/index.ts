@@ -726,21 +726,24 @@ async function processDriveArchive(limit: number) {
   if (!docs.length) return;
   const keys = await getKeys();
   const drive = enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON"));
-  const timestamps = new Map<string, Promise<string>>();
+  const submissions = new Map<string, Promise<{ submittedAt: string; firstName: string; lastName: string }>>();
   await archiveEnrollmentDocuments({
     drive, rootId, rootName: rootId === OPERATIONAL_DRIVE_ROOT ? OPERATIONAL_DRIVE_NAME : undefined, docs,
-    submittedAt: (doc: ArchiveDocument) => {
-      let timestamp = timestamps.get(doc.application_id);
-      if (!timestamp) {
-        timestamp = (async () => {
+    claimChildName: async (monthId: string, name: string, reference: string) => rpc("enrollment_drive_reserve_p1", {
+      p_archive: rootId + ":child-names", p_key: await hmacHex(keys, "drive-child-name", JSON.stringify([monthId, name])), p_id: reference,
+    }),
+    submission: (doc: ArchiveDocument) => {
+      let submission = submissions.get(doc.application_id);
+      if (!submission) {
+        submission = (async () => {
           const row = await rpc("enrollment_get_p1", { p_reference: doc.reference });
           if (row?.id !== doc.application_id || !row.payload_enc) throw new Error("Archive submission unavailable");
           const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), PAYLOAD_AAD)));
-          return payload.submittedAt;
+          return { submittedAt: payload.submittedAt, firstName: payload.answers?.["c.first"], lastName: payload.answers?.["c.last"] };
         })();
-        timestamps.set(doc.application_id, timestamp);
+        submissions.set(doc.application_id, submission);
       }
-      return timestamp;
+      return submission;
     },
     reserve: (key: string, id: string | null) => rpc("enrollment_drive_reserve_p1", { p_archive: archive, p_key: key, p_id: id }),
     finish: (doc: ArchiveDocument, success: boolean) => rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),

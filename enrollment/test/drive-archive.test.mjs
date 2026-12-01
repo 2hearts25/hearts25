@@ -19,12 +19,16 @@ test('archive uses the Eastern submission month and reuses folders under the con
     async generateId() { return 'new-' + ++next; },
     async ensure(item) { puts.push(item); },
   };
+  const claims = new Map();
   const docs = [
     { reference: 'WINTER', object_path: 'winter-ohio', created_at: '2026-02-01T08:00:00Z', submitted: '2026-02-01T04:59:59Z' },
     { reference: 'WINTER', object_path: 'winter-h2h', created_at: '2026-02-01T08:00:00Z', submitted: '2026-02-01T04:59:59Z' },
     { reference: 'SUMMER', object_path: 'summer-ohio', created_at: '2026-07-01T09:00:00Z', submitted: '2026-07-01T03:59:59Z' },
     { reference: 'FUTURE', object_path: 'future-ohio', submitted: '2028-03-15T12:00:00Z' },
   ];
+  for (const kind of ['ohio', 'h2h', 'ohio-en', 'h2h-en']) {
+    docs.push({ reference: 'SECOND', object_path: 'second-' + kind, submitted: '2026-01-15T12:00:00Z' });
+  }
   const finishes = [];
   const input = {
     drive, rootId: 'configured-root', rootName: 'Confidential Enrollment Records', docs,
@@ -35,15 +39,27 @@ test('archive uses the Eastern submission month and reuses folders under the con
     finish: async (doc, success) => { finishes.push([doc.object_path, success]); },
     read: async () => new Uint8Array([1]),
     filename: doc => doc.object_path + '.pdf',
-    submittedAt: async doc => doc.submitted,
+    submission: async doc => ({
+      submittedAt: doc.submitted, firstName: doc.reference === 'SUMMER' ? '雪' : 'Élodie',
+      lastName: doc.reference === 'SUMMER' ? '王' : 'García',
+    }),
+    claimChildName: async (parent, name, reference) => {
+      const key = JSON.stringify([parent, name]);
+      if (!claims.has(key)) claims.set(key, reference);
+      return claims.get(key);
+    },
   };
   await archiveEnrollmentDocuments(input);
-  assert.deepEqual(puts.filter(item => !item.bytes).map(({ name }) => name), ['WINTER', 'June', 'SUMMER', '2028', 'March', 'FUTURE']);
+  assert.deepEqual(puts.filter(item => !item.bytes).map(({ name }) => name), ['García, Élodie', 'June', '王, 雪', '2028', 'March', 'García, Élodie', 'García, Élodie (SECOND)']);
   assert.equal(ids.get('folder:2026'), 'existing-year');
   assert.equal(ids.get('folder:2026/January'), 'existing-january');
-  assert.equal(puts.find(item => item.name === 'WINTER').parent, ids.get('folder:2026/January'));
-  assert.equal(puts.find(item => item.name === 'SUMMER').parent, ids.get('folder:2026/June'));
+  assert.equal(puts.find(item => item.name === 'García, Élodie').parent, ids.get('folder:2026/January'));
+  assert.equal(puts.find(item => item.name === '王, 雪').parent, ids.get('folder:2026/June'));
   assert.deepEqual(finishes, docs.map(doc => [doc.object_path, true]));
+  for (const [reference, count] of [['WINTER', 2], ['SECOND', 4]]) {
+    const parent = ids.get('folder:application:' + reference);
+    assert.equal(puts.filter(item => item.bytes && item.parent === parent).length, count);
+  }
   const allocated = next;
   await archiveEnrollmentDocuments(input);
   assert.equal(next, allocated, 'a later sweep retains the previously reserved IDs');
