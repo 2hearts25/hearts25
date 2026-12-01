@@ -64,7 +64,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('This is a REQUEST for transportation between the child’s school and the center only. The Director confirms whether it is available for the school and route; the application does not guarantee it. Routine transportation and field trip safety: OAC 5180:2-12-14.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.para('Field trips are not covered by this application. Trip-specific permission is completed separately when a trip is scheduled.', { size: 8.5, color: [0.36, 0.4, 0.48] });
   k.section(15, 'Parent handbook acknowledgment');
-  k.printFields({ ids: ['ag.handbook'], pendingIf: pend });
+  k.printFields({ ids: ['ag.handbook', 'ag.appendixC'], pendingIf: pend });
   k.section(16, 'Resources and community services acknowledgment');
   k.printFields({ ids: ['ag.resCommunity'], pendingIf: pend });
   k.section(17, 'Transitioning into the center');
@@ -119,7 +119,8 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('Uploaded files are separate confidential records stored encrypted under this application ID; they are not embedded in this document and are not emailed. Authorized staff open them through the staff document page, where every access is logged. An upload is not a verified record until staff review it.', muted);
 
   k.section(24, 'Outstanding internal documentation');
-  const items = [['ag.handbook', 'Parent Handbook (coming soon — not yet issued)'], ['ag.resCommunity', 'Community resources list'], ['ag.transIn', 'Transition into care information'], ['ag.transWithin', 'Transition within the center information'], ['ag.transOut', 'Transition out of care information']];
+  const versionedReceipts = v.agreements?.some(a => a.kind === 'document-receipts');
+  const items = [['ag.handbook', versionedReceipts ? 'Parent Handbook v2.6' : 'Parent Handbook (coming soon — not yet issued)'], ['ag.appendixC', 'Ohio Licensing Appendix C'], ['ag.resCommunity', 'Community resources list'], ['ag.transIn', 'Transition into care information'], ['ag.transWithin', 'Transition within the center information'], ['ag.transOut', 'Transition out of care information']];
   for (const [id, name] of items) if (d[id] === 'pending') k.tick(`${name} — PENDING (parent asked that it be provided)`, false);
   if (d['ag.wt'] === 'noaccess') k.tick('Withdrawal and Termination Policy — PENDING: parent could not open it and asked for a copy; receipt NOT recorded', false);
   if (d['c.payment'] === 'pfcc') k.tick('PFCC copayment amount and due date — confirm in writing and obtain the parent’s acknowledgment (new revision)', false);
@@ -150,7 +151,9 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Parent/Provider Contract', captured ? contractVersion : `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
   k.kv('Absent Days and Attendance Policy', captured ? captured.attendance.version : `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
   k.kv('Withdrawal and Termination Policy', captured ? captured['withdrawal-termination'].version : `${POLICIES.withdrawal.revision} (effective ${POLICIES.withdrawal.effectiveDate})`);
-  k.kv('Parent Handbook', 'Coming soon — no revision issued');
+  k.kv('Parent Handbook', versionedReceipts ? 'H2H-01 v2.6 — effective upon approval and delivery' : 'Coming soon — no revision issued');
+  if (captured?.['document-receipts']) printEvidence('document-receipts');
+  else if (v.receiptTextEn) for (const line of v.receiptTextEn.split('\n')) k.para(line);
   k.kv('Language of the agreements accepted', `${meta.languageName || meta.language}. This record prints the English source; the exact ${meta.languageName || meta.language} text the family accepted is retained, encrypted and unalterable, under this application ID.`);
   for (const a of v.agreements || []) k.kv(`Evidence — ${a.kind}`, `${a.version} · ${a.status} · SHA-256 ${String(a.sha256).slice(0, 16)}…`);
 
@@ -160,7 +163,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   if (captured) printEvidence('contract');
   else {
     k.kv('Contract status', meta.contractStatus || CONTRACT_STATUS, { pending: pendingSections().length > 0 });
-    const view = contractView(en, d);
+    const view = contractView(en, d, contractVersion);
     for (const sec of view.sections) {
       k.sub(`${sec.title} — ${sec.status === 'final' ? 'IN EFFECT' : 'NOT YET IN EFFECT'}`);
       if (sec.note) k.para(sec.note, muted);

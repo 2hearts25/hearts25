@@ -187,8 +187,9 @@ export default {
         "Heart to Heart brindará el cuidado de acuerdo con este contrato y la información que usted proporcionó, y cumplirá las políticas que usted reconoce en esta solicitud y las reglas de Ohio que se aplican a los centros de cuidado infantil.",
         "Usted se compromete a cooperar con las políticas generales de Heart to Heart y a cumplir sus responsabilidades según lo establecido en este contrato y en esta solicitud.",
         "Usted es responsable de recoger a su hijo/a a tiempo (vea “Recogida tardía”) y de pagar los montos que le correspondan según este contrato, como su copago semanal de PFCC.",
-        "El Manual para familias aún no está disponible. Las reglas del manual no se aplican hasta que Heart to Heart se lo entregue."
-      ]
+        "El Manual para familias entra en vigor tras su aprobación y entrega a la familia."
+      ],
+      "legacyHandbook": "El Manual para familias aún no está disponible. Las reglas del manual no se aplican hasta que Heart to Heart se lo entregue."
     },
     "attendance": {
       "title": "Asistencia y ausencias",

@@ -187,8 +187,9 @@ export default {
         "Heart to Heart assurera la garde conformément au présent contrat et aux renseignements que vous avez fournis, et respectera les politiques que vous reconnaissez dans cette demande ainsi que les règles de l’Ohio applicables aux centres de garde d’enfants.",
         "Vous vous engagez à coopérer avec les politiques générales de Heart to Heart et à assumer vos responsabilités telles qu’énoncées dans ce contrat et dans cette demande.",
         "Vous êtes responsable de venir chercher votre enfant à l’heure (voir « Retard pour venir chercher votre enfant ») et de payer les montants qui s’appliquent à vous selon ce contrat, comme votre quote-part hebdomadaire PFCC.",
-        "Le guide des parents n’est pas encore disponible. Ses règles ne s’appliquent à vous que lorsque Heart to Heart vous le remet."
-      ]
+        "Le Guide des parents entre en vigueur après son approbation et sa remise à la famille."
+      ],
+      "legacyHandbook": "Le guide des parents n’est pas encore disponible. Ses règles ne s’appliquent à vous que lorsque Heart to Heart vous le remet."
     },
     "attendance": {
       "title": "Présence et absences",

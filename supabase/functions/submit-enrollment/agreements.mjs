@@ -24,12 +24,22 @@ export const POLICIES = {
   attendance: { id: 'attendance', title: 'Absent Days and Attendance Policy', revision: 'approved 2026-11-24 (wording R2)', effectiveDate: '2026-11-24', approvedBy: 'Management, 11/24/2026' },
   // The approved Withdrawal and Termination Policy is published in the Parent Portal (enrollment/document-links.json, id withdrawal-and-termination).
   withdrawal: { id: 'withdrawal-and-termination', title: 'Withdrawal and Termination Policy', revision: 'v1.1', effectiveDate: '2026-12-01', approvedBy: 'Management (published in the Parent Portal)' },
-  handbook: { id: 'parent-handbook', title: 'Parent Handbook', revision: null, effectiveDate: null, status: 'coming-soon' },
+  handbook: { id: 'parent-handbook', title: 'Parent Handbook', revision: 'v2.6', effectiveDate: null, status: 'upon-approval-and-delivery' },
 };
+
+export const DOCUMENT_RECEIPT_VERSION = 'FAMILY-DOCS-2026.12-R1';
+export const DOCUMENT_RECEIPTS = [
+  {"field":"ag.handbook","id":"parent-handbook","documentId":"H2H-01","revision":"v2.6","effectiveDate":null,"asset":"heart-to-heart-parent-handbook-v2.6.pdf","sha256":"914707a33c1eb6c23999b86420ef6ddf28165c4ac73b82642dc079210b281157"},
+  {"field":"ag.appendixC","id":"ohio-licensing-appendix-c","documentId":"5180:2-12-07 Appendix C","revision":"2026-07-01","effectiveDate":"2026-07-01","asset":"ohio-licensing-appendix-c.pdf","sha256":"7348ee495f09b33cd850aac8685c599eec9d54139c09c554342e2b4e91ad3df4"},
+  {"field":"ag.resCommunity","id":"community-resources","documentId":"H2H-02","revision":"v1.1","effectiveDate":"2026-12-01","asset":"community-resources-v1.1.pdf","sha256":"04bf7ac6dab691d8778c4583a2829d17b5d2cca816d14fb1420bad526c850b02"},
+  {"field":"ag.transIn","id":"transition-into-center","documentId":"H2H-03","revision":"v1.1","effectiveDate":"2026-12-01","asset":"transition-into-center-v1.1.pdf","sha256":"54034e283a74de5edc61e73731d81e6b264f508f1e3401aa1e166d8dea92e4e9"},
+  {"field":"ag.transWithin","id":"transition-within-center","documentId":"H2H-04","revision":"v1.2","effectiveDate":"2026-12-01","asset":"transition-within-center-v1.2.pdf","sha256":"da3b19b21cda56263ad3c0bc8d720dc5729ed49e1365ee52a1a315d37e13fcbb"},
+  {"field":"ag.transOut","id":"transition-out-of-center","documentId":"H2H-05","revision":"v1.1","effectiveDate":"2026-12-01","asset":"transition-out-of-center-v1.1.pdf","sha256":"065a9abd19db456884963ebca3a9402ec76a09557afd437c447984c93e2d0901"},
+];
 
 export const CONTRACT = {
   id: 'parent-provider-contract',
-  version: 'PPC-2026.12-R3',   // online contract revision presented with form 1.3.0-E2 (R2: management activation of 11/25/2026; R3: translated wording, 12/1/2026)
+  version: 'PPC-2026.12-R4',   // Handbook v2.6 and prospective document receipts
   basis: 'Heart to Heart paper Parent/Provider Contract (supplied 11/25/2026), approved policies, and current Ohio PFCC rules',
   // Order = order shown to the family and printed in the Heart to Heart PDF. The contract is the LAST step of the application.
   sections: [

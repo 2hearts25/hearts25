@@ -18,7 +18,7 @@ import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
 import { CONSENT_WORDING, CONTRACT, FORM_VERSION, MEDIA_CONSENT_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
-import { agreementTexts, copayStatus, paymentStatus, reportedTerms } from "./evidence.mjs";
+import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
 // ---- 1.2.0-E1 modules (frozen copy of release 1.2.1)
@@ -170,7 +170,8 @@ function outstandingFor(d: Record<string, any>, docs: { category: string }[]): s
   if (d["d.hcp"] === "pending" && !have.has("health-care-plan")) out.push("Health care plan (DCY 01236)");
   if (d["d.diet"] === "pending" && !have.has("dietary-statement")) out.push("Special-diet medical statement");
   if (d["d.med"] === "pending" && !have.has("medication-authorization")) out.push("Medication authorization (DCY 01217)");
-  if (d["ag.handbook"] === "pending") out.push("Parent Handbook receipt (handbook coming soon)");
+  if (d["ag.handbook"] === "pending") out.push("Parent Handbook receipt — provide the applicable edition and record receipt");
+  if (d["ag.appendixC"] === "pending") out.push("Ohio Appendix C receipt — provide the applicable edition and record receipt");
   for (const [k, n] of [["ag.resCommunity", "Community resources list"], ["ag.transIn", "Transition into care information"], ["ag.transWithin", "Transition within the center information"], ["ag.transOut", "Transition out of care information"]]) if (d[k] === "pending") out.push(n + " receipt");
   if (d["ag.wt"] === "noaccess") out.push("Withdrawal and Termination Policy — parent could not open it; provide a copy");
   if (d["c.payment"] === "pfcc") out.push("PFCC copayment amount and due date — confirm in writing and obtain the parent’s acknowledgment");
@@ -301,17 +302,21 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         if (typeof evidence.textEn !== "string" || await sha256Hex(utf8(evidence.textEn)) !== mediaAgreement.enSha256) throw new Error("media evidence integrity");
         mediaTextEn = evidence.textEn;
       }
+      const hasReceiptEvidence = payload.agreements?.some((record: any) => record.kind === "document-receipts");
+      const captured = payload.dualLanguage || hasReceiptEvidence ? await capturedAgreements(keys, payload) : null;
       const meta = {
         applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
-        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn, contractVersion: payload.contractVersion, consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
+        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
+          receiptTextEn: captured?.["document-receipts"]?.textEn, contractVersion: payload.contractVersion,
+          consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy
         ? await buildLegacyPdfs({ lib, fonts: await getFonts(), schema: schemaLegacy, en: enLegacy, data: payload.answers, meta })
         : payload.dualLanguage
-        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getFonts(), schema, en: I18N[payload.lang], data: payload.answers, meta }, await capturedAgreements(keys, payload))
+        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getFonts(), schema, en: I18N[payload.lang], data: payload.answers, meta }, captured!)
         : await buildEnrollmentPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta });
       ohio = built.ohio.bytes; h2h = built.h2h.bytes;
       const d = new Date(payload.submittedAt), dir = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${row.reference}`;
@@ -640,11 +645,15 @@ async function submit(req: Request, origin: string | null) {
   if (current) {
     const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
       card: cardIn ? { name: cardIn.name, masked: maskPanPlain(cardIn.number), expM: cardIn.expM, expY: cardIn.expY } : null });
-    for (const r of recs) {
+    const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
+      data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now });
+    for (const r of [...recs, receipts]) {
       const sha = await sha256Hex(utf8(r.text));
       agreements.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, sha256: sha, enSha256: await sha256Hex(utf8(r.textEn)) });
       evidenceRows.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, text_sha256: sha, accepted_at: now,
-        payload_enc: b64(await seal(keys, utf8(JSON.stringify({ text: r.text, textEn: r.textEn, signers: signatures.map((s: any) => ({ role: s.role, name: s.name, method: s.method })), submittedAt: now })), "h2h-agreement-v1:" + r.kind)) });
+        payload_enc: b64(await seal(keys, utf8(JSON.stringify({ text: r.text, textEn: r.textEn,
+          ...("receipts" in r ? { receipts: r.receipts } : {}),
+          signers: signatures.map((s: any) => ({ role: s.role, name: s.name, method: s.method })), submittedAt: now })), "h2h-agreement-v1:" + r.kind)) });
     }
     agreementSha = await sha256Hex(utf8(agreements.map((a) => a.sha256).join("|")));
   }

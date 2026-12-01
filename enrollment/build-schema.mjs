@@ -244,6 +244,7 @@ export const schema = {
     ] },
     { id: 'agreements', fields: [
       R('ag.handbook', ['received', 'pending'], { r: 1, src: 'P10,NEW2,A§17', pdf: 'handbook' }),
+      R('ag.appendixC', ['received', 'pending'], { r: 1, src: 'H2H-01 v2.6', pdf: 'handbook' }),
       R('ag.resCommunity', ['received', 'pending'], { r: 1, src: 'P12,A§17', pdf: 'resources' }),
       R('ag.transIn', ['received', 'pending'], { r: 1, src: 'P12,A§17', pdf: 'resources' }),
       R('ag.transWithin', ['received', 'pending'], { r: 1, src: 'P12,A§17', pdf: 'resources' }),
@@ -297,7 +298,7 @@ export const schema = {
     { id: 'pickup', s: yes('pu.has'), src: 'P13,A§8' },
     { id: 'school', s: schoolOn, src: 'P14,A§14' },
     { id: 'media', src: 'P11,A§18' },
-    { id: 'receipts', s: any(eq('ag.handbook', 'received'), eq('ag.resCommunity', 'received'), eq('ag.transIn', 'received'), eq('ag.transWithin', 'received'), eq('ag.transOut', 'received')), src: 'P10,P12,A§17' },
+    { id: 'receipts', s: any(eq('ag.handbook', 'received'), eq('ag.appendixC', 'received'), eq('ag.resCommunity', 'received'), eq('ag.transIn', 'received'), eq('ag.transWithin', 'received'), eq('ag.transOut', 'received')), src: 'P10,P12,A§17' },
     { id: 'conscience', s: eq('d.immun', 'conscience'), src: 'P16,A§19' },
     { id: 'pending', src: 'P1,P9,A§15,A§16' },
   ],

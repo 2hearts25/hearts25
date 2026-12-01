@@ -1,19 +1,22 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPTS, DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
-export function contractView(L, data) {
+export function contractView(L, data, version = CONTRACT.version) {
   const pfcc = data['c.payment'] === 'pfcc';
   return {
     title: L.ct.title,
-    version: CONTRACT.version,
+    version,
     sections: CONTRACT.sections.map(s => ({
       id: s.id, status: s.status,
       title: L.ct[s.id].title,
       label: s.status === 'final' ? L.ui.ctFinal : L.ui.ctPending,
-      paragraphs: s.status === 'final' ? [...L.ct[s.id].p] : [L.ui.ctPendingNote],
+      paragraphs: s.status !== 'final' ? [L.ui.ctPendingNote]
+        : s.id === 'responsibilities' && version !== CONTRACT.version && L.ct[s.id].legacyHandbook
+          ? [...L.ct[s.id].p.slice(0, -1), L.ct[s.id].legacyHandbook]
+          : [...L.ct[s.id].p],
       note: (s.id === 'pfcc' || s.id === 'copayDelinquency') && !pfcc ? L.ui.ctNotPfcc : null,
     })),
   };
@@ -21,6 +24,23 @@ export function contractView(L, data) {
 
 const lines = v => [`${v.title} — ${v.version}`, ...v.sections.flatMap(s => [`## ${s.title} [${s.label}]`, ...(s.note ? [s.note] : []), ...s.paragraphs])].join('\n');
 const choice = (L, id, v) => (v === undefined ? '' : `${L.f[id]}: ${typeof v === 'boolean' ? (v ? L.ui.yes : L.ui.no) : (L.o[id]?.[v] ?? L.o._?.[v] ?? v)}`);
+
+export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt }) {
+  const receipts = DOCUMENT_RECEIPTS.map(({ field, documentId, revision, effectiveDate, sha256 }) => {
+    const received = data[field] === 'received' && acks.includes('receipts');
+    return {
+      field, documentId, revision, effectiveDate, sha256, documentLanguage: 'en-US',
+      status: received ? 'parent_reported_received' : 'pending',
+      deliveredAt: null,
+      acknowledgedAt: received ? acknowledgedAt : null,
+    };
+  });
+  const render = X => [X.ui.receiptEdition, ...receipts.map(r =>
+    `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`)].join('\n');
+  return { kind: 'document-receipts', version: DOCUMENT_RECEIPT_VERSION, language: lang,
+    status: receipts.some(r => r.status === 'pending') ? 'follow_up_required' : 'parent_reported_received',
+    text: render(L), textEn: render(EN), receipts };
+}
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.
 export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, captureCommunications = false, card = /** @type {null | { name: string, masked: string, expM: string, expY: string }} */ (null) }) {

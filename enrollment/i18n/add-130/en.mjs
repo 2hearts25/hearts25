@@ -187,8 +187,9 @@ export default {
         "Heart to Heart will provide care in line with this contract and the information you gave, and will follow the policies you acknowledge in this application and the Ohio rules that apply to child care centers.",
         "You agree to cooperate with the general policies of Heart to Heart and to carry out your responsibilities as set out in this contract and in this application.",
         "You are responsible for picking up your child on time (see “Late pickup”) and for paying the amounts that apply to you under this contract, such as your weekly PFCC copayment.",
-        "The Parent Handbook is not yet available. Handbook rules do not apply to you until Heart to Heart gives you the handbook."
-      ]
+        "The Parent Handbook becomes effective upon approval and delivery to the family."
+      ],
+      "legacyHandbook": "The Parent Handbook is not yet available. Handbook rules do not apply to you until Heart to Heart gives you the handbook."
     },
     "attendance": {
       "title": "Attendance and absences",

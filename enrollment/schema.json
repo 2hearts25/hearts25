@@ -2804,6 +2804,17 @@
      "pdf": "handbook"
     },
     {
+     "id": "ag.appendixC",
+     "t": "radio",
+     "o": [
+      "received",
+      "pending"
+     ],
+     "r": 1,
+     "src": "H2H-01 v2.6",
+     "pdf": "handbook"
+    },
+    {
      "id": "ag.resCommunity",
      "t": "radio",
      "o": [
@@ -3205,6 +3216,11 @@
     [
      "eq",
      "ag.handbook",
+     "received"
+    ],
+    [
+     "eq",
+     "ag.appendixC",
      "received"
     ],
     [

@@ -284,7 +284,7 @@ try {
 
   const { page, context } = await open('es', { width: 768, height: 1024 });
   const email = 'siblings@example.com';
-  const first = dataFor('Alba', 'García-Fixture', email, { 'h.allergyDesc': 'Alba peanut fixture', 'h.dietDesc': 'Alba diet fixture',
+  const first = dataFor('Alba', 'García-Fixture', email, { 'h.allergyDesc': 'Alba peanut fixture', 'h.dietDesc': 'Alba diet fixture', 'ag.handbook': 'received',
     'pu.restrictText': 'Alba custody fixture', 'f.arrangements': 'Alba family custody fixture' });
   const twin = dataFor('Bruno', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor', 'p1.name': 'Clara Tutor-Fixture',
     'h.allergyDesc': 'Bruno dairy fixture', 'h.dietDesc': 'Bruno diet fixture', 'pu.has': 'no', 'pu.restrict': 'none', 'f.arrangements': 'Bruno family custody fixture',
@@ -457,6 +457,21 @@ try {
   assert.equal(storedAnswers[1].answers['c.addr'], '4321 Edited Example Avenue');
   assert.equal(storedAnswers[1].signatures[0].relation, 'Tutor');
   assert.equal(storedAnswers[2].answers['fe.infant'], infant['fe.infant']);
+  const receiptRows = await db.query(
+    "select a.reference, e.payload_enc from website_private.enrollment_agreements e join website_private.enrollment_applications a on a.id = e.application_id where e.kind = 'document-receipts'",
+  );
+  assert.deepEqual(new Set(receiptRows.rows.map(row => row.reference)), new Set(allRefs));
+  for (const row of receiptRows.rows) {
+    const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), 'h2h-agreement-v1:document-receipts')));
+    assert.equal(payload.receipts.length, 6);
+    assert(payload.receipts.every(receipt => receipt.deliveredAt === null && /^[a-f0-9]{64}$/.test(receipt.sha256)));
+    const handbook = payload.receipts.find(receipt => receipt.documentId === 'H2H-01');
+    assert.equal(handbook.revision, 'v2.6');
+    assert.equal(handbook.documentLanguage, 'en-US');
+    assert.equal(handbook.status, row.reference === a ? 'parent_reported_received' : 'pending');
+    assert.equal(handbook.acknowledgedAt, row.reference === a ? payload.submittedAt : null);
+  }
+  pass('each application stores its own encrypted versioned receipts without inferring delivery');
 
   const contacts = await db.query("select id, status from website_private.marketing_contacts where email = $1", [email]);
   assert.deepEqual(contacts.rows.map(row => row.status), ['subscribed']);

@@ -1,7 +1,7 @@
 // Child enrollment application (form 1.3.0-E2). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
 import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone } from './core.js';
-import { CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.js';
+import { CONTRACT, DOCUMENT_RECEIPTS, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
 import { sniff, extOf, TYPES, ACCEPT, MAX_FILE_BYTES } from './file-check.js';
@@ -572,8 +572,13 @@ function fieldsFor(step) {
     }
     out.push(field);
     if (step.id === 'agreements') {
-      const document = library()?.documents.find(item => item.registrationField === f.id);
-      if (document) out.push(documentReference(document));
+      const receipt = DOCUMENT_RECEIPTS.find(item => item.field === f.id);
+      const document = library()?.documents.find(item => item.id === receipt?.id);
+      if (document) {
+        const url = '/assets/documents/' + receipt.asset;
+        out.push(documentReference({ ...document, view: url, download: url, downloadFilename: receipt.asset }));
+      }
+      if (receipt) out.push(h('p', { class: 'muted' }, t('receiptEdition')));
     }
   }
   return out;

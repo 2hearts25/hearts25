@@ -1,5 +1,6 @@
 
 import { cp, mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { inquiryForm } from './inquiry-form.mjs';
 import { requestInfoForm } from './request-info-form.mjs';
@@ -26,7 +27,13 @@ const homeCopy = await read('./homepage-content.json');
 const enrollEndpoint = 'https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/submit-enrollment';
 // The form version comes from enrollment/agreements.mjs. Publishing this build switches the website to form 1.3.0-E2, which the
 // backend accepts only after the enrollment_v130 flag is turned on (see docs/RELEASE_1_3_0_ACTIVATION.md).
-const { FORM_VERSION: enrollVersion } = await import('./enrollment/agreements.mjs');
+const { FORM_VERSION: enrollVersion, DOCUMENT_RECEIPTS } = await import('./enrollment/agreements.mjs');
+for (const receipt of DOCUMENT_RECEIPTS) {
+  const file = await readFile(new URL('./public/assets/documents/' + receipt.asset, import.meta.url));
+  if (createHash('sha256').update(file).digest('hex') !== receipt.sha256) {
+    throw new Error('Receipt document checksum mismatch: ' + receipt.asset);
+  }
+}
 const supabaseAuth = 'https://zebeclcvrdmisnxkwode.supabase.co/auth/v1';
 // Private, never-indexed pages: no analytics, no-store (see public/_headers)
 const privatePages = ['register/documents','staff/documents'];

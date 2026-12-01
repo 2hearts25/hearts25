@@ -97,7 +97,7 @@ export async function buildOhioPdf({ lib, fonts, schema, en, data, meta }) {
   k.section(14, 'Parent acknowledgement of accuracy and receipt of policies and procedures');
   const acked = new Set(meta.acks || []);
   const handbook = d['ag.handbook'];
-  k.printFields({ ids: ['ag.handbook'], pendingIf: (id, v) => v === 'pending' });
+  k.printFields({ ids: ['ag.handbook', 'ag.appendixC'], pendingIf: (id, v) => v === 'pending' });
   k.kv('Receipt of policies and procedures (Parent Handbook)', handbook === 'received' && acked.has('receipts') ? 'Parent acknowledged receipt at signing.' : 'PENDING — the Parent Handbook has not been provided yet; receipt will be acknowledged when it is.', { pending: !(handbook === 'received' && acked.has('receipts')) });
   for (const a of visibleAcks(d, schema)) if (ackDocs[a.id].includes(OHIO)) {
     k.tick(meta.rendering?.signedAcks.get(a.id) ?? en.acks[a.id], acked.has(a.id));

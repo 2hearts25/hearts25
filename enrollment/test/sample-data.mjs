@@ -24,7 +24,7 @@ export const sample = {
   'sl.bed': '8:00 PM', 'sl.wake': '6:30 AM', 'sl.nap': 'One nap after lunch, about 1.5 hours', 'sl.trouble': 'Sometimes asks for light on', 'sl.mood': 'Cheerful', 'sl.comfort': 'Stuffed rabbit',
   'po.trained': 'learning', 'po.method': 'Sits every two hours with a reward chart.', 'po.assist': 'Needs help with buttons', 'po.signs': 'Holds herself and goes quiet', 'po.diaperAck': true, 'po.care': 'Please use fragrance-free wipes (synthetic instruction).', 'et.choice': 'give',
   'st.school': 'Example Elementary School', 'st.addr': '700 School Street, Cleveland, OH 44113', 'st.teacher': 'Ms. Example', 'st.room': '12', 'st.arrive': '08:30', 'st.depart': '15:15', 'st.days': ['mon', 'tue', 'wed', 'thu', 'fri'], 'st.when': 'both', 'st.exit': 'Main front doors', 'st.phone': '(216) 555-0144', 'st.parentName': 'فاطمة الأحمد (اختبار)', 'st.parentPhone': '(216) 555-0144',
-  'ag.contractAck': true, 'ag.absenceAck': true, 'ag.handbook': 'pending', 'ag.resCommunity': 'received', 'ag.transIn': 'received', 'ag.transWithin': 'pending', 'ag.transOut': 'pending',
+  'ag.contractAck': true, 'ag.absenceAck': true, 'ag.handbook': 'pending', 'ag.appendixC': 'pending', 'ag.resCommunity': 'received', 'ag.transIn': 'received', 'ag.transWithin': 'pending', 'ag.transOut': 'pending',
   'm.internal': 'yes', 'm.marketing': 'no',
 };
 

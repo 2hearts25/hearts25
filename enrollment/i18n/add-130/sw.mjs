@@ -187,8 +187,9 @@ export default {
         "Heart to Heart itatoa huduma kwa mujibu wa mkataba huu na taarifa ulizotoa, na itafuata sera unazokiri katika ombi hili na kanuni za Ohio zinazohusu vituo vya kulea watoto.",
         "Unakubali kushirikiana na sera za jumla za Heart to Heart na kutimiza majukumu yako kama yalivyoainishwa katika mkataba huu na katika ombi hili.",
         "Unawajibika kumchukua mtoto wako kwa wakati (tazama “Kuchelewa kumchukua mtoto”) na kulipa kiasi kinachokuhusu chini ya mkataba huu, kama vile malipo yako ya kila wiki ya PFCC.",
-        "Mwongozo wa Wazazi bado haujapatikana. Kanuni za mwongozo hazikuhusu hadi Heart to Heart ikupe mwongozo huo."
-      ]
+        "Mwongozo wa Wazazi unaanza kutumika baada ya kuidhinishwa na kukabidhiwa kwa familia."
+      ],
+      "legacyHandbook": "Mwongozo wa Wazazi bado haujapatikana. Kanuni za mwongozo hazikuhusu hadi Heart to Heart ikupe mwongozo huo."
     },
     "attendance": {
       "title": "Mahudhurio na kutokuwepo",
