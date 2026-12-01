@@ -34,10 +34,41 @@
       }
     },
     {
-      "id": "withdrawal-and-termination",
+      "id": "ohio-licensing-appendix-c",
       "category": "policies",
       "status": "available",
-      "object": "Withdrawal and Termination.pdf",
+      "asset": "ohio-licensing-appendix-c.pdf",
+      "language": "en-US",
+      "reference": "5180:2-12-07",
+      "effectiveDate": "2026-07-01",
+      "copy": {
+        "en": {
+          "title": "Ohio Licensing Appendix C",
+          "description": "Official Ohio licensing information for families with children enrolled in a child care center."
+        },
+        "es": {
+          "title": "Apéndice C de licencias de Ohio",
+          "description": "Información oficial de Ohio sobre licencias para familias con niños inscritos en un centro de cuidado infantil."
+        },
+        "fr": {
+          "title": "Annexe C sur l’agrément des centres de l’Ohio",
+          "description": "Informations officielles de l’Ohio sur l’agrément des centres d’accueil, destinées aux familles dont les enfants y sont inscrits."
+        },
+        "ar": {
+          "title": "الملحق ج لترخيص مراكز رعاية الأطفال في أوهايو",
+          "description": "معلومات رسمية من ولاية أوهايو عن الترخيص للأسر التي لديها أطفال مسجلون في مركز لرعاية الأطفال."
+        },
+        "sw": {
+          "title": "Kiambatisho C cha Leseni za Ohio",
+          "description": "Taarifa rasmi za Ohio kuhusu leseni kwa familia zenye watoto walioandikishwa katika kituo cha malezi."
+        }
+      }
+    },
+    {
+      "id": "withdrawal-and-termination",
+      "category": "policies",
+      "status": "pending",
+      "object": null,
       "language": "en-US",
       "revision": "v1.1",
       "effectiveDate": "2026-12-01",
@@ -66,66 +97,33 @@
       }
     },
     {
-      "id": "translation-agreement",
+      "id": "family-allergy-guidance",
       "category": "policies",
       "status": "available",
-      "object": "Translated Agreements Approval.pdf",
+      "object": "Family Allergy Guidance.pdf",
       "language": "en-US",
-      "revision": "v1.1",
-      "effectiveDate": "2026-12-01",
-      "registrationReview": true,
+      "revision": "v1.0",
+      "effectiveDate": null,
       "copy": {
         "en": {
-          "title": "Translation Agreement",
-          "description": "Management’s authorization record for translated enrollment agreements."
+          "title": "Family Allergy Guidance",
+          "description": "What families should share and bring before care begins, and how the center responds to allergic reactions."
         },
         "es": {
-          "title": "Acuerdo de traducción",
-          "description": "Registro de la autorización de la dirección para usar traducciones de los acuerdos de inscripción."
+          "title": "Guía sobre alergias para familias",
+          "description": "Qué deben comunicar y llevar las familias antes de que comience el cuidado, y cómo responde el centro ante reacciones alérgicas."
         },
         "fr": {
-          "title": "Accord de traduction",
-          "description": "Le document dans lequel la direction autorise l’utilisation de traductions des accords d’inscription."
+          "title": "Guide sur les allergies pour les familles",
+          "description": "Les informations et le matériel à fournir avant le début de l’accueil, ainsi que les mesures prises par le centre en cas de réaction allergique."
         },
         "ar": {
-          "title": "اتفاق الترجمة",
-          "description": "سجل موافقة الإدارة على استخدام ترجمات اتفاقات التسجيل."
+          "title": "إرشادات الحساسية للأسر",
+          "description": "ما ينبغي للأسر إبلاغ المركز به وإحضاره قبل بدء الرعاية، وكيف يتعامل المركز مع ردود الفعل التحسسية."
         },
         "sw": {
-          "title": "Makubaliano ya Tafsiri",
-          "description": "Hati ya uidhinishaji wa usimamizi wa tafsiri za makubaliano ya usajili."
-        }
-      }
-    },
-    {
-      "id": "allergy-management-emergency-care-plan",
-      "category": "policies",
-      "status": "available",
-      "object": "Allergy Management and Emergency Care Plan.pdf",
-      "reference": "H2H-13",
-      "language": "en-US",
-      "revision": "v1.1",
-      "effectiveDate": "2026-12-01",
-      "copy": {
-        "en": {
-          "title": "Allergy Management and Emergency Care Plan",
-          "description": "Allergy management and individualized emergency care planning information for families whose children have allergies or require allergy-related care arrangements."
-        },
-        "es": {
-          "title": "Plan de manejo de alergias y atención de emergencia",
-          "description": "Información sobre el manejo de alergias y la planificación individualizada de la atención de emergencia para familias cuyos hijos tienen alergias o requieren arreglos de cuidado relacionados con alergias."
-        },
-        "fr": {
-          "title": "Gestion des allergies et plan de soins d’urgence",
-          "description": "Renseignements sur la gestion des allergies et la planification individualisée des soins d’urgence pour les familles dont les enfants ont des allergies ou nécessitent des mesures de soins liées aux allergies."
-        },
-        "ar": {
-          "title": "إدارة الحساسية وخطة الرعاية في حالات الطوارئ",
-          "description": "معلومات عن إدارة الحساسية والتخطيط الفردي للرعاية في حالات الطوارئ للأسر التي لدى أطفالها حساسية أو يحتاجون إلى ترتيبات رعاية متعلقة بالحساسية."
-        },
-        "sw": {
-          "title": "Usimamizi wa Mzio na Mpango wa Huduma ya Dharura",
-          "description": "Taarifa kuhusu usimamizi wa mzio na upangaji wa huduma ya dharura kwa kila mtoto, kwa familia ambazo watoto wao wana mzio au wanahitaji mipango ya malezi inayohusiana na mzio."
+          "title": "Mwongozo wa Mzio kwa Familia",
+          "description": "Taarifa na vifaa ambavyo familia zinapaswa kutoa kabla ya malezi kuanza, na jinsi kituo kinavyoshughulikia athari za mzio."
         }
       }
     },
@@ -133,7 +131,7 @@
       "id": "individual-allergy-care-record",
       "category": "policies",
       "status": "available",
-      "object": "Individual Allergy Care Record.pdf",
+      "object": "Individual Allergy Care Record Blank.pdf",
       "reference": "H2H-13",
       "language": "en-US",
       "revision": "v1.1",
@@ -228,8 +226,8 @@
     {
       "id": "transition-within-center",
       "category": "transitions",
-      "status": "available",
-      "object": "Transition Within Center.pdf",
+      "status": "pending",
+      "object": null,
       "language": "en-US",
       "revision": "v1.1",
       "effectiveDate": "2026-12-01",

@@ -113,8 +113,11 @@ const portalByLocale = Object.fromEntries(languages.map(language => {
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
-  const documents = documentManifest.documents.map(({copy,object,language:pdfLanguage,effectiveDate,...document}) => {
-    const url = document.status === 'available' && object ? documentBase + object.split('/').map(encodeURIComponent).join('/') : null;
+  const documents = documentManifest.documents.map(({copy,object,asset,language:pdfLanguage,effectiveDate,...document}) => {
+    const url = document.status === 'available'
+      ? asset ? '/assets/documents/' + encodeURIComponent(asset)
+        : object ? documentBase + object.split('/').map(encodeURIComponent).join('/') : null
+      : null;
     const metadata = [
       document.reference,
       pdfLanguage && `${ui.pdfLanguage}${language === 'fr' ? ' : ' : ': '}${languageNames.of(pdfLanguage)}`,
@@ -122,7 +125,8 @@ const portalByLocale = Object.fromEntries(languages.map(language => {
       effectiveDate && `${ui.effective} ${language === 'fr' ? dates.format(new Date(effectiveDate)).replace(/^1 /, '1er ') : dates.format(new Date(effectiveDate))}`
     ].filter(Boolean).join(' · ');
     return { ...document, ...copy[language], language:pdfLanguage, effectiveDate, metadata,
-      view:url, download:url && url + '?download=' + encodeURIComponent(object.split('/').at(-1)) };
+      view:url, download:url && (asset ? url : url + '?download=' + encodeURIComponent(object.split('/').at(-1))),
+      ...(asset && { downloadFilename: asset }) };
   });
   return [language, { ui, documents }];
 }));
@@ -215,7 +219,7 @@ function portalPage(language) {
 <span class="portal-document-icon" aria-hidden="true"></span>
 <div><h3 id="${document.id}">${escape(document.title)}</h3><p>${escape(document.description)}</p></div></div>
 ${document.view ? `<p class="portal-metadata">${escape(document.metadata)}</p>
-<div class="portal-actions">${link(document.view,ui.view,`class="button" target="_blank" rel="noopener noreferrer" ${attrs('view')}`)}${link(document.download,ui.download,`class="button secondary" ${attrs('download')}`)}</div>`
+<div class="portal-actions">${link(document.view,ui.view,`class="button" target="_blank" rel="noopener noreferrer" ${attrs('view')}`)}${link(document.download,ui.download,`class="button secondary" ${attrs('download')}${document.downloadFilename ? ' download="' + escape(document.downloadFilename) + '"' : ''}`)}</div>`
     : `<p class="portal-pending">${escape(ui.pending)}</p>`}</article>`;
     }).join('');
     return cards ? `<section class="portal-category" aria-labelledby="portal-${category}"><h2 id="portal-${category}">${escape(title)}</h2><div class="portal-grid">${cards}</div></section>` : '';
