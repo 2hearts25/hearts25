@@ -434,6 +434,10 @@ function absencePolicy() {
   return h('section', { class: 'policy', 'aria-labelledby': 'abs-h' }, h('h3', { id: 'abs-h' }, t('absenceTitle')), h('p', {}, t('absP1')), h('p', {}, t('absP2')),
     h('h4', {}, t('absH1')), h('p', {}, t('absP3')), h('p', {}, t('absP4')), h('p', {}, t('absP5')), h('h4', {}, t('absH2')), h('p', {}, t('absP6')), h('p', {}, t('absP7')));
 }
+// The media authorization the family answers on this step. The server records this same wording, with its version, as signed evidence.
+function mediaAuthorization() {
+  return h('section', { class: 'policy', 'aria-labelledby': 'media-h' }, h('h3', { id: 'media-h' }, tr.mediaConsent.title), tr.mediaConsent.paragraphs.map(text => h('p', {}, text)));
+}
 function diaperingText() {
   return h('section', { class: 'policy', 'aria-labelledby': 'dp-h' }, h('h3', { id: 'dp-h' }, t('dpH')), h('p', {}, t('dpP1')), h('p', {}, t('dpP2')), h('p', {}, t('dpP3')), h('p', {}, t('dpP4')));
 }
@@ -648,15 +652,13 @@ function renderStep(step) {
   if (tr.stepHelp[step.id]) nodes.push(h('p', { class: 'help' }, tr.stepHelp[step.id]));
   if (step.id === 'docs') nodes.push(h('p', { class: 'help' }, t('docsLead')));
   if (step.id === 'emtrans') nodes.push(h('p', { class: 'help' }, t('emLead')), h('p', { class: 'notice' }, t('emNote')));
-  if (step.id === 'media') nodes.push(h('section', { class: 'policy', 'aria-labelledby': 'media-h' },
-    h('h3', { id: 'media-h' }, tr.mediaConsent.title),
-    tr.mediaConsent.paragraphs.map(text => h('p', {}, text))));
   if (step.id === 'agreements') {
     nodes.push(h('p', { class: 'notice' }, t('pendingBanner')));
     const documents = library()?.documents.filter(document => document.registrationReview && document.view) ?? [];
     if (documents.length) nodes.push(h('section', { class: 'policy', 'aria-labelledby': 'reference-documents' },
       h('h3', { id: 'reference-documents' }, library().ui.review), documents.map(document => documentReference(document, true)), h('p', {}, portalLink())));
   }
+  if (step.id === 'media') nodes.push(mediaAuthorization());
   if (step.id === 'contract') nodes.push(contractBlock());
   if (S.summary) nodes.push(summaryNode(S.summary));
   if (step.id === 'comms') { nodes.splice(0, nodes.length, ...commsStep(step)); return nodes; }
