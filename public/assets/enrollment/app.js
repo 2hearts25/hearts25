@@ -1,7 +1,7 @@
 // Child enrollment application (form 1.3.0-E2). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
 import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone } from './core.js';
-import { CONTRACT, POLICIES } from './agreements.js';
+import { CONTRACT, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
 import { sniff, extOf, TYPES, ACCEPT, MAX_FILE_BYTES } from './file-check.js';
@@ -339,6 +339,10 @@ function absencePolicy() {
   return h('section', { class: 'policy', 'aria-labelledby': 'abs-h' }, h('h3', { id: 'abs-h' }, t('absenceTitle')), h('p', {}, t('absP1')), h('p', {}, t('absP2')),
     h('h4', {}, t('absH1')), h('p', {}, t('absP3')), h('p', {}, t('absP4')), h('p', {}, t('absP5')), h('h4', {}, t('absH2')), h('p', {}, t('absP6')), h('p', {}, t('absP7')));
 }
+// The media authorization the family answers on this step. The server records this same wording, with its version, as signed evidence.
+function mediaAuthorization() {
+  return h('section', { class: 'policy', 'aria-labelledby': 'media-h' }, h('h3', { id: 'media-h' }, tr.mediaConsent.title), tr.mediaConsent.paragraphs.map(text => h('p', {}, text)));
+}
 function diaperingText() {
   return h('section', { class: 'policy', 'aria-labelledby': 'dp-h' }, h('h3', { id: 'dp-h' }, t('dpH')), h('p', {}, t('dpP1')), h('p', {}, t('dpP2')), h('p', {}, t('dpP3')), h('p', {}, t('dpP4')));
 }
@@ -541,6 +545,7 @@ function renderStep(step) {
     if (documents.length) nodes.push(h('section', { class: 'policy', 'aria-labelledby': 'reference-documents' },
       h('h3', { id: 'reference-documents' }, library().ui.review), documents.map(document => documentReference(document, true)), h('p', {}, portalLink())));
   }
+  if (step.id === 'media') nodes.push(mediaAuthorization());
   if (step.id === 'contract') nodes.push(contractBlock());
   if (S.summary) nodes.push(summaryNode(S.summary));
   if (step.id === 'comms') { nodes.splice(0, nodes.length, ...commsStep(step)); return nodes; }
@@ -695,7 +700,7 @@ async function submit() {
     v: FORM_VERSION, key: S.key, lang, data: settle(S.data, schema), acks: acks.map(a => a.id).filter(id => S.acks[id]), parent2Mode: hasP2 ? S.parent2Mode : 'na',
     signatures: ['parent1', ...(hasP2 && S.parent2Mode === 'now' ? ['parent2'] : [])].map(role => { const s = S.sig[role]; return s.mode === 'draw' ? { role, name: s.name.trim(), relation: s.relation.trim(), method: 'drawn', png: s.png } : { role, name: s.name.trim(), relation: s.relation.trim(), method: 'typed', typedAck: true }; }),
     hp: document.getElementById('hp')?.value || '',
-    contractVersion: CONTRACT.version, uploadToken: S.uploadToken || undefined,
+    contractVersion: CONTRACT.version, mediaVersion: MEDIA_CONSENT_VERSION, uploadToken: S.uploadToken || undefined,
     ...(S.data['fin.choice'] === 'provide' && S.cardEnabled === true ? { card: { name: S.card.name.trim(), number: normalizePan(S.card.number), expM: S.card.expM, expY: S.card.expY, addr: S.card.addr.trim(), city: S.card.city.trim(), state: S.card.state, zip: S.card.zip.trim() } } : {}),
   };
   S.submitting = true; render();

@@ -49,6 +49,9 @@ def fill_step(page, step, data):
 def next_btn(page): return page.locator('.enroll .nav .button:not(.secondary)').last
 def jget(path): return json.loads(urllib.request.urlopen(STATE + path).read())
 def pdf_text(i, n): return re.sub(r'\s+', ' ', ' '.join((p.extract_text() or '') for p in pypdf.PdfReader(io.BytesIO(urllib.request.urlopen(f'{STATE}/att?i={i}&n={n}').read())).pages))
+def prose(i, n):  # reading-order text with page footer/header removed, so wording that runs over a page break compares whole
+    raw = subprocess.run(['pdftotext', '-raw', '-', '-'], input=urllib.request.urlopen(f'{STATE}/att?i={i}&n={n}').read(), capture_output=True, check=True).stdout.decode()
+    return re.sub(r'CONFIDENTIAL ·[\s\S]*?\nChild:[^\n]*\n', '', raw.replace('\f', ''))
 def forwarder(seen):
     def handle(route):
         r = route.request; sub = r.url[len(ENDPOINT):]
@@ -78,6 +81,7 @@ def run_lang(browser, lang, mobile):
     page.on('response', lambda r: logs.append(('http404', r.url)) if r.status == 404 else None)
     seen = {'status': None}
     page.on('response', lambda r: seen.update(status=r.status) if r.url.rstrip('/') == FN and r.request.method == 'POST' else None)
+    page.on('request', lambda r: seen.update(sent=r.post_data_json) if r.url.rstrip('/') == FN and r.method == 'POST' else None)
     prefix = '' if lang == 'en' else f'/{lang}'
     page.goto(f'{BASE}{prefix}/register/'); page.wait_for_selector('#enroll-app h2')
     page.click('.enroll .nav .button'); page.wait_for_selector('#step-h')
@@ -95,6 +99,13 @@ def run_lang(browser, lang, mobile):
             okw = tr['o']['ag.wt']['ack'][:40] in body and not page.is_checked('#f-ag-wt-ack') and 'v1.1' in body
             if not okw: page.screenshot(path=f'{ROOT}/enrollment/test/v130-{lang}-agreements-debug.png', full_page=True); print('   DEBUG', tr['o']['ag.wt']['ack'][:40] in body, 'v1.1' in body)
             check(f'{name}: withdrawal & termination acknowledgment present, unchecked, with revision', okw)
+        if step['id'] == 'media':
+            shown = page.locator('.enroll section.policy[aria-labelledby=media-h]')
+            texts = [shown.locator('h3').inner_text()] + shown.locator('p').all_inner_texts() if shown.count() == 1 else []
+            squash = lambda x: re.sub(r'\s+', ' ', x).strip()
+            check(f'{name}: the media authorization title and all {len(tr["mediaConsent"]["paragraphs"])} paragraphs are shown in {lang}, before the two choices', [squash(x) for x in texts] == [squash(x) for x in [tr['mediaConsent']['title'], *tr['mediaConsent']['paragraphs']]]
+                and shown.is_visible() and page.evaluate("!!(document.querySelector('section.policy[aria-labelledby=media-h]').compareDocumentPosition(document.querySelector('#f-m-internal-yes')) & Node.DOCUMENT_POSITION_FOLLOWING)"), texts[:2])
+            check(f'{name}: neither media choice is pre-selected; the page does not scroll sideways', not page.is_checked('#f-m-internal-yes') and not page.is_checked('#f-m-marketing-yes') and page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'))
         fill_step(page, step, data)
         if step['id'] == 'health':
             page.check('#f-ins-status-medicaid'); page.wait_for_timeout(50)
@@ -117,6 +128,7 @@ def run_lang(browser, lang, mobile):
         if page.locator('#fin-continue').count(): page.click('#fin-continue'); page.wait_for_timeout(200)
         if page.locator('#errsum').count(): print('   errors on step', step['id'], page.inner_text('#errsum')[:400]); break
     check(f'{name}: Contract, then the optional payment step, then Review', order[-2:] == ['contract', 'financial'] and page.locator('.review').count() == 1, order[-3:])
+    check(f'{name}: the media authorization step was part of the application', 'media' in order, order)
     check(f'{name}: nothing stored on the device', page.evaluate('localStorage.length===0 && sessionStorage.length===0 && document.cookie===""'))
     next_btn(page).click(); page.wait_for_selector('#sn-parent1')
     for a in page.locator('[id^=ack-]').all(): a.check()
@@ -138,11 +150,17 @@ def run_lang(browser, lang, mobile):
         if rows and rows[0]['family_email_status'] == 'sent' and rows[0]['status'] == 'complete': break
         time.sleep(0.4)
     row = rows[0] if rows else {}
-    check(f'{name}: stored as 1.3.0-E2 with contract version, evidence (5, incl. late pickup), copay status, 3 attached documents', row.get('form_version') == '1.3.0-E2' and row.get('agreements') == 5 and row.get('documents') == 3 and row.get('copay_status') == 'parent_reported' and row.get('wt_ack_status') == 'acknowledged', row)
+    check(f'{name}: stored as 1.3.0-E2 with contract version, evidence (6, incl. late pickup and media authorization), copay status, 3 attached documents', row.get('form_version') == '1.3.0-E2' and row.get('agreements') == 6 and row.get('documents') == 3 and row.get('copay_status') == 'parent_reported' and row.get('wt_ack_status') == 'acknowledged', row)
+    check(f'{name}: the browser sent the media authorization version and it is stored with the evidence', (seen.get('sent') or {}).get('mediaVersion') == 'MEDIA-R2' and row.get('media_evidence') == f'MEDIA-R2 {lang} choices_recorded', ((seen.get('sent') or {}).get('mediaVersion'), row.get('media_evidence')))
     staff = [e for e in st['emails'] if ref in (e['subject'] or '') and e['to'] == ['hearttoheart3095@yahoo.com']]
     check(f'{name}: Director email has the two PDFs and the three stored supporting files', len(staff) == 1 and len(staff[0]['attachments']) == 5, [len(e['attachments']) for e in staff])
     if staff:
         h = pdf_text(staff[0]['i'], 1); o = pdf_text(staff[0]['i'], 0)
+        en = json.load(open(f'{ROOT}/dist/assets/enrollment/i18n/en.json')); flat = lambda x: re.sub(r'\s', '', x)
+        hm = prose(staff[0]['i'], 1); hm = hm[hm.find('20. Internal photography consent'):hm.find('22. Health insurance')]
+        check(f'{name}: H2H PDF carries the full media authorization wording, its revision and both choices; the Ohio PDF does not', all(flat(p) in flat(hm) for p in [en['mediaConsent']['title'], *en['mediaConsent']['paragraphs']]) and 'MEDIA-R2' in hm
+              and re.search(r'Internal use:[^\n]* ' + ('Yes' if SAMPLE['m.internal'] == 'yes' else 'No') + r'\n', hm) and re.search(r'Marketing use:[^\n]* ' + ('Yes' if SAMPLE['m.marketing'] == 'yes' else 'No') + r'\n', hm)
+              and flat(en['mediaConsent']['title']) not in flat(o), hm[-600:])
         check(f'{name}: H2H PDF ends with the Parent/Provider Contract before signatures', h.find('28. Parent/Provider Contract') > h.find('27. Policy revisions') > 0 and h.find('Electronic signatures') > h.find('28. Parent/Provider Contract'))
         check(f'{name}: Ohio PDF lists the uploaded immunization record as unreviewed; no insurance identifiers', 'uploaded online — NOT yet reviewed' in o and 'SYN-0000' not in o)
     fam = [e for e in st['emails'] if e['to'] == [EM]]

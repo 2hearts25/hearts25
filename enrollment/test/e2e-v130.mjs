@@ -2,14 +2,17 @@
 // (Deno), the REAL SQL migrations/functions (local PostgreSQL 16) and mocked Storage/Auth/Resend. Synthetic data only.
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { startPg } from './pg-local.mjs';
 import { startMockV130 } from './mock-v130.mjs';
 import { sample, sample130 } from './sample-data.mjs';
 import { visibleAcks, settle } from '../core.mjs';
-import { CONTRACT } from '../agreements.mjs';
+import { CONTRACT, MEDIA_CONSENT_VERSION } from '../agreements.mjs';
+import { agreementTexts } from '../evidence.mjs';
+import EN from '../i18n/en.mjs';
+import ES from '../i18n/es.mjs';
 const require = createRequire('/home/claude/h2h-tools/');
 const { PDFDocument } = require('@cantoo/pdf-lib');
 const DENO = process.env.DENO || 'deno';
@@ -34,10 +37,13 @@ const q = async (sql, args = []) => (await pg.db.query(sql, args)).rows;
 const setFlags = async on => pg.db.query(`update website_private.feature_flags set enabled = $1`, [on]);
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 const sigs = [{ role: 'parent1', name: 'Test Parent', relation: 'Mother', method: 'drawn', png }];
-const body130 = (data, over = {}) => { const d = settle(structuredClone(data), schema); return { v: '1.3.0-E2', contractVersion: CONTRACT.version, key: crypto.randomUUID(), lang: 'en', data: d, acks: visibleAcks(d, schema).map(a => a.id), parent2Mode: d['p2.has'] === 'yes' ? 'later' : 'na', signatures: sigs, hp: '', ...over }; };
+const body130 = (data, over = {}) => { const d = settle(structuredClone(data), schema); return { v: '1.3.0-E2', contractVersion: CONTRACT.version, mediaVersion: MEDIA_CONSENT_VERSION, key: crypto.randomUUID(), lang: 'en', data: d, acks: visibleAcks(d, schema).map(a => a.id), parent2Mode: d['p2.has'] === 'yes' ? 'later' : 'na', signatures: sigs, hp: '', ...over }; };
 const appRow = async ref => (await q('select * from website_private.enrollment_applications where reference = $1', [ref]))[0];
 const mailsTo = addr => mock.emails.filter(e => e.body.to?.[0] === addr);
 const text = bytes => { const p = tmp + '/x-' + Math.random() + '.pdf'; writeFileSync(p, bytes); return execFileSync('pdftotext', ['-layout', p, '-']).toString(); };
+
+// reading-order text with the page footer/header removed, so wording that runs over a page break can be compared whole
+const prose = bytes => { const p = tmp + '/x-' + Math.random() + '.pdf'; writeFileSync(p, bytes); return execFileSync('pdftotext', ['-raw', p, '-']).toString().replace(/\f/g, '').replace(/CONFIDENTIAL ·[\s\S]*?\nChild:[^\n]*\n/g, ''); };
 
 // fixtures (synthetic)
 const pdfDoc = await PDFDocument.create(); pdfDoc.addPage([300, 300]).drawText('SYNTHETIC IMMUNIZATION RECORD', { x: 20, y: 150, size: 12 });
@@ -139,7 +145,12 @@ try {
     assert.deepEqual(row130.doc_summary, { immunization: 1, 'insurance-front': 1, 'insurance-back': 1, custody: 1 });
     const att = await q('select count(*)::int n from website_private.enrollment_documents where application_id = $1', [row130.id]); assert.equal(att[0].n, 4);
     const agr = await q('select kind, language, status, version from website_private.enrollment_agreements where application_id = $1 order by kind', [row130.id]);
-    assert.deepEqual(agr.map(a => a.kind), ['acknowledgments', 'attendance', 'contract', 'financial-information', 'withdrawal-termination']); assert.ok(agr.every(a => a.language === 'es'));
+    assert.deepEqual(agr.map(a => a.kind), ['acknowledgments', 'attendance', 'contract', 'financial-information', 'media-consent', 'withdrawal-termination']); assert.ok(agr.every(a => a.language === 'es'));
+    const [media] = await q("select version, status, text_sha256, payload_enc from website_private.enrollment_agreements where application_id = $1 and kind = 'media-consent'", [row130.id]);
+    assert.equal(media.version, MEDIA_CONSENT_VERSION); assert.equal(media.status, 'choices_recorded'); assert.ok(media.payload_enc.length > 100, 'wording stored encrypted');
+    const shown = agreementTexts({ L: ES, EN, data: b.data, acks: b.acks, lang: 'es', mediaVersion: MEDIA_CONSENT_VERSION }).find(a => a.kind === 'media-consent').text;
+    for (const s of [ES.mediaConsent.title, ...ES.mediaConsent.paragraphs, `${ES.f['m.internal']}: ${ES.o._.yes}`, `${ES.f['m.marketing']}: ${ES.o._.no}`, ES.acks.media]) assert.ok(shown.includes(s), 'evidence text lacks: ' + s);
+    assert.equal(media.text_sha256, createHash('sha256').update(shown).digest('hex'), 'the stored hash is of the exact Spanish wording and the recorded choices');
     const terms = await q('select * from website_private.enrollment_financial_terms where application_id = $1', [row130.id]); assert.equal(terms.length, 1); assert.equal(terms[0].copay_cents, 1250); assert.equal(terms[0].copay_source, 'parent_reported'); assert.equal(terms[0].status, 'parent_reported');
   });
   await t('Director email: two PDFs plus the validated supporting documents (management decision 2026-11-25); no names or health details in text or filenames', async () => {
@@ -162,6 +173,12 @@ try {
     assert.ok(/Medicaid/.test(h) && !/SYN-0000|Medicaid/.test(o), 'insurance only in the Heart to Heart PDF');
     assert.ok(/Immunization record\s+1 file uploaded online — NOT yet reviewed/.test(o), 'Ohio PDF shows health-document upload status');
     assert.ok(/one academic school year/.test(hn), 'school transport authorization period');
+    const media = prose(Buffer.from(staffMail.body.attachments[1].content, 'base64'));
+    const hp = media.slice(media.indexOf('20. Internal photography consent'), media.indexOf('22. Health insurance'));
+    assert.ok(hp.includes(EN.mediaConsent.title) && hp.includes('MEDIA-R2'), 'media authorization title and revision in the Heart to Heart PDF');
+    for (const s of EN.mediaConsent.paragraphs) assert.ok(hp.replace(/\s/g, '').includes(s.replace(/\s/g, '')), 'media wording missing from PDF: ' + s.slice(0, 60));
+    assert.ok(/Internal use:[^\n]* Yes\n/.test(hp) && /Marketing use:[^\n]* No\n/.test(hp), 'recorded media choices (Yes / No) in the PDF: ' + hp.slice(-700));
+    assert.ok(!o.includes(EN.mediaConsent.title), 'media authorization wording stays out of the Ohio form');
     assert.ok(!/(tuition|registration fee)[^.]*\$\d/i.test(hn), 'no private-pay rates');
   });
   await t('parent confirmation (Spanish) carries the secure link and no attachments, and goes only to the application address', async () => {
@@ -226,7 +243,7 @@ try {
     const mails = mock.emails.length; const r2 = await (await post('', b)).json(); assert.equal(r2.duplicate, true); assert.equal(r2.reference, r1.reference);
     await new Promise(r => setTimeout(r, 1500)); assert.equal(mock.emails.length, mails);
     const row = await appRow(r1.reference); assert.equal(row.copay_status, 'unknown', 'unknown copay never blocks submission');
-    assert.equal((await q('select count(*)::int n from website_private.enrollment_agreements where application_id = $1', [row.id]))[0].n, 5);
+    assert.equal((await q('select count(*)::int n from website_private.enrollment_agreements where application_id = $1', [row.id]))[0].n, 6);
   });
   await t('optional insurance omitted, private pay, no email: accepted; parent email skipped without harming the application', async () => {
     const d = structuredClone(sample130); for (const k of Object.keys(d)) if (/^(ins|up|pf)\./.test(k)) delete d[k]; d['c.payment'] = 'private'; d['p1.contactPath'] = 'phone'; delete d['p1.email']; d['nl.choice'] = 'no'; d['c.first'] = 'NoMail'; // a newsletter 'yes' requires an email (NL-1.0)
@@ -255,11 +272,17 @@ try {
       const j = await (await post('', body130(d, { lang }))).json(); assert.ok(j.reference, JSON.stringify(j));
       assert.ok(await until(async () => (await appRow(j.reference))?.family_email_status === 'sent'));
       const m = mailsTo(`lang.${lang}@example.com`)[0]; assert.match(m.body.subject, subj[lang]); assert.ok(m.body.html.includes(`${lang === 'en' ? '' : lang + '/'}register/documents/#t=`));
-      const agr = await q('select a.language from website_private.enrollment_agreements a join website_private.enrollment_applications p on p.id = a.application_id where p.reference = $1', [j.reference]); assert.ok(agr.length === 5 && agr.every(a => a.language === lang));
+      const agr = await q('select a.language from website_private.enrollment_agreements a join website_private.enrollment_applications p on p.id = a.application_id where p.reference = $1', [j.reference]); assert.ok(agr.length === 6 && agr.every(a => a.language === lang));
+      assert.equal((await q("select count(*)::int n from website_private.enrollment_agreements a join website_private.enrollment_applications p on p.id = a.application_id where p.reference = $1 and a.kind = 'media-consent' and a.version = $2", [j.reference, MEDIA_CONSENT_VERSION]))[0].n, 1, lang);
     }
   });
   await t('a stale page with an old contract version must reload (409) — no silent change of agreed terms', async () => {
     const r = await post('', body130(sample130, { contractVersion: 'PPC-OLD' })); assert.equal(r.status, 409);
+  });
+  await t('a current application without the current media authorization version is refused (409) and nothing is stored', async () => {
+    const count = async () => (await q('select count(*)::int n from website_private.enrollment_applications'))[0].n, before = await count();
+    for (const mediaVersion of [undefined, 'MEDIA-R1', 'MEDIA-OLD']) assert.equal((await post('', body130(sample130, { mediaVersion }))).status, 409, String(mediaVersion));
+    assert.equal(await count(), before);
   });
   await t('evidence rows cannot be altered after signing', async () => {
     await assert.rejects(pg.db.query("update website_private.enrollment_agreements set status = 'x'"), /append-only/);

@@ -12,7 +12,7 @@ import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONSENT_WORDING, CONTRACT, FORM_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, FORM_VERSION, MEDIA_CONSENT_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
 import { agreementTexts, copayStatus, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -436,6 +436,7 @@ async function submit(req: Request, origin: string | null) {
   if (body.v !== LEGACY_VERSION && !current) return json({ ok: false, error: "version" }, 409, origin);
   if (current && !(await flags()).enrollment_v130) return json({ ok: false, error: "version" }, 409, origin); // the new form is not activated yet
   if (current && body.contractVersion !== CONTRACT.version) return json({ ok: false, error: "version" }, 409, origin); // stale page: reload
+  if (current && body.mediaVersion !== MEDIA_CONSENT_VERSION) return json({ ok: false, error: "version" }, 409, origin); // the media wording must be the one on the page
   if (typeof body.key !== "string" || !/^[0-9a-f-]{36}$/i.test(body.key)) return json({ ok: false, error: "key" }, 400, origin);
   if (!Object.hasOwn(LANGS, body.lang)) return json({ ok: false, error: "lang" }, 400, origin);
   if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) return json({ ok: false, error: "data" }, 400, origin);
