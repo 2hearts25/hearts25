@@ -32,9 +32,14 @@ const privatePages = ['register/documents','staff/documents'];
 const formEndpoint = 'https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/website-inquiry';
 const agePages = ['programs/infants-toddlers','programs/preschool','programs/school-age'];
 const languages = Object.keys(locales);
+const terms = Object.fromEntries(await Promise.all(languages.map(async language => {
+  const copy = await readFile(new URL(`./terms/${language}.md`, import.meta.url), 'utf8');
+  return [language, copy.replaceAll('\r\n', '\n').trim()];
+})));
 const nonIndexableSlugs = new Set(['404', 'thank-you', 'registration-received', 'information-received', ...privatePages]);
 const socialLocales = {en:'en_US',es:'es_US',fr:'fr_US',ar:'ar_US',sw:'sw_US'};
 const policyLabels = {en:'Nondiscrimination',es:'No discriminación',ar:'عدم التمييز',sw:'Kutobagua',fr:'Non-discrimination'};
+const termsTitle = language => terms[language].split('\n', 1)[0].slice(2);
 const moreLabels = {en:'More',es:'Más',ar:'المزيد',sw:'Zaidi',fr:'Plus'};
 const portalSlug = 'parent-portal';
 const brand = 'Heart to Heart Enrichment Center';
@@ -192,7 +197,7 @@ ${suggestion}
 <footer class="footer"><div class="wrap">
 <div>${logo(language)}<address>${address}<br><a href="${tel}">${phone}</a><br>${escape(p0[language][10])}</address><p class="footer-rating">${link(path(language,'safety'),q.rating)}</p></div>
 <div><strong>${escape(foot[0])}</strong>${list([link(path(language,'about'),t.nav[5]),link(path(language,'programs'),t.nav[0]),link(path(language,'safety'),q.safety),link(path(language,'contact'),t.nav[7]),link(path(language,'community'),foot[6])])}</div>
-<div><strong>${escape(foot[1])}</strong>${list([portal,link(path(language,'register'),registrations[language].title),link(path(language,'tour'),t.tour),virtualNav,link(path(language,'request-information'),p0[language][0]),link(path(language,'parents'),foot[5]),link(path(language,'privacy'),foot[2]),link(path(language,'accessibility'),foot[3]),link(path(language,'nondiscrimination'),policyLabels[language])])}${dropdown(language,page)}</div>
+<div><strong>${escape(foot[1])}</strong>${list([portal,link(path(language,'register'),registrations[language].title),link(path(language,'tour'),t.tour),virtualNav,link(path(language,'request-information'),p0[language][0]),link(path(language,'parents'),foot[5]),link(path(language,'privacy'),foot[2]),link(path(language,'terms'),termsTitle(language),current('terms',slug)),link(path(language,'accessibility'),foot[3]),link(path(language,'nondiscrimination'),policyLabels[language])])}${dropdown(language,page)}</div>
 ${showFooterNl ? nlFooter(language, escape) : ''}</div></footer>${showMobileBar ? `<div class="mobile-bar">${button(tel,t.call,true)}${tour}</div>` : ''}
 </body></html>`;
 }
@@ -373,12 +378,14 @@ function policySummary(copy) {
   // A single long opening sentence is shortened at a word boundary so search results do not cut it mid-word.
   return summary.length > 165 ? summary.slice(0, summary.lastIndexOf(' ', 157)).replace(/[,;:،]$/,'') + '…' : summary;
 }
-function policyBody(copy) {
+function policyBody(copy, language) {
   const inline = text => {
-    const parts = text.split(/(\[[^\]]+\]\((?:https:\/\/|mailto:|tel:)[^)]+\))/g);
+    const parts = text.split(/(\[[^\]]+\]\((?:(?:https:\/\/|mailto:|tel:)[^)]+|\/privacy\/)\))/g);
     return parts.map(part => {
       const match = part.match(/^\[([^\]]+)\]\((.+)\)$/);
+      if (match?.[2] === '/privacy/') return link(path(language,'privacy'),match[1]);
       return match ? link(match[2],match[1],'dir="ltr"') : escape(part)
+        .replace(/\\\r?\n/g,'<br>')
         .replace('3095 W. 25th Street, Cleveland, OH 44113','<bdi dir="ltr">3095 W. 25th Street, Cleveland, OH 44113</bdi>')
         .replace(/216-938-6771/g,link(tel,'216-938-6771','dir="ltr"'));
     }).join('');
@@ -439,7 +446,7 @@ function pageContent(language, slug) {
   const policy = policies[language][slug];
   return {
     title: page.title, intro:page.intro, metaTitle: seo?.[0], fullTitle: seo?.[2], description: policy ? policySummary(policy) : showRating && `${q.rating}. ${seo?.[1] ?? page.intro}`.length <= 165 ? `${q.rating}. ${seo?.[1] ?? page.intro}` : seo?.[1],
-    body: policy ? `<article class="page policy section wrap">${policyBody(policy)}${actions}</article>` : `<article class="page section wrap">${hasEnglish ? `<p class="note">${escape(t.fallback)}</p>` : ''}
+    body: policy ? `<article class="page policy section wrap">${policyBody(policy,language)}${slug === 'privacy' ? `<p>${link(path(language,'terms'),termsTitle(language))}</p>` : ''}${actions}</article>` : `<article class="page section wrap">${hasEnglish ? `<p class="note">${escape(t.fallback)}</p>` : ''}
 <h1>${escape(language === 'en' && page.h1 || page.title)}</h1><p class="intro">${escape(page.intro)}</p>${(language === 'en' ? page.local : translation.local) ? `<p>${escape(page.local)}${(language === 'en' ? page.localLink : translation.localLink) ? ' ' + link(path(language,page.localLink[1]),page.localLink[0]) : ''}</p>` : ''}${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving && Date.now() < thanksgivingEnds ? thanksgivingDinner(page.thanksgiving) : ''}
 ${slug === 'about' ? `<section><h2>${escape(q.about[0])}</h2><p>${escape(q.about[1])}</p><p>${escape(q.about[2])}</p><p>${escape(p1[language].home.cards[7][1])}</p><p>${link(path(language,'community'),t.footer[6])}</p></section>` : ''}
 ${showRating && slug !== 'faq' ? `<p class="note">${link(path(language,'safety'),q.rating)}</p>` : ''}
@@ -493,6 +500,13 @@ for (const language of languages) {
   const ri = requestInfo[language];
   pagesForLocale['information-received'] = {title:ri.doneTitle,intro:ri.doneBody,body:`<article class="page section wrap"><div class="done"><h1>${escape(ri.doneTitle)}</h1><p class="intro">${escape(ri.doneBody)}</p><p>${escape(ri.doneCall)} <a href="${tel}">${phone}</a><br>${escape(ri.hours)}</p><div class="actions">${button(path(language),ri.home)}</div></div></article>`};
   for (const slug of Object.keys(pages)) pagesForLocale[slug] = pageContent(language,slug);
+  const termsCopy = terms[language];
+  const termsOpening = termsCopy.split('\n\n').find(block => !/^(#|\*\*)/.test(block) && block !== brand);
+  pagesForLocale.terms = {
+    title:termsTitle(language),
+    description:termsOpening,
+    body:`<article class="page policy section wrap">${policyBody(termsCopy,language)}</article>`
+  };
   pagesForLocale['staff/documents'] = {title:'Enrollment documents — staff',intro:'Authorized staff only.',body:`<article class="page section wrap"><noscript><p class="note">JavaScript is required.</p></noscript><div id="staff-app" class="enroll" data-endpoint="${enrollEndpoint}" data-auth="${supabaseAuth}"><p class="loading" role="status">Loading…</p></div></article>`};
   for (const [slug,page] of Object.entries(pagesForLocale)) {
     const route = path(language,slug === '404' ? '' : slug).slice(1);
