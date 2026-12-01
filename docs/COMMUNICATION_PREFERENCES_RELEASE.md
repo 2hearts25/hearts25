@@ -32,10 +32,10 @@ Tables `website_private.contact_channel_consents` and `contact_channel_consent_e
 Telephone-only contact architecture, mobile number verification, historical telephone consent management and SMS legal review. Website and enrollment application development is frozen after this closeout.
 
 ## Future deployment sequence (after management authorization and Netlify credit reset)
-1. Apply migration `20261127150000_communication_consents.sql`.
+1. Migration `20261127150000_communication_consents.sql` is already applied in production (recorded as 20261128021758); nothing to apply.
 2. Deploy Edge Functions `submit-enrollment` (backward compatible) and `communications`.
 3. Publish the website (`website-dist/`).
-4. Production flags: leave the active communications flags unchanged. The only flag change in the whole release is the coordinated activation of enrollment_v130, enrollment_uploads and parent_document_access together at publication (see CONSOLIDATED_WEBSITE_RELEASE.md). staff_document_access, financial_card_collection and comms_newsletter_send stay off.
+4. Production flags (updated December 1, 2026): **no flag changes at cutover.** enrollment_v130, enrollment_uploads and parent_document_access are already on in production; leave the communications flags as they are. staff_document_access, financial_card_collection and comms_newsletter_send stay off; keep comms_newsletter_send off until contact synchronization is verified in production. See RELEASE_2026-12-01.md.
 5. Then submit sitemap.xml to search engines.
 Rollback: redeploy previous site and functions; the new tables are additive and can remain.
 

@@ -86,7 +86,7 @@ export function newsletterHtml(c: { title?: string; content: Record<string, stri
 }
 export function criticalHtml(subject: string, body: string) {
   return wrapEmail("en", subject, para(body) + `<p style="margin:14px 0 0">Questions? Call us at <strong>${PHONE}</strong>.</p>`,
-    `<p style="margin:0 0 8px">This is an important service notice for current Heart to Heart families and staff. It is not marketing and is sent regardless of newsletter choices. This email supplements, and does not replace, our regular phone and in-person notification procedures.</p>${contactBlock}`);
+    `<p style="margin:0 0 8px">This is an important service notice for Heart to Heart families (enrolled or with a pending enrollment application) and staff. It is not marketing and is sent regardless of newsletter choices. This email supplements, and does not replace, our regular phone and in-person notification procedures.</p>${contactBlock}`);
 }
 export const criticalText = (subject: string, body: string) => `${subject}\n\n${body}\n\nQuestions? Call ${PHONE}.\nHeart to Heart Enrichment Center, ${ADDRESS}`;
 
