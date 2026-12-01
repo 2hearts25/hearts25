@@ -387,6 +387,7 @@ function policyBody(copy) {
   const blocks = copy.split(/\r?\n\r?\n/).map(block => {
     if (block.startsWith('# ')) return `<h1>${inline(block.slice(2))}</h1>`;
     if (block.startsWith('## ')) return `<h2>${inline(block.slice(3))}</h2>`;
+    if (block.startsWith('### ')) return `<h3>${inline(block.slice(4))}</h3>`;
     if (block.startsWith('- ')) return list(block.split(/\r?\n/).map(item => inline(item.slice(2))));
     // A paragraph that opens with a bold lead-in ("**Title.** text") keeps only the lead-in bold.
     const leadIn = block.match(/^\*\*([^*]+)\*\*\s+([\s\S]+)$/);
