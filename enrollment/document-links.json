@@ -4,34 +4,40 @@
     {
       "id": "parent-handbook",
       "category": "policies",
-      "status": "pending",
-      "object": null,
-      "language": null,
-      "revision": null,
+      "status": "available",
+      "language": "en-US",
+      "revision": "v2.6",
       "effectiveDate": null,
       "registrationField": "ag.handbook",
       "copy": {
         "en": {
           "title": "Parent Handbook",
-          "description": "A guide to center policies and the information families need during enrollment and care."
+          "description": "A guide to center policies and the information families need during enrollment and care.",
+          "effectiveCondition": "Effective upon approval and delivery"
         },
         "es": {
           "title": "Manual para familias",
-          "description": "Guía de las políticas del centro y de la información que las familias necesitan durante la inscripción y el cuidado."
+          "description": "Guía de las políticas del centro y de la información que las familias necesitan durante la inscripción y el cuidado.",
+          "effectiveCondition": "En vigor tras la aprobación y la entrega"
         },
         "fr": {
           "title": "Guide des parents",
-          "description": "Un guide des politiques du centre et des renseignements dont les familles ont besoin pendant l’inscription et l’accueil."
+          "description": "Un guide des politiques du centre et des renseignements dont les familles ont besoin pendant l’inscription et l’accueil.",
+          "effectiveCondition": "En vigueur après approbation et remise"
         },
         "ar": {
           "title": "دليل أولياء الأمور",
-          "description": "دليل لسياسات المركز والمعلومات التي تحتاج إليها الأسر أثناء التسجيل والرعاية."
+          "description": "دليل لسياسات المركز والمعلومات التي تحتاج إليها الأسر أثناء التسجيل والرعاية.",
+          "effectiveCondition": "يسري بعد الموافقة والتسليم"
         },
         "sw": {
           "title": "Mwongozo wa Wazazi",
-          "description": "Mwongozo wa sera za kituo na taarifa ambazo familia zinahitaji wakati wa usajili na malezi."
+          "description": "Mwongozo wa sera za kituo na taarifa ambazo familia zinahitaji wakati wa usajili na malezi.",
+          "effectiveCondition": "Inaanza kutumika baada ya kuidhinishwa na kukabidhiwa"
         }
-      }
+      },
+      "asset": "heart-to-heart-parent-handbook-v2.6.pdf",
+      "reference": "H2H-01"
     },
     {
       "id": "ohio-licensing-appendix-c",
@@ -124,6 +130,37 @@
         "sw": {
           "title": "Mwongozo wa Mzio kwa Familia",
           "description": "Taarifa na vifaa ambavyo familia zinapaswa kutoa kabla ya malezi kuanza, na jinsi kituo kinavyoshughulikia athari za mzio."
+        }
+      }
+    },
+    {
+      "id": "family-emergency-reunification",
+      "category": "resources",
+      "status": "available",
+      "object": "Family Emergency Reunification.pdf",
+      "language": "en-US",
+      "revision": "v1.0",
+      "effectiveDate": null,
+      "copy": {
+        "en": {
+          "title": "Family Emergency Reunification",
+          "description": "The primary reunification site and how the center tells families where to pick up their children in an emergency."
+        },
+        "es": {
+          "title": "Reunificación familiar en emergencias",
+          "description": "El lugar principal de reunificación y cómo el centro informa a las familias dónde recoger a sus hijos en una emergencia."
+        },
+        "fr": {
+          "title": "Réunification des familles en cas d’urgence",
+          "description": "Le lieu principal de réunification et la façon dont le centre indique aux familles où venir chercher leurs enfants en cas d’urgence."
+        },
+        "ar": {
+          "title": "لمّ شمل الأسر في حالات الطوارئ",
+          "description": "موقع لمّ الشمل الأساسي وكيف يُبلغ المركز الأسر بمكان استلام أطفالها في حالة الطوارئ."
+        },
+        "sw": {
+          "title": "Kuungana Tena kwa Familia Wakati wa Dharura",
+          "description": "Eneo kuu la kuungana tena na jinsi kituo kinavyoeleza familia mahali pa kuwachukua watoto wakati wa dharura."
         }
       }
     },
@@ -226,12 +263,11 @@
     {
       "id": "transition-within-center",
       "category": "transitions",
-      "status": "pending",
-      "object": null,
+      "status": "available",
+      "object": "Transition Within Center.pdf",
       "language": "en-US",
-      "revision": "v1.1",
+      "revision": "v1.2",
       "effectiveDate": "2026-12-01",
-      "registrationField": "ag.transWithin",
       "copy": {
         "en": {
           "title": "Transition Within Center",

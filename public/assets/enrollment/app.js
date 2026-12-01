@@ -445,6 +445,7 @@ function portalLink() {
 function documentReference(document, showTitle = false) {
   const { ui } = library();
   const actions = ['view', 'download'].map(action => h('a', { href: document[action], target: '_blank', rel: 'noopener noreferrer',
+    download: action === 'download' ? document.downloadFilename : undefined,
     'aria-label': `${ui[action]} — ${document.title}${action === 'view' ? ' (' + ui.newTab + ')' : ''}` }, ui[action]));
   return h('div', { class: 'enrollment-document', 'data-document': document.id }, showTitle ? h('strong', {}, document.title) : null,
     document.view ? [h('p', { class: 'portal-metadata' }, document.metadata), h('div', { class: 'portal-actions' }, actions)]
