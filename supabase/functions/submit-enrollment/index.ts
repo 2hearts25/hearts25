@@ -288,11 +288,19 @@ async function processApplication(reference: string, opts: { force?: boolean } =
   const hasUploads = !legacy && Boolean(payload.documents?.length);
   if (!haveBoth || (opts.force && !hasUploads)) {
     try {
+      const mediaAgreement = payload.agreements?.find((a: any) => a.kind === "media-consent");
+      const mediaEvidence = payload.evidence?.find((a: any) => a.kind === "media-consent" && a.version === mediaAgreement?.version);
+      let mediaTextEn: string | undefined;
+      if (mediaEvidence) {
+        const evidence = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(mediaEvidence.payload_enc), "h2h-agreement-v1:media-consent")));
+        if (typeof evidence.textEn !== "string" || await sha256Hex(utf8(evidence.textEn)) !== mediaAgreement.enSha256) throw new Error("media evidence integrity");
+        mediaTextEn = evidence.textEn;
+      }
       const meta = {
         applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
-        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], contractVersion: payload.contractVersion, consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
+        ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn, contractVersion: payload.contractVersion, consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy

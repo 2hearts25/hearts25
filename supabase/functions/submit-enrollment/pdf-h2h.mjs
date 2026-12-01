@@ -77,8 +77,12 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   const media = meta.v130?.agreements?.find(a => a.kind === 'media-consent' && MEDIA_CONSENT_VERSIONS.includes(a.version));
   k.section(20, 'Internal photography consent');
   if (media) {
-    k.sub(en.mediaConsent.title);
-    for (const text of en.mediaConsent.paragraphs) k.para(text);
+    if (meta.v130.mediaTextEn) {
+      for (const line of meta.v130.mediaTextEn.split('\n')) k.para(line);
+    } else {
+      k.sub(en.mediaConsent.title);
+      for (const text of en.mediaConsent.paragraphs) k.para(text);
+    }
     k.kv('Media authorization revision', media.version);
   }
   k.printFields({ ids: ['m.internal'] });

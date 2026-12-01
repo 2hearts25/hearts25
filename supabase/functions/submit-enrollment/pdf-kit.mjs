@@ -100,7 +100,12 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
   }
   const LH = 12.5;
   function bigTitle(t, sub) {
-    page.drawText(t, { x: MX, y, size: 19, font: F.notoB, color: col(NAVY) }); y -= 17;
+    const width = PW - 2 * MX;
+    for (const line of wrap(t, 19, width, true)) {
+      ensure(22);
+      drawLine(line, MX, y, 19, { bold: true, color: NAVY, width, base: baseDirection(t) });
+      y -= 22;
+    }
     if (sub) for (const l of wrap(sub, 8.5, PW - 2 * MX, false)) { page.drawText(l, { x: MX, y, size: 8.5, font: F.noto, color: col(GRAY) }); y -= 11; }
     y -= 3;
   }
