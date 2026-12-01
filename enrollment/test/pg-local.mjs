@@ -7,7 +7,7 @@ const require = createRequire('/home/claude/h2h-tools/');
 const { Client, Pool } = require('pg');
 const BIN = '/usr/lib/postgresql/16/bin';
 const ROOT = new URL('../../', import.meta.url).pathname;
-export async function startPg(port = 55433) {
+export async function startPg(port = 55433, { skip = [] } = {}) {  // skip: migration file names a test applies itself
   const dir = mkdtempSync('/tmp/h2h-e2e-pg-'); chmodSync(dir, 0o777);
   const asPg = cmd => execSync(`su postgres -c "${cmd}"`, { stdio: 'pipe' });
   asPg(`${BIN}/initdb -D ${dir}/data -A trust -U postgres`);
@@ -16,7 +16,7 @@ export async function startPg(port = 55433) {
   const db = new Client({ host: dir, port, user: 'postgres', database: 'h2h' }); await db.connect();
   await db.query("set client_min_messages = warning");
   await db.query(readFileSync(ROOT + 'supabase/tests/stubs.sql', 'utf8'));
-  for (const f of readdirSync(ROOT + 'supabase/migrations').sort()) await db.query(readFileSync(ROOT + 'supabase/migrations/' + f, 'utf8').replace(/create extension if not exists pg_(net|cron)[^;]*;/g, ''));
+  for (const f of readdirSync(ROOT + 'supabase/migrations').sort().filter(f => !skip.includes(f))) await db.query(readFileSync(ROOT + 'supabase/migrations/' + f, 'utf8').replace(/create extension if not exists pg_(net|cron)[^;]*;/g, ''));
   // argument names/types of every public function, so RPC calls can be made by name exactly like PostgREST does
   const sig = new Map((await db.query(`select p.proname, array_agg(a.name order by a.ord) filter (where a.name is not null) names, array_agg(format_type(t.oid, null) order by a.ord) filter (where a.name is not null) types
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
