@@ -512,13 +512,8 @@ async function sweepTranslations(limit: number) {
           const adapter = fixture ?? configuredGoogleTranslator();
           const result = await processTranslationFields({ schema, answers: payload.answers, previous, adapter, attempt: job.attempt,
             locale: payload.lang, dictionaries: I18N });
-          if (fixture) {
-            // Predetermined fixture translations are reviewed synthetic inputs, never live review decisions.
-            for (const item of result.rows) if (item.status === "review_required") {
-              Object.assign(item, { status: "reviewed", reviewedBy: "synthetic-fixture", reviewedAt: payload.submittedAt });
-            }
-          }
-          await finish(result.status === "complete" || (fixture && result.status === "review_required") ? "advance" : result.status, result.rows);
+          // Freeze the current results for delivery, including any review or failure flags.
+          await finish("advance", result.rows);
         } else if (job.stage === "render") {
           const agreementEvidence = await capturedAgreements(keys, payload);
           const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
@@ -536,7 +531,7 @@ async function sweepTranslations(limit: number) {
             const path = `translations/${row.reference}/${digest}.${kind}.en.pdf.enc`;
             await storagePut(path, await seal(keys, bytes, aad + ":" + kind + ":" + digest));
             documents.push({ kind, sha256: digest, object_path: path, byte_count: bytes.length,
-              template_version: "dual-pdf-1", dictionary_version: payload.contractVersion,
+              template_version: "dual-pdf-2", review_status: pair.unresolved.length ? "verification_required" : "complete", dictionary_version: payload.contractVersion,
               agreement_versions: Object.fromEntries(payload.agreements.map((a: any) => [a.kind, a.version])) });
           }
           await rpc("enrollment_translation_documents_p1", { p_id: job.application_id, p_lease: job.lease_id, p_documents: documents });

@@ -19,7 +19,7 @@ const expectedAgreements = ['contract', 'attendance', 'withdrawal-termination', 
 const localeName = new Intl.DisplayNames(['en'], { type: 'language' });
 
 // Internal rendering entry point. Authorization and review persistence belong to the caller.
-export async function buildEnglishCounterpartPdfs(args, { translations, agreementEvidence, generatedAt, diagnostic = false }) {
+export async function buildEnglishCounterpartPdfs(args, { translations, agreementEvidence, generatedAt }) {
   const { data, meta, schema } = args;
   if (meta.language === 'en' || !TRANSLATION_LOCALES.includes(meta.language)
     || !/^H2H-\d{8}-[0-9A-F]{8}$/.test(meta.applicationId)
@@ -36,6 +36,7 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
   }
   const translatedFields = new Map();
   const unresolved = [];
+  const fieldWarnings = new Map();
   const fields = await translationSources(schema, data);
   const keyOf = row => JSON.stringify([row.field, row.record, row.sourceHash]);
   const bySource = new Map(translations.map(row => [keyOf(row), row]));
@@ -51,12 +52,19 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
       translatedFields.set(key, result.english);
     } else {
       unresolved.push(field.field);
-      translatedFields.set(key, `[English translation ${result?.status === 'failed' ? 'failed' : result?.status === 'review_required' ? 'requires review' : 'pending'}; original response follows] ${field.text}`);
+      if (result?.status === 'review_required') {
+        const { record, sourceHash, sourceLanguage, english, version, uncertain, method } = result;
+        validateTranslation(field, { field: result.field, record, sourceHash, sourceLanguage, english, version, uncertain }, method);
+        translatedFields.set(key, english);
+        fieldWarnings.set(key, { original: field.text, message: 'Translation verification required' });
+      } else {
+        translatedFields.set(key, field.text);
+        fieldWarnings.set(key, { message: 'Translation unavailable — verification required' });
+      }
     }
     bySource.delete(keyOf(field));
   }
   if (bySource.size) throw new Error('Unexpected translation source');
-  if (unresolved.length && !diagnostic) throw new Error('English counterpart translation is incomplete');
   const signedAcks = agreementEvidence.acknowledgments.textEn.split('\n');
   const ackIds = meta.acks ?? [];
   if (signedAcks.length !== ackIds.length || signedAcks.some(line => !line.startsWith('[x] '))) {
@@ -64,7 +72,7 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
   }
   const rendering = {
     classification: 'translation', language: 'en', sourceLanguage: localeName.of(meta.language),
-    generatedAt, agreementEvidence, translatedFields, complete: !unresolved.length,
+    generatedAt, agreementEvidence, translatedFields, fieldWarnings, complete: !unresolved.length,
     signedAcks: new Map(ackIds.map((id, index) => [id, signedAcks[index].slice(4)])),
   };
   const pair = await buildEnrollmentPdfs({ ...args, meta: { ...meta, rendering } });

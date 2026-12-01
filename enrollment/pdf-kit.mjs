@@ -115,7 +115,7 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
       const r = meta.rendering;
       banner(`English translation of the enrollment record originally completed and signed in ${r.sourceLanguage}. This document reproduces the original submitted information and recorded authorizations. It does not represent a separate signing event.`);
       kv('English counterpart generated (UTC)', r.generatedAt);
-      kv('Translation status', r.complete ? 'Complete — see original signed records for signing evidence.' : 'INCOMPLETE — staff review or translation pending. Use the original signed record.', { pending: !r.complete });
+      kv('Translation status', r.complete ? 'Complete — see original signed records for signing evidence.' : 'VERIFICATION REQUIRED — check flagged answers against the original signed record.', { pending: !r.complete });
     }
   }
   function banner(text, color = MAG) { for (const l of wrap(text, 8.5, PW - 2 * MX, true)) { ensure(11); page.drawText(l, { x: MX, y, size: 8.5, font: F.notoB, color: col(color) }); y -= 11; } y -= 4; }
@@ -176,6 +176,16 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
       default: return String(v);
     }
   }
+  function fieldValue(label, value, id, record = null, pending = false) {
+    const warning = meta.rendering?.fieldWarnings?.get(JSON.stringify([id, record]));
+    if (warning) {
+      kv(label, warning.message, { pending: true });
+      if (warning.original !== undefined) kv('English translation', value);
+      kv('Original submitted answer', warning.original ?? value);
+    } else {
+      kv(label, value, { pending });
+    }
+  }
   const allFields = () => schema.steps.filter(st => stepShown(st, data, schema)).flatMap(st => st.fields.map(f => [st, f]));
   // Print the shown fields of this document, optionally restricted to a list of ids / a prefix. Records what was printed (coverage).
   function printFields({ ids, prefix, skip = [], pendingIf } = {}) {
@@ -187,13 +197,13 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
         const rows = data[f.id] || [];
         rows.forEach((row, i) => {
           sub(copy ? `${en.steps[f.id === 'ec' ? 'contacts' : 'pickup']} · ${i + 1}` : f.id === 'ec' ? (i === 0 ? 'Emergency contact #1 (primary — cannot be a parent/guardian)' : `Emergency contact #${i + 1}${i === 1 ? ' (optional)' : ''}`) : `Authorized pickup person ${i + 1}`);
-          for (const g of f.f) { const s = show(g, row[g.id], f.id + '.' + g.id, i); if (s !== null) { kv(label(f.id + '.' + g.id), s); printed.add(f.id + '.' + g.id); } }
+          for (const g of f.f) { const s = show(g, row[g.id], f.id + '.' + g.id, i); if (s !== null) { fieldValue(label(f.id + '.' + g.id), s, f.id + '.' + g.id, i); printed.add(f.id + '.' + g.id); } }
         });
         if (rows.length) printed.add(f.id); any = true; continue;
       }
       const s = show(f, data[f.id]);
       if (s === null && f.r === undefined) continue;
-      kv(label(f.id), s === null ? '—' : s, { pending: pendingIf ? pendingIf(f.id, data[f.id]) : false });
+      fieldValue(label(f.id), s === null ? '—' : s, f.id, null, pendingIf ? pendingIf(f.id, data[f.id]) : false);
       if (s !== null) printed.add(f.id); any = true;
     }
     return any;
