@@ -193,7 +193,7 @@ ${suggestion}
 <div>${logo(language)}<address>${address}<br><a href="${tel}">${phone}</a><br>${escape(p0[language][10])}</address><p class="footer-rating">${link(path(language,'safety'),q.rating)}</p></div>
 <div><strong>${escape(foot[0])}</strong>${list([link(path(language,'about'),t.nav[5]),link(path(language,'programs'),t.nav[0]),link(path(language,'safety'),q.safety),link(path(language,'contact'),t.nav[7]),link(path(language,'community'),foot[6])])}</div>
 <div><strong>${escape(foot[1])}</strong>${list([portal,link(path(language,'register'),registrations[language].title),link(path(language,'tour'),t.tour),virtualNav,link(path(language,'request-information'),p0[language][0]),link(path(language,'parents'),foot[5]),link(path(language,'privacy'),foot[2]),link(path(language,'accessibility'),foot[3]),link(path(language,'nondiscrimination'),policyLabels[language])])}${dropdown(language,page)}</div>
-</div>${showFooterNl ? nlFooter(language, escape) : ''}</footer>${showMobileBar ? `<div class="mobile-bar">${button(tel,t.call,true)}${tour}</div>` : ''}
+${showFooterNl ? nlFooter(language, escape) : ''}</div></footer>${showMobileBar ? `<div class="mobile-bar">${button(tel,t.call,true)}${tour}</div>` : ''}
 </body></html>`;
 }
 
@@ -388,6 +388,9 @@ function policyBody(copy) {
     if (block.startsWith('# ')) return `<h1>${inline(block.slice(2))}</h1>`;
     if (block.startsWith('## ')) return `<h2>${inline(block.slice(3))}</h2>`;
     if (block.startsWith('- ')) return list(block.split(/\r?\n/).map(item => inline(item.slice(2))));
+    // A paragraph that opens with a bold lead-in ("**Title.** text") keeps only the lead-in bold.
+    const leadIn = block.match(/^\*\*([^*]+)\*\*\s+([\s\S]+)$/);
+    if (leadIn) { intro = false; return `<p><strong>${inline(leadIn[1])}</strong> ${inline(leadIn[2])}</p>`; }
     if (block.startsWith('**')) {
       intro = block.includes('|');
       return `<p><strong>${inline(block.slice(2,-2))}</strong></p>`;
