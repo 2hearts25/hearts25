@@ -26,7 +26,7 @@ with sync_playwright() as p:
     assert [c['dry'] for c in calls if c['action'] == 'import'] == [True, False], 'preview before commit'
     pg.click('nav button[data-k=crit]'); pg.wait_for_selector('#ctpl option', state='attached'); pg.click('#cprep'); pg.wait_for_selector('#cprev .warn')
     assert any(c['action'] == 'critical_prepare' for c in calls)
-    pg.fill('#cwhen', 'Tuesday'); pg.fill('#cdet', 'Snow.'); pg.click('#cprep'); pg.wait_for_selector('#cprev .danger'); assert '3 active' in pg.inner_text('#cprev')
+    pg.fill('#cwhen', 'Tuesday'); pg.fill('#cdet', 'Snow.'); pg.click('#cprep'); pg.wait_for_selector('#cprev .danger'); assert '3 family (enrolled or applicant) and staff' in pg.inner_text('#cprev')
     pg.fill('#cprev input', '2'); pg.click('#cprev .danger'); assert not any(c['action'] == 'critical_send' for c in calls), 'wrong count must not send'
     pg.fill('#cprev input', '3'); pg.click('#cprev .danger'); pg.wait_for_function("document.querySelector('#cprev').innerText.includes('216-555-0100')", timeout=8000); assert '216-555-0100' in pg.inner_text('#cprev')
     assert not errs, errs; print('admin UI checks passed'); br.close()
