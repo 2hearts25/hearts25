@@ -230,6 +230,7 @@ ${categories}
 <section class="note portal-help" aria-labelledby="portal-help"><h2 id="portal-help">${escape(ui.help)}</h2>
 <address>${address}<br><a href="${tel}">${phone}</a></address>
 <div class="actions">${button(path(language,'request-information'),p0[language][0],true)}</div></section>
+<p>${privacyLink(language)}</p>
 </article>`};
 }
 
@@ -301,7 +302,11 @@ function servicesSection(language) {
 
 function resourcesSection(language) {
   const r = p1[language].fs.res;
-  return `<section class="resources"><h2>${escape(r.h)}</h2><p>${escape(r.intro)}</p><p class="help"><strong>${escape(r.help)}</strong></p><ul>${r.items.map(([label,key]) => `<li>${link(external[key],label,'rel="noopener" dir="auto"')}</li>`).join('')}</ul><p class="note">${escape(r.disclaimer)}</p><p class="note">${escape(r.notice)}</p></section>`;
+  return `<section class="resources"><h2>${escape(r.h)}</h2><p>${escape(r.intro)}</p><p class="help"><strong>${escape(r.help)}</strong></p><ul>${r.items.map(([label,key]) => `<li>${link(external[key],label,'rel="noopener" dir="auto"')}</li>`).join('')}</ul><p class="note">${escape(r.disclaimer)}</p><p class="note">${escape(r.notice)}</p><p>${privacyLink(language)}</p></section>`;
+}
+
+function privacyLink(language) {
+  return link(path(language,'privacy'),locales[language].footer[2]);
 }
 
 function faqTarget(language, key) {
@@ -339,6 +344,7 @@ function registrationPages(language) {
       intro:ui.lead,
       body:`<article class="page section wrap"><h1>${escape(ui.title)}</h1><p class="intro">${escape(ui.lead)}</p>
 <noscript><p class="note">${escape(ui.jsRequired)}</p><div class="actions">${button(tel,t.call,true)}${button(path(language,'tour'),t.tour,true)}${button(path(language,'request-information'),p0[language][0],true)}</div></noscript>
+<p>${privacyLink(language)}</p>
 <div id="enroll-app" class="enroll" lang="${language}" dir="${enrollI18n[language].dir}" data-lang="${language}" data-endpoint="${enrollEndpoint}" data-version="${enrollVersion}"><p class="loading" role="status">${escape(ui.saving)}</p></div></article>`
     },
     'register/documents': {
@@ -454,7 +460,7 @@ function pageContent(language, slug) {
 <h1>${escape(language === 'en' && page.h1 || page.title)}</h1><p class="intro">${escape(page.intro)}</p>${(language === 'en' ? page.local : translation.local) ? `<p>${escape(page.local)}${(language === 'en' ? page.localLink : translation.localLink) ? ' ' + link(path(language,page.localLink[1]),page.localLink[0]) : ''}</p>` : ''}${offer ? `<p class="offer">${escape(offer)}</p>` : ''}${page.thanksgiving && Date.now() < thanksgivingEnds ? thanksgivingDinner(page.thanksgiving) : ''}
 ${slug === 'about' ? `<section><h2>${escape(q.about[0])}</h2><p>${escape(q.about[1])}</p><p>${escape(q.about[2])}</p><p>${escape(p1[language].home.cards[7][1])}</p><p>${link(path(language,'community'),t.footer[6])}</p></section>` : ''}
 ${showRating && slug !== 'faq' ? `<p class="note">${link(path(language,'safety'),q.rating)}</p>` : ''}
-${['enrollment','parents'].includes(slug) ? `<p class="actions">${button(path(language,portalSlug),portalByLocale[language].ui.title,true)}</p>` : ''}
+${['enrollment','parents'].includes(slug) ? `<p class="actions">${button(path(language,portalSlug),portalByLocale[language].ui.title,true)}</p><p>${privacyLink(language)}</p>` : ''}
 ${slug === 'tour' ? `<p>${link(path(language,'virtual-tour'),virtualTour[language].title)} · ${escape(virtualStatus[language])}</p>` : ''}
 ${slug === 'our-day' ? list(q.rhythm.map(escape)) : ''}
 ${slug === 'programs' ? page.links.map(([title,target],index) => `<section><h2>${link(path(language,target),title)}</h2><p>${escape(q.programs[index])}</p></section>`).join('') : ''}

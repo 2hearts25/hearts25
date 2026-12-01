@@ -5,9 +5,9 @@
       "id": "parent-handbook",
       "category": "policies",
       "status": "pending",
-      "object": null,
-      "language": null,
-      "revision": null,
+      "object": "Parent Handbook.pdf",
+      "language": "en-US",
+      "revision": "v2.6",
       "effectiveDate": null,
       "registrationField": "ag.handbook",
       "copy": {
