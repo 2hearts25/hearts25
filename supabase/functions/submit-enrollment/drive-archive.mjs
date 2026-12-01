@@ -2,7 +2,7 @@ const folderMime = 'application/vnd.google-apps.folder';
 const pdfMime = 'application/pdf';
 const fields = 'id,name,mimeType,parents,trashed,ownedByMe,shared,sha256Checksum';
 const api = 'https://www.googleapis.com';
-const archiveDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit' });
+const archiveDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long' });
 
 function verifyItem(file, { id, name, parent, mimeType, sha256 }) {
   if (file.id !== id || (name && file.name !== name) || file.mimeType !== mimeType || file.trashed !== false ||
