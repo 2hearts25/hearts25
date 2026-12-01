@@ -2,7 +2,12 @@
 """Generates p1.json (1.1.0-P1 marketing, family support, programs, FAQ, SEO copy) for all five languages.
 Run from the repo root: python3 tools/gen-p1.py
 Edit the dictionaries below, regenerate, then run `node build.mjs`."""
-import json
+import json, os, sys
+
+# RETIRED (final release, December 1, 2026). p1.json now holds management-approved wording (marketing claims approved
+# November 28, 2026) that this generator does not contain; running it would overwrite that wording. Edit p1.json directly.
+if os.environ.get("H2H_ALLOW_STALE_P1_GENERATOR") != "yes-overwrite-approved-wording":
+    sys.exit("tools/gen-p1.py is retired: p1.json is the approved source. Edit p1.json directly.")
 
 L = {}
 
