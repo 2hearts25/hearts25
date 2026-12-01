@@ -9,6 +9,7 @@ import * as fontkit from "npm:fontkit@2.0.4"; // upstream build: the @pdf-lib/fo
 // ---- 1.3.0-E2 modules
 import { buildEnglishCounterpartPdfs, buildEnrollmentPdfs, h2hFilename, ohioFilename } from "./pdf.mjs";
 import { buildLocalizedOriginalPdfs, enrollmentDocumentName } from "./pdf-original.mjs";
+import { createGoogleTranslator } from "./google-translation.mjs";
 import { createLocalFixtureTranslator } from "./local-translation-fixture.ts";
 import { processTranslationFields, translationSources, validateTranslation } from "./translation.mjs";
 import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
@@ -468,6 +469,12 @@ function fixtureAdapter(lang: string, attempt: number) {
   return createLocalFixtureTranslator(config, lang, attempt);
 }
 
+let googleAdapter: ReturnType<typeof createGoogleTranslator> | undefined;
+function configuredGoogleTranslator() {
+  if (env("H2H_GOOGLE_TRANSLATION_ENABLED") !== "true") return undefined;
+  return googleAdapter ??= createGoogleTranslator(env("H2H_GOOGLE_TRANSLATION_SERVICE_ACCOUNT_JSON"));
+}
+
 type TranslationJob = { application_id: string; lease_id: string; source_locale: string; source_revision: string; stage: string; attempt: number; updated_at: string };
 
 async function sweepTranslations(limit: number) {
@@ -500,16 +507,17 @@ async function sweepTranslations(limit: number) {
           previous = JSON.parse(new TextDecoder().decode(bytes));
         }
         if (job.stage === "translation") {
-          const adapter = fixtureAdapter(payload.lang, job.attempt);
+          const fixture = fixtureAdapter(payload.lang, job.attempt);
+          const adapter = fixture ?? configuredGoogleTranslator();
           const result = await processTranslationFields({ schema, answers: payload.answers, previous, adapter, attempt: job.attempt,
             locale: payload.lang, dictionaries: I18N });
-          if (adapter) {
+          if (fixture) {
             // Predetermined fixture translations are reviewed synthetic inputs, never live review decisions.
             for (const item of result.rows) if (item.status === "review_required") {
               Object.assign(item, { status: "reviewed", reviewedBy: "synthetic-fixture", reviewedAt: payload.submittedAt });
             }
           }
-          await finish(result.status === "complete" || (adapter && result.status === "review_required") ? "advance" : result.status, result.rows);
+          await finish(result.status === "complete" || (fixture && result.status === "review_required") ? "advance" : result.status, result.rows);
         } else if (job.stage === "render") {
           const agreementEvidence = await capturedAgreements(keys, payload);
           const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
