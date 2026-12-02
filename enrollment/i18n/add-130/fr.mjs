@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Ouvrez cette page à partir du lien de votre e-mail de confirmation.",
     "accessKeep": "Ces documents contiennent des renseignements privés sur votre enfant. Ne transférez pas ce e-mail ni ce lien.",
     "finLead": "Saisir une carte est facultatif. Saisissez uniquement le numéro de carte, la date d’expiration, le nom et l’adresse de facturation, jamais le code de sécurité (CVV) ni le code PIN. Heart to Heart ne traite aucun paiement, ne vérifie pas votre carte et ne facture rien lors de l’envoi de cette demande, et aucun paiement anticipé n’est exigé. Si vous fournissez une carte, elle est conservée chiffrée dans un dossier financier restreint, distinct de votre demande, et seul le personnel autorisé peut la consulter. Accepter le contrat, fournir une carte et autoriser un prélèvement futur sont des choses distinctes. Heart to Heart vous demandera votre autorisation écrite distincte avant de prélever toute carte.",
-    "finOff": "La saisie de cartes en ligne n’est pas encore possible. Veuillez indiquer à Heart to Heart votre source de paiement ou convenir d’une autre solution de paiement dans les 30 jours suivant l’inscription. Aucun paiement anticipé n’est exigé.",
+    "finOff": "La saisie de cartes en ligne n’est pas encore possible.",
     "finName": "Nom du titulaire de la carte",
     "finNumber": "Numéro de carte",
     "finExpM": "Mois d’expiration",

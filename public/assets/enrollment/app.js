@@ -145,12 +145,18 @@ function invalidateReview(group) {
 function setAnswer(key, value) {
   if (S.data[key] === value) return;
   S.data[key] = value;
+  if (key === 'p2.has' && value !== 'yes') {
+    for (const id of Object.keys(S.data)) {
+      if (id.startsWith('p2.') && id !== key) { delete S.data[id]; S.carried.delete(id); }
+    }
+    S.parent2Mode = null;
+    S.sig.parent2 = blankSig();
+  }
   S.carried.delete(key);
   document.getElementById('carried-' + key)?.remove();
   for (const [group, keys] of Object.entries(reviewFields)) {
     if (keys.includes(key)) invalidateReview(group);
   }
-  if (['p1.name', 'p2.name', 'p2.has'].includes(key)) invalidateReview('parents');
   if (['c.addr', 'c.city', 'c.state', 'c.zip', 'c.phone'].includes(key)) invalidateReview('parents');
 }
 
@@ -382,8 +388,10 @@ const uploadsBusy = () => S.uploads.some(u => u.status === 'uploading' || u.stat
 // ---------- Parent/Provider Contract (1.3.0): the last step before Review and Sign ----------
 function contractBlock() {
   const v = contractView(tr, S.data);
+  cardAvailability();
   return h('section', { class: 'contract', 'aria-labelledby': 'ct-h' },
     h('h3', { id: 'ct-h' }, v.title), h('p', { class: 'muted' }, t('ctVersion', { v: v.version })),
+    S.cardEnabled === false ? h('p', { class: 'notice' }, t('finOff')) : null,
     v.sections.map(sec => h('section', { class: 'policy ct-' + sec.status, 'aria-label': sec.title },
       h('h4', {}, sec.title, ' ', h('span', { class: 'badge ' + sec.status }, sec.label)),
       sec.note ? h('p', { class: 'muted' }, sec.note) : null,
@@ -461,11 +469,13 @@ function documentReference(document, showTitle = false) {
 async function cardAvailability() {
   if (S.cardEnabled !== null) return;
   const owner = S;
+  if (owner.checkingCard) return;
+  owner.checkingCard = true;
   try {
     const r = await fetch(ENDPOINT.replace(/\/+$/, '') + '/financial/status', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(10000) });
     owner.cardEnabled = r.ok ? Boolean((await r.json()).enabled) : false;
   } catch { owner.cardEnabled = false; }
-  if (S === owner && S.stepId === 'financial') render();
+  if (S === owner && ['contract', 'financial'].includes(S.stepId)) render();
 }
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 function cardInput(key, label, extra = {}) {
@@ -483,13 +493,11 @@ function cardSelect(key, label, options, errKey = key) {
 }
 function financialFields() {
   cardAvailability();
-  const out = [h('p', { class: 'notice' }, t('finLead'))];
-  const on = S.cardEnabled === true;
-  if (!on) {
-    S.data['fin.choice'] = 'skip'; delete S.data['fin.consent']; S.card = {};
-    out.push(h('p', { class: 'notice' }, S.cardEnabled === null ? '…' : t('finOff')));
-    return out;
+  if (S.cardEnabled !== true) {
+    return [S.cardEnabled === false ? h('p', { class: 'notice' }, t('finOff')) : null,
+      h('p', {}, t('finNoticeP1')), h('p', {}, t('finNoticeP2'))];
   }
+  const out = [h('p', { class: 'notice' }, t('finLead'))];
   const f = k => schema.steps.flatMap(s => s.fields).find(x => x.id === k);
   out.push(control(f('fin.choice'), { get: () => S.data['fin.choice'], set: v => { S.data['fin.choice'] = v; if (v !== 'provide') { S.card = {}; S.cardErrors = {}; delete S.data['fin.consent']; } }, ctx: { label: labelOf('fin.choice'), optId: 'fin.choice' }, path: 'fin.choice' }));
   if (S.data['fin.choice'] === 'provide') {
@@ -543,8 +551,12 @@ function financialNext(step) {
     }
     S.cardErrors = {}; advance(); return;
   }
-  // no card: record the acknowledgment through the dialog, then continue (never blocks)
-  S.data['fin.choice'] = 'skip'; S.card = {};
+  S.data['fin.choice'] = 'skip'; S.card = {}; delete S.data['fin.consent'];
+  if (S.cardEnabled !== true) {
+    S.data['fin.notice'] = 'continued';
+    advance();
+    return;
+  }
   if (S.data['fin.notice'] === 'continued') { advance(); return; }
   askContinueWithoutCard(() => { S.data['fin.choice'] = 'skip'; S.data['fin.notice'] = 'continued'; advance(); });
 }
@@ -560,7 +572,8 @@ function fieldsFor(step) {
     if (step.id === 'agreements' && f.id === 'ag.absenceAck') out.push(absencePolicy());
     if (step.id === 'daily' && f.id === 'po.trained') out.push(diaperingText());
     if (f.t === 'rep') { out.push(h('div', { class: 'field' }, carriedLabel(f.id), repeater(f))); continue; }
-    const field = control(f, { get: () => S.data[f.id], set: v => setAnswer(f.id, v), ctx: { label: labelOf(f.id), optId: f.id }, path: f.id });
+    const offered = f.id === 'c.payment' && !schema.cfg.privatePay ? { ...f, o: f.o.filter(option => option !== 'private') } : f;
+    const field = control(offered, { get: () => S.data[f.id], set: v => setAnswer(f.id, v), ctx: { label: labelOf(f.id), optId: f.id }, path: f.id });
     const marker = carriedLabel(f.id);
     if (marker) {
       field.append(marker);

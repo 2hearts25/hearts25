@@ -20,10 +20,26 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
   const copy = meta.originalCopy;
   const rtl = copy?.lang === 'ar';
   const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
+  // PDF-lib shapes the same text for measuring and encoding. Cache glyph runs
+  // for this document only so the second pass does not repeat that work.
+  doc.registerFontkit({ create(bytes) {
+    const font = fontkit.create(bytes);
+    const layout = font.layout.bind(font);
+    const runs = new Map();
+    font.layout = (text, ...options) => {
+      // Each embedded font uses one fixed set of layout options.
+      if (!runs.has(text)) runs.set(text, layout(text, ...options));
+      return runs.get(text);
+    };
+    return font;
+  } });
   const embed = async (b, latin) => doc.embedFont(b, latin ? { subset: false, features: { liga: false, clig: false, dlig: false } } : { subset: false });
   const F = { noto: await embed(fonts.notoRegular, true), notoB: await embed(fonts.notoBold, true), ar: await embed(fonts.cairoRegular), arB: await embed(fonts.cairoBold) };
   const cov = { noto: fontkit.create(fonts.notoRegular), ar: fontkit.create(fonts.cairoRegular) };
+  // For printable ASCII, the embedded Noto faces use unligated glyph advances.
+  // PDF-lib sums those same advances, independently of layout positioning.
+  const latinWidths = [cov.noto, fontkit.create(fonts.notoBold)].map(font =>
+    Array.from({ length: 95 }, (_, i) => font.glyphForCodePoint(i + 32).advanceWidth / font.unitsPerEm));
   let replaced = 0;
   const clean = s => Array.from(String(s ?? '').replace(/[\t\u00ad]/g, ' ').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')).map(ch => {
     const cp = ch.codePointAt(0); if (cp === 10) return ch; if (cp === 0x200c || cp === 0x200d || cp === 0x200e || cp === 0x200f) return ch;
@@ -44,7 +60,15 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
   const mirror = t => t.replace(/[()\[\]{}<>«»]/g, c => MIR[c]);
   const pickFont = (rtl, bold) => (rtl ? (bold ? F.arB : F.ar) : (bold ? F.notoB : F.noto));
   const runText = r => (r.rtl ? mirror(r.text) : r.text);
-  const widthOf = (t, size, bold) => visualRuns(t).reduce((s, r) => s + pickFont(r.rtl, bold).widthOfTextAtSize(runText(r), size), 0);
+  const widthOf = (text, size, bold) => {
+    if (/^[ -~]*$/.test(text)) {
+      const widths = latinWidths[Number(Boolean(bold))];
+      let advance = 0;
+      for (let i = 0; i < text.length; i++) advance += widths[text.charCodeAt(i) - 32];
+      return advance * size;
+    }
+    return visualRuns(text).reduce((sum, run) => sum + pickFont(run.rtl, bold).widthOfTextAtSize(runText(run), size), 0);
+  };
   const fit = (t, size, maxW, bold) => { let s = clean(t).replace(/\n/g, ' '); if (widthOf(s, size, bold) <= maxW) return s; while (s.length > 1 && widthOf(s + '…', size, bold) > maxW) s = s.slice(0, -1); return s + '…'; };
 
   // ---- logo: the site's four-heart mark + wordmark, drawn as vectors (no raster, no external file)
@@ -80,7 +104,9 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
       const words = para.split(/(?<= )/u); let line = '';
       for (const w of words) {
         const cand = line + w;
-        if (line && widthOf(cand.trimEnd(), size, bold) > maxW) { out.push(line.trimEnd()); line = w; } else line = cand;
+        if (widthOf(cand.trimEnd(), size, bold) <= maxW) { line = cand; continue; }
+        if (line) out.push(line.trimEnd());
+        line = w;
         while (widthOf(line.trimEnd(), size, bold) > maxW && line.length > 1) { // hard-break very long tokens
           let k = line.length - 1; while (k > 1 && widthOf(line.slice(0, k), size, bold) > maxW) k--;
           out.push(line.slice(0, k)); line = line.slice(k);
@@ -96,9 +122,15 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
     const b = base || baseDirection(text); const runs = visualRuns(text, b);
     const hasRtl = runs.some(r => r.rtl);
     if (hasRtl && PDFOperator) page.pushOperators(PDFOperator.of('BDC', [PDFName.of('Span'), doc.context.obj({ ActualText: PDFHexString.fromText(text) })]));
-    const total = runs.reduce((s, r) => s + pickFont(r.rtl, bold).widthOfTextAtSize(runText(r), size), 0);
-    let cx = b === 'rtl' && width ? x + width - total : x;
-    for (const r of runs) { const f = pickFont(r.rtl, bold); const t = runText(r); if (t) page.drawText(t, { x: cx, y: yy, size, font: f, color: col(color) }); cx += f.widthOfTextAtSize(t, size); }
+    const measured = runs.map(r => {
+      const font = pickFont(r.rtl, bold), text = runText(r);
+      return { font, text, advance: font.widthOfTextAtSize(text, size) };
+    });
+    let cx = b === 'rtl' && width ? x + width - measured.reduce((sum, r) => sum + r.advance, 0) : x;
+    for (const { font, text, advance } of measured) {
+      if (text) page.drawText(text, { x: cx, y: yy, size, font, color: col(color) });
+      cx += advance;
+    }
     if (hasRtl && PDFOperator) page.pushOperators(PDFOperator.of('EMC'));
   }
   const LH = 12.5;

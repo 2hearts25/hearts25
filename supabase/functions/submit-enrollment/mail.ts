@@ -1,6 +1,6 @@
 import { b64 } from "./crypto.ts";
 
-export type Cfg = { resendKey: string; resendUrl: string; from: string; director: string; bcc: string; replyTo: string };
+export type Cfg = { resendKey: string; resendReadKey?: string; resendUrl: string; from: string; director: string; bcc: string; replyTo: string };
 
 export async function sendResend(cfg: Cfg, body: Record<string, unknown>, idem: string, fetcher: typeof fetch = fetch) {
   let status = 0, id = "", error = "";
@@ -60,7 +60,7 @@ export type Delivery = "in_transit" | "delivered" | "delayed" | "bounced" | "com
 // whether the recipient's mail server accepted the message. A restricted (send-only) API key cannot read this → "unverifiable".
 export async function getDelivery(cfg: Cfg, id: string, fetcher: typeof fetch = fetch): Promise<{ status: Delivery; event: string }> {
   try {
-    const r = await fetcher(`${cfg.resendUrl.replace(/\/+$/, "")}/${encodeURIComponent(id)}`, { headers: { Authorization: "Bearer " + cfg.resendKey }, signal: AbortSignal.timeout(15000) });
+    const r = await fetcher(`${cfg.resendUrl.replace(/\/+$/, "")}/${encodeURIComponent(id)}`, { headers: { Authorization: "Bearer " + (cfg.resendReadKey || cfg.resendKey) }, signal: AbortSignal.timeout(15000) });
     if (r.status === 401 || r.status === 403) { await r.body?.cancel(); return { status: "unverifiable", event: `HTTP ${r.status}` }; }
     if (!r.ok) { await r.body?.cancel(); return { status: "in_transit", event: `HTTP ${r.status}` }; }
     const j = await r.json().catch(() => ({})); const ev = String(j?.last_event ?? "");

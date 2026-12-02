@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Please open this page from the link in your confirmation email.",
     "accessKeep": "These documents contain private information about your child. Do not forward this email or link.",
     "finLead": "Entering a card is optional. Enter the card number, expiration date, name and billing address only — never the security code (CVV) or PIN. Heart to Heart does not process payments, verify your card or charge anything by submitting this application, and no advance payment is required. If you give a card, it is stored encrypted in a restricted financial record, separate from your application, and only authorized staff can see it. Accepting the contract, giving card information and allowing a future charge are separate things. Heart to Heart will ask for your separate written permission before it charges any card.",
-    "finOff": "Online card collection is not available yet. Please bring a payment source to Heart to Heart or arrange an alternative payment arrangement within 30 days of enrollment. No advance payment is required.",
+    "finOff": "Online card collection is not available yet.",
     "finName": "Cardholder name",
     "finNumber": "Card number",
     "finExpM": "Expiration month",

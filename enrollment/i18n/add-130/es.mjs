@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Abra esta página desde el enlace de su correo de confirmación.",
     "accessKeep": "Estos documentos contienen información privada de su hijo/a. No reenvíe este correo ni el enlace.",
     "finLead": "Ingresar una tarjeta es opcional. Ingrese solo el número de tarjeta, la fecha de vencimiento, el nombre y la dirección de facturación, nunca el código de seguridad (CVV) ni el PIN. Heart to Heart no procesa pagos, no verifica su tarjeta y no cobra nada al enviar esta solicitud, y no se requiere ningún pago por adelantado. Si proporciona una tarjeta, se guarda cifrada en un registro financiero restringido, separado de su solicitud, y solo el personal autorizado puede verla. Aceptar el contrato, proporcionar los datos de una tarjeta y permitir un cargo futuro son cosas distintas. Heart to Heart le pedirá su permiso escrito por separado antes de cobrar cualquier tarjeta.",
-    "finOff": "Aún no podemos recibir información de tarjetas en línea. Presente una fuente de pago a Heart to Heart o acuerde otra forma de pago dentro de los 30 días posteriores a la inscripción. No se requiere ningún pago por adelantado.",
+    "finOff": "Aún no podemos recibir información de tarjetas en línea.",
     "finName": "Nombre del titular de la tarjeta",
     "finNumber": "Número de tarjeta",
     "finExpM": "Mes de vencimiento",

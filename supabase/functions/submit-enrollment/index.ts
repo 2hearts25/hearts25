@@ -87,8 +87,10 @@ let keysP: Promise<Keys> | null = null;
 const getKeys = () => (keysP ??= loadKeys(env("H2H_APP_DATA_KEY")));
 const configured = () => Boolean(env("H2H_APP_DATA_KEY") && env("H2H_RESEND_API_KEY") && sbUrl() && sbKey());
 function mailCfg(): Cfg {
+  const resendUrl = env("H2H_RESEND_URL", "https://api.resend.com/emails");
   return {
-    resendKey: env("H2H_RESEND_API_KEY"), resendUrl: env("H2H_RESEND_URL", "https://api.resend.com/emails"),
+    resendKey: env("H2H_RESEND_API_KEY"), resendUrl,
+    resendReadKey: resendUrl === "https://api.resend.com/emails" ? env("COMMS_RESEND_KEY") : undefined,
     from: env("H2H_FROM_EMAIL", "Heart to Heart Enrichment Center <hello@hearts25.com>"),
     director: env("H2H_DIRECTOR_EMAIL", "hearttoheart3095@yahoo.com"), bcc: env("H2H_STAFF_BCC", "tohearts25@gmail.com"),
     replyTo: env("H2H_REPLY_TO", "hearttoheart3095@yahoo.com"),
@@ -222,17 +224,10 @@ async function finalizeApplication(row: any, payload: any): Promise<boolean> {
   }
 }
 
-// Payment-source information for the Heart to Heart PDF ONLY: masked number, expiry, cardholder and billing details, status, follow-up date.
-// The full card number is never read here.
-async function financialForPdf(row: any, payload: any) {
+// Documents receive payment-source status and follow-up only.
+function financialForPdf(row: any, payload: any) {
   const status = row.payment_status ?? (payload.payment ? paymentStatus({ "fin.notice": payload.payment.choice === "skip" ? "continued" : undefined }, false) : null);
-  const out: Record<string, unknown> = { status, followUpDue: row.payment_followup_due ?? payload.payment?.followUpDue ?? null, intended: Boolean(payload.payment?.cardIntended) };
-  if (status === "card_on_file") {
-    const d = await rpc("enrollment_card_display_p2", { p_application: row.id, p_purpose: "pdf" });
-    if (!d || d.status !== "stored") out.status = "purged";
-    else Object.assign(out, JSON.parse(new TextDecoder().decode(await unseal(await getFinKeys(), unb64(d.display_enc), FIN_AAD(row.id, "display")))), { brand: d.brand, consentAt: d.consent_at });
-  }
-  return out;
+  return { status, followUpDue: row.payment_followup_due ?? payload.payment?.followUpDue ?? null, intended: Boolean(payload.payment?.cardIntended) };
 }
 
 // Optional monthly newsletter (consent wording NL-1.0). Written to the private marketing register, which holds only the email address and the consent
@@ -293,6 +288,8 @@ async function processApplication(reference: string, opts: { force?: boolean } =
   const haveBoth = row.pdf_status === "generated" && row.pdf_path && row.h2h_pdf_path;
   const hasUploads = !legacy && Boolean(payload.documents?.length);
   if (!haveBoth || (opts.force && !hasUploads && !payload.dualLanguage)) {
+    const started = await mark({ pdf_attempts_inc: 1 });
+    if (!started?.ok) return { ok: false, error: "pdf-start" };
     try {
       const mediaAgreement = payload.agreements?.find((a: any) => a.kind === "media-consent");
       const mediaEvidence = payload.evidence?.find((a: any) => a.kind === "media-consent" && a.version === mediaAgreement?.version);
@@ -310,7 +307,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
           receiptTextEn: captured?.["document-receipts"]?.textEn, contractVersion: payload.contractVersion,
-          consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } }),
+          consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy
@@ -335,19 +332,21 @@ async function processApplication(reference: string, opts: { force?: boolean } =
           return { ok: true };
         }
       } else {
-        await mark(patch);
+        const saved = await mark(patch);
+        if (!saved?.ok) throw new Error("PDF status write failed");
       }
       row.pdf_path = ohioPath; row.h2h_pdf_path = h2hPath; row.pdf_status = "generated"; row.pdf_sha256 = ohioSha; row.h2h_pdf_sha256 = h2hSha;
     } catch (e) {
-      console.error("enrollment pdf step failed:", errName(e));
-      await mark({ pdf_status: "failed", pdf_attempts_inc: 1, pdf_error: e instanceof Error ? `${e.name}: ${e.message}` : "error" });
+      console.error("enrollment PDF step failed:", e instanceof Error ? e.name : "error");
+      await mark({ pdf_status: "failed", pdf_error: e instanceof Error ? e.name : "error" });
       if ((row.pdf_attempts ?? 0) >= 2) await sendResend(cfg, { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], ...staffFailureMessage(row.reference) }, `heart-to-heart/enrollment-fail/${row.reference}`);
       return { ok: false, error: "pdf" };
     }
   }
 
   // 3. ONE staff email with BOTH PDFs attached ("sent" = accepted by Resend; delivery is tracked separately below)
-  if (row.staff_email_status !== "sent" || (opts.force && !hasUploads)) {
+  let staffFailed = false;
+  if ((row.staff_email_status !== "sent" && (row.staff_email_attempts ?? 0) < 12) || (opts.force && !hasUploads)) {
     try {
       if (!ohio) ohio = await unseal(keys, await storageGet(row.pdf_path), pdfAad(row.reference, "ohio"));
       if (!h2h) h2h = await unseal(keys, await storageGet(row.h2h_pdf_path), pdfAad(row.reference, "h2h"));
@@ -360,7 +359,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
             ["Contract", `${payload.contractVersion} — ${pendingSections().length ? "partially in effect (sections pending approval)" : "in effect"}`],
             ["PFCC copayment", { not_pfcc: "Not a PFCC application", unknown: "Not yet known — awaiting confirmation", parent_reported: "Parent-reported amount — NOT confirmed", zero_reported: "Parent reports $0 — NOT confirmed", confirmed: "Confirmed" }[copayStatus(a) as string] ?? "—"],
             ["Late pickup schedule", a["lp.ack"] === true ? "Accepted (after center closing at 6:00 PM: $10.00 up to 10 minutes late, then $2.00 per additional minute)" : "NOT accepted"],
-            ["Payment source", ({ card_on_file: "ON FILE — card information stored in the restricted financial record (masked in the Heart to Heart PDF; no payment processed or verified)", follow_up_needed: `NEEDS FOLLOW-UP — no card information provided; ask the family for a payment source or alternative arrangement by ${row.payment_followup_due ?? "30 days after enrollment"}. No advance payment is required.`, not_received: "NOT RECEIVED" } as Record<string, string>)[row.payment_status ?? ""] ?? "—"],
+            ["Payment source", ({ card_on_file: "ON FILE — card information stored in the restricted financial record", follow_up_needed: `NEEDS FOLLOW-UP — no card information provided; ask the family for a payment source or alternative arrangement by ${row.payment_followup_due ?? "30 days after enrollment"}. No advance payment is required.`, not_received: "NOT RECEIVED" } as Record<string, string>)[row.payment_status ?? ""] ?? "—"],
             ["Withdrawal & Termination Policy", a["ag.wt"] === "ack" ? `Acknowledged (${POLICIES.withdrawal.revision}, effective ${POLICIES.withdrawal.effectiveDate})` : "NOT received — parent asked for a copy"]],
           received: Object.entries(counts).map(([c, n]) => `${CAT_LABEL[c] ?? c}: ${n} file${n === 1 ? "" : "s"}`),
           outstanding: [...outstandingFor(a, docs), ...(row.finalize_status === "done" || row.finalize_status === "not_applicable" ? [] : ["System: record finalization (agreement evidence / document association) is still retrying automatically — it is not complete yet"])],
@@ -405,16 +404,19 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         res = await sendResend(cfg, { ...recipients, ...msg }, idem);
       }
       await mark(res.ok ? { staff_email_status: "sent", staff_email_id: res.id, staff_email_attempts_inc: 1, staff_email_error: "" } : { staff_email_status: "failed", staff_email_attempts_inc: 1, staff_email_error: res.error });
-      if (!res.ok) return { ok: false, error: "staff-email" };
-      row.staff_email_status = "sent"; row.staff_email_id = res.id; row.staff_delivery_status = "in_transit";
+      if (res.ok) {
+        row.staff_email_status = "sent"; row.staff_email_id = res.id; row.staff_delivery_status = "in_transit";
+      } else {
+        staffFailed = true;
+      }
     } catch (e) {
       console.error("enrollment staff email step failed:", errName(e));
       await mark({ staff_email_status: "failed", staff_email_attempts_inc: 1, staff_email_error: e instanceof Error ? e.name : "error" });
-      return { ok: false, error: "staff-email" };
+      staffFailed = true;
     }
   }
 
-  // 4. parent email (never blocks the Director's documents; a failure here never touches the stored application)
+  // 4. Parent confirmation is independent of staff delivery and archival.
   if (row.family_email_status === "pending" || (row.family_email_status === "failed" && (row.family_email_attempts ?? 0) < 6)) {
     const email = primaryEmail(payload.answers);
     if (!email) await mark({ family_email_status: "skipped", ...(["pending", "failed"].includes(row.access_email_status) ? { access_email_status: "skipped" } : {}) });
@@ -438,17 +440,19 @@ async function processApplication(reference: string, opts: { force?: boolean } =
   }
 
   // 5. actual delivery: ask Resend what happened to each accepted email (separate from acceptance). Polled by the scheduled sweep.
+  const delivery = new Map<string, ReturnType<typeof getDelivery>>();
   const checkDelivery = async (kind: "staff" | "family" | "access") => {
     const id = row[`${kind}_email_id`], cur = row[`${kind}_delivery_status`] ?? "unknown";
     if (row[`${kind}_email_status`] !== "sent" || !id || TERMINAL.has(cur)) return;
-    const d = await getDelivery(cfg, id);
+    const check = delivery.get(id) ?? getDelivery(cfg, id);
+    delivery.set(id, check);
+    const d = await check;
     const checks = (row[`${kind}_delivery_checks`] ?? 0) + 1;
     const status = d.status === "in_transit" && checks >= 60 ? "unverifiable" : d.status;
     await mark({ [`${kind}_delivery_status`]: status, [`${kind}_delivery_event`]: d.event, [`${kind}_delivery_checks_inc`]: 1 });
   };
   await checkDelivery("staff"); await checkDelivery("family"); if (!legacy) await checkDelivery("access");
-  if (payload.dualLanguage && env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(2).catch(() => {});
-  return { ok: true };
+  return staffFailed ? { ok: false, error: "staff-email" } : { ok: true };
 }
 
 async function capturedAgreements(keys: Keys, payload: any) {
@@ -526,7 +530,7 @@ async function sweepTranslations(limit: number) {
             formVersion: row.form_version, acks: payload.acks, parent2Mode: payload.parent2Mode,
             signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
             v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
-              consentVersions: payload.consentVersions, terms: payload.terms, fin: await financialForPdf(row, payload) } };
+              consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } };
           const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta },
             { translations: previous, agreementEvidence, generatedAt: new Date().toISOString() });
           const documents = [];
@@ -644,7 +648,7 @@ async function submit(req: Request, origin: string | null) {
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {
     const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
-      card: cardIn ? { name: cardIn.name, masked: maskPanPlain(cardIn.number), expM: cardIn.expM, expY: cardIn.expY } : null });
+      cardProvided: Boolean(cardIn) });
     const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
       data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now });
     for (const r of [...recs, receipts]) {
@@ -700,9 +704,7 @@ async function submit(req: Request, origin: string | null) {
   }
   // Adult contact capture applies to both accepted application versions, including the live legacy form. No legacy newsletter consent is inferred.
   if (!res.duplicate) await captureContacts(keys, res.id, answers, body.lang);
-  const finished = res.duplicate && res.status?.pdf === "generated" && res.status?.staff === "sent";
-  if (!finished) background(processApplication(res.reference));
-  background(sweep(2)); // opportunistically finish any older unfinished application
+  if (!res.duplicate) background(processApplication(res.reference));
   return json({ ok: true, reference: res.reference, duplicate: Boolean(res.duplicate) }, 201, origin);
 }
 
@@ -770,9 +772,16 @@ async function processDriveArchive(limit: number) {
 async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "120"))) {
   if (!configured()) return 0;
   const refs: string[] = (await rpc("enrollment_unfinished_p1", { p_older_than_seconds: minAge, p_limit: limit })) ?? [];
-  for (const r of refs) await processApplication(r).catch(() => {});
-  if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => {});
-  await sweepDrive(limit).catch(() => {});
+  for (const r of refs) {
+    try {
+      const result = await processApplication(r);
+      if (!result.ok) console.warn("Enrollment sweep stage pending:", result.error);
+    } catch (error) {
+      console.error("Enrollment sweep stage failed:", error instanceof Error ? error.name : "error");
+    }
+  }
+  await sweepDrive(Math.max(2, limit)).catch(() => console.error("Enrollment Drive sweep failed"));
+  if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => console.error("Enrollment translation sweep failed"));
   return refs.length;
 }
 
@@ -993,7 +1002,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false }, 405, origin);
   try {
     if (path.endsWith("/admin")) return await admin(req, origin);
-    if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(3).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
+    if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(1).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
     if (path.endsWith("/financial/status")) { await req.body?.cancel(); if (origin !== allowedOrigin()) return json({ ok: false }, 403, origin); return json({ ok: true, enabled: await cardCollectionOn() }, 200, origin); }
     if (path.endsWith("/upload/session")) return await uploadSession(req, origin);
     if (path.endsWith("/upload/file")) return await uploadFile(req, origin);

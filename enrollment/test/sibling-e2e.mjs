@@ -145,7 +145,7 @@ async function fillApplication(page, locale, data, { sibling = false, upload = f
     if (upload && step.id === 'docs') await fileFixture(page, data['c.first']);
     if (sibling) for (const checkbox of await page.locator('input[id^=confirm-]').all()) await checkbox.check();
     await advance(page);
-    if (step.id === 'financial') await page.locator('#fin-continue').click();
+    if (step.id === 'financial') assert.equal(await page.locator('#fin-continue, #fin-number').count(), 0);
     assert.equal(await page.locator('#errsum').count(), 0, step.id + ' unexpectedly had validation errors');
   }
   await selectStep(page, dictionary.steps.review).waitFor();
@@ -212,7 +212,13 @@ try {
   }
   const projected = reusableFamily({ ...sample130, 'new.unclassified': 'secret' });
   assert.equal(projected['new.unclassified'], undefined);
-  assert.ok(!Object.hasOwn(projected, 'p2.has'));
+  assert.equal(projected['p2.has'], 'yes');
+  for (const parent of ['p1', 'p2']) {
+    assert.equal(projected[parent + '.reach'], sample130[parent + '.reach']);
+    assert.ok(!Object.hasOwn(projected, parent + '.share'));
+    assert.ok(!Object.hasOwn(projected, parent + '.shareWhat'));
+  }
+  assert.deepEqual(Object.keys(reusableFamily({ ...sample130, 'p2.has': 'no' })).filter(key => key.startsWith('p2.')), ['p2.has']);
   assert.deepEqual(Object.keys(projected.ec[0]), ['name', 'rel', 'city', 'state', 'phone', 'other', 'adult']);
   assert.ok(!JSON.stringify(projected).includes('Synthetic example: a named person'));
   assert.equal(acceptedReference(200, { ok: true, reference: 'H2H-20261201-1234ABCD' }), null);
@@ -290,7 +296,7 @@ try {
     'h.allergyDesc': 'Bruno dairy fixture', 'h.dietDesc': 'Bruno diet fixture', 'pu.has': 'no', 'pu.restrict': 'none', 'f.arrangements': 'Bruno family custody fixture',
     'p1.authEmail': false, 'nl.choice': 'no', 'm.internal': 'no' });
   const infant = dataFor('Ciro', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor',
-    'c.dob': '2026-06-12', 'c.program': 'infant-toddler', 'c.payment': 'private', 'pu.has': 'no', 'pu.restrict': 'none',
+    'c.dob': '2026-06-12', 'c.program': 'infant-toddler', 'c.payment': 'assist', 'pu.has': 'no', 'pu.restrict': 'none',
     'h.allergyDesc': 'Ciro egg fixture', 'h.dietDesc': 'Ciro diet fixture', 'fe.infant': 'Ciro requires infant formula fixture', 'nl.choice': undefined });
   await start(page);
   await fillApplication(page, 'es', first, { upload: true });
@@ -308,8 +314,13 @@ try {
   await fillApplication(page, 'es', twin, { sibling: true, upload: true, inspect: async (step, phase) => {
     if (phase === 'before' && step === 'parents') {
       assert.equal(await page.locator('#f-p1-email').inputValue(), email);
-      assert.equal(await page.locator('input[id^=f-p2-has-]:checked').count(), 0);
+      assert.equal(await page.locator('#f-p2-has-yes').isChecked(), true);
+      assert.equal(await page.locator('#f-p1-reach').inputValue(), first['p1.reach']);
+      assert.equal(await page.locator('#f-p2-reach').inputValue(), first['p2.reach']);
+      assert.equal(await page.locator('input[id^=f-p1-share-]:checked, input[id^=f-p2-share-]:checked').count(), 0);
     }
+    if (phase === 'after' && step === 'parents') assert.equal(await page.locator('#f-p2-reach').count(), 0);
+    if (phase === 'before' && step === 'child') assert.equal(await page.locator('#f-c-payment-private').count(), 0);
     if (phase === 'before' && step === 'contacts') {
       assert.equal(await page.locator('#f-ec-0--name').inputValue(), first.ec[0].name);
       assert.equal(await page.locator('input[id*=canResp]:checked, input[id*=release]:checked').count(), 0);

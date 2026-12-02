@@ -43,7 +43,7 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
 }
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.
-export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, captureCommunications = false, card = /** @type {null | { name: string, masked: string, expM: string, expY: string }} */ (null) }) {
+export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, captureCommunications = false, cardProvided = false }) {
   const both = fn => ({ text: fn(L), textEn: fn(EN) });
   const pfcc = data['c.payment'] === 'pfcc';
   const contract = both(X => [lines(contractView(X, data)),
@@ -52,10 +52,10 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, cap
     choice(X, 'ag.contractAck', data['ag.contractAck'])].join('\n'));
   const wt = both(X => [X.ui.wtHeading, X.ui.wtMeta.replace('{r}', POLICIES.withdrawal.revision).replace('{d}', POLICIES.withdrawal.effectiveDate), `${X.f['ag.wt']}: ${X.o['ag.wt'][data['ag.wt']] ?? ''}`].join('\n'));
   const att = both(X => [X.ui.absenceTitle, X.ui.absP1, X.ui.absP2, X.ui.absH1, X.ui.absP3, X.ui.absP4, X.ui.absP5, X.ui.absH2, X.ui.absP6, X.ui.absP7, choice(X, 'ag.absenceAck', data['ag.absenceAck'])].join('\n'));
-  // Financial information (B§financial). Never contains a full card number: only the masked number the parent saw.
-  const provided = data['fin.choice'] === 'provide' && card;
+  // Keep signed consent evidence apart from the restricted card details.
+  const provided = data['fin.choice'] === 'provide' && cardProvided;
   const fin = both(X => provided
-    ? [X.steps.financial, `${X.f['fin.choice']}: ${X.o['fin.choice'].provide}`, `${X.ui.finName}: ${card.name}`, `${X.ui.finNumber}: ${card.masked}`, `${X.ui.finExpM}/${X.ui.finExpY}: ${card.expM}/${card.expY}`, choice(X, 'fin.consent', data['fin.consent'])].join('\n')
+    ? [X.steps.financial, `${X.f['fin.choice']}: ${X.o['fin.choice'].provide}`, choice(X, 'fin.consent', data['fin.consent'])].join('\n')
     : [X.steps.financial, X.ui.finNoticeP1, X.ui.finNoticeP2, `${X.f['fin.choice']}: ${X.o['fin.choice'].skip}`, `${X.f['fin.notice']}: ${X.o['fin.notice'].continued}`].join('\n'));
   const media = both(X => [X.mediaConsent.title, ...X.mediaConsent.paragraphs,
     ...['m.internal', 'm.marketing'].map(id => choice(X, id, data[id])), X.acks.media].join('\n'));

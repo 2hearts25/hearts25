@@ -53,7 +53,7 @@ export default {
     "accessNoToken": "Tafadhali fungua ukurasa huu kupitia kiungo kilicho kwenye barua pepe yako ya uthibitisho.",
     "accessKeep": "Nyaraka hizi zina taarifa za faragha za mtoto wako. Usisambaze barua pepe hii au kiungo hiki.",
     "finLead": "Kuingiza kadi ni hiari. Weka namba ya kadi, tarehe ya kuisha muda, jina na anwani ya bili pekee, kamwe usiweke msimbo wa usalama (CVV) wala PIN. Heart to Heart haichakati malipo, haithibitishi kadi yako wala haitozi chochote kwa kuwasilisha ombi hili, na hakuna malipo ya mapema yanayohitajika. Ukitoa kadi, inahifadhiwa ikiwa imesimbwa kwenye rekodi ya kifedha yenye ulinzi, tofauti na ombi lako, na ni wafanyakazi walioidhinishwa pekee wanaoweza kuiona. Kukubali mkataba, kutoa taarifa za kadi na kuruhusu tozo ya baadaye ni mambo tofauti. Heart to Heart itaomba ruhusa yako ya maandishi tofauti kabla ya kutoza kadi yoyote.",
-    "finOff": "Bado huwezi kutoa taarifa za kadi mtandaoni. Tafadhali ipe Heart to Heart chanzo cha malipo au kubaliana kuhusu utaratibu mwingine wa malipo ndani ya siku 30 baada ya usajili. Hakuna malipo ya mapema yanayohitajika.",
+    "finOff": "Bado huwezi kutoa taarifa za kadi mtandaoni.",
     "finName": "Jina la mwenye kadi",
     "finNumber": "Namba ya kadi",
     "finExpM": "Mwezi wa kuisha muda",

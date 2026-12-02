@@ -73,7 +73,8 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
     }
     if (kind === 'h2h') {
       for (const [kind, record] of Object.entries(agreementEvidence)) {
-        if (kind === 'acknowledgments') continue;
+        // Earlier signed financial evidence may include card display details.
+        if (kind === 'acknowledgments' || (kind === 'financial-information' && k.data['fin.choice'] === 'provide')) continue;
         k.kv(copy.revision, record.version);
         for (const line of record.text.split('\n')) {
           if (line.startsWith('## ')) k.sub(line.slice(3));

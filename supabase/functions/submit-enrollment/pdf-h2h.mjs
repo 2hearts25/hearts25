@@ -185,11 +185,9 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   }
   const fin = v.fin || {};
   k.section(29, 'Financial information (optional) — payment source');
-  if (captured) printEvidence('financial-information');
+  if (captured && d['fin.choice'] !== 'provide') printEvidence('financial-information');
   k.kv('Collection status', ({ card_on_file: 'CARD INFORMATION ON FILE — stored separately in the restricted, encrypted financial record', follow_up_needed: 'NO CARD INFORMATION PROVIDED — follow-up needed', purged: 'Card information was provided and has since been purged under the retention policy', not_received: 'NOT RECEIVED' })[fin.status] || 'Not applicable', { pending: fin.status === 'follow_up_needed' || fin.status === 'not_received' });
   if (fin.status === 'card_on_file') {
-    k.kv('Cardholder name', fin.name); k.kv('Card number (masked)', fin.masked); k.kv('Card type', String(fin.brand || 'card')); k.kv('Expiration (month / year)', `${fin.expM} / ${fin.expY}`);
-    k.kv('Billing address', `${fin.addr}, ${fin.city}, ${fin.state}`); k.kv('Billing ZIP code', fin.zip);
     k.printFields({ ids: ['fin.choice', 'fin.consent'] });
     k.kv('Signed acknowledgment', `Consent to retain this card information recorded ${meta.submittedAtEastern || meta.submittedAt}, signed electronically below; agreement version ${contractVersion}.`);
   } else {
