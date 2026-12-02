@@ -68,7 +68,7 @@ const external = {
   snap: 'https://benefits.ohio.gov/',
   cuyahoga: 'https://hhs.cuyahogacounty.gov/',
   medicaid: 'https://medicaid.ohio.gov/families-and-individuals',
-  wic: 'https://odh.ohio.gov/know-our-programs/women-infants-children/resources/ohio-wic-program-eligibility',
+  wic: 'https://www.fna.usda.gov/wic/eligibility-tool',
   owf: 'https://jfs.ohio.gov/',
   '211': 'https://www.211oh.org/',
   uw: 'https://www.unitedwaygc.org/get-help/2-1-1-resource-line/',

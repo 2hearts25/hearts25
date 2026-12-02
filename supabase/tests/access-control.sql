@@ -107,7 +107,7 @@ select pg_temp.ok((public.enrollment_card_store_p2(:'app_a'::uuid,'visa','1111',
 select pg_temp.ok((public.enrollment_card_store_p2(:'app_a'::uuid,'visa','9999','OTHER','OTHER',now(),'abc')->>'duplicate')::boolean, 'a retry never rewrites the stored card');
 select pg_temp.ok((public.enrollment_card_display_p2(:'app_a'::uuid)->>'last4') = '1111' and not (public.enrollment_card_display_p2(:'app_a'::uuid) ? 'pan_enc'), 'display returns the mask and never the number blob');
 select pg_temp.ok((public.enrollment_card_display_p2(gen_random_uuid(), 'pdf')) is null, 'unknown application has no card');
-select pg_temp.ok((public.enrollment_card_retention_p2(:'app_a'::uuid, current_date - 1, 'director')->>'ok')::boolean, 'retention date can be set');
+select pg_temp.ok((public.enrollment_card_retention_p2(:'app_a'::uuid, (now() at time zone 'America/New_York')::date - 1, 'director')->>'ok')::boolean, 'retention date can be set');
 select pg_temp.ok(public.enrollment_card_purge_due_p2(10) = 1, 'retention control purges an expired card');
 select pg_temp.ok((public.enrollment_card_display_p2(:'app_a'::uuid)->>'status') = 'purged' and (public.enrollment_card_display_p2(:'app_a'::uuid)->>'display_enc') is null, 'purged card keeps no data');
 select pg_temp.ok(not (public.enrollment_card_purge_p2(:'app_a'::uuid,'again','director')->>'ok')::boolean, 'purging twice is a no-op');
