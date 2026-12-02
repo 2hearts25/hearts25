@@ -85,6 +85,18 @@
       "revision": "v1.1",
       "effectiveDate": "2026-12-01",
       "registrationReview": true,
+      "portalPublication": {
+        "status": "available",
+        "reference": "H2H-07",
+        "revision": "v1.2",
+        "object": "Withdrawal and Termination.pdf",
+        "editions": {
+          "es": "Withdrawal and Termination Spanish.pdf",
+          "fr": "Withdrawal and Termination French.pdf",
+          "ar": "Withdrawal and Termination Arabic.pdf",
+          "sw": "Withdrawal and Termination swahili.pdf"
+        }
+      },
       "copy": {
         "en": {
           "title": "Withdrawal and Termination",

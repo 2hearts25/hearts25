@@ -121,7 +121,9 @@ const buildDocumentCatalog = (includeTranslations = false) => Object.fromEntries
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
-  const documents = documentManifest.documents.map(({copy,object:englishObject,asset:englishAsset,language:englishLanguage,effectiveDate,editions,...document}) => {
+  const entries = documentManifest.documents.map(({portalPublication, ...document}) =>
+    includeTranslations && portalPublication ? { ...document, ...portalPublication } : document);
+  const documents = entries.map(({copy,object:englishObject,asset:englishAsset,language:englishLanguage,effectiveDate,editions,...document}) => {
     const translatedObject = includeTranslations && editions?.[language];
     const object = translatedObject || englishObject;
     const asset = translatedObject ? undefined : englishAsset;
