@@ -17,7 +17,7 @@ import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONSENT_WORDING, CONTRACT, FORM_VERSION, MEDIA_CONSENT_VERSION, POLICIES, pendingSections } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
 import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -307,6 +307,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
           receiptTextEn: captured?.["document-receipts"]?.textEn, contractVersion: payload.contractVersion,
+          withdrawalTextEn: payload.contractVersion === CONTRACT.version ? captured?.["withdrawal-termination"]?.textEn : undefined,
           consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
@@ -353,6 +354,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       let summary: StaffSummary | undefined;
       if (!legacy) {
         const a = payload.answers, docs: any[] = payload.documents ?? [];
+        const policy = withdrawalEdition(payload.lang, payload.contractVersion ?? LIVE_R4_CONTRACT);
         const counts: Record<string, number> = {}; for (const x of docs) counts[x.category] = (counts[x.category] ?? 0) + 1;
         summary = {
           lines: [["Parent language", LANGS[payload.lang] ?? payload.lang], ["Form version", row.form_version],
@@ -360,7 +362,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
             ["PFCC copayment", { not_pfcc: "Not a PFCC application", unknown: "Not yet known — awaiting confirmation", parent_reported: "Parent-reported amount — NOT confirmed", zero_reported: "Parent reports $0 — NOT confirmed", confirmed: "Confirmed" }[copayStatus(a) as string] ?? "—"],
             ["Late pickup schedule", a["lp.ack"] === true ? "Accepted (after center closing at 6:00 PM: $10.00 up to 10 minutes late, then $2.00 per additional minute)" : "NOT accepted"],
             ["Payment source", ({ card_on_file: "ON FILE — card information stored in the restricted financial record", follow_up_needed: `NEEDS FOLLOW-UP — no card information provided; ask the family for a payment source or alternative arrangement by ${row.payment_followup_due ?? "30 days after enrollment"}. No advance payment is required.`, not_received: "NOT RECEIVED" } as Record<string, string>)[row.payment_status ?? ""] ?? "—"],
-            ["Withdrawal & Termination Policy", a["ag.wt"] === "ack" ? `Acknowledged (${POLICIES.withdrawal.revision}, effective ${POLICIES.withdrawal.effectiveDate})` : "NOT received — parent asked for a copy"]],
+            ["Withdrawal & Termination Policy", a["ag.wt"] === "ack" ? `Acknowledged (${policy.revision}, effective ${policy.effectiveDate})` : "NOT received — parent asked for a copy"]],
           received: Object.entries(counts).map(([c, n]) => `${CAT_LABEL[c] ?? c}: ${n} file${n === 1 ? "" : "s"}`),
           outstanding: [...outstandingFor(a, docs), ...(row.finalize_status === "done" || row.finalize_status === "not_applicable" ? [] : ["System: record finalization (agreement evidence / document association) is still retrying automatically — it is not complete yet"])],
           access: docs.length ? "See the attachment inventory for supporting documents included in the administration packet." : "No files were uploaded with this application.",
@@ -594,7 +596,9 @@ async function submit(req: Request, origin: string | null) {
   const current = body.v === FORM_VERSION;
   if (body.v !== LEGACY_VERSION && !current) return json({ ok: false, error: "version" }, 409, origin);
   if (current && !(await flags()).enrollment_v130) return json({ ok: false, error: "version" }, 409, origin); // the new form is not activated yet
-  if (current && body.contractVersion !== CONTRACT.version) return json({ ok: false, error: "version" }, 409, origin); // stale page: reload
+  const contractVersion = body.contractVersion;
+  const allowedR5 = contractVersion === CONTRACT.version && env("H2H_ENROLLMENT_R5_ENABLED") === "true";
+  if (current && contractVersion !== LIVE_R4_CONTRACT && !allowedR5) return json({ ok: false, error: "version" }, 409, origin);
   if (current && body.mediaVersion !== MEDIA_CONSENT_VERSION) return json({ ok: false, error: "version" }, 409, origin); // the media wording must be the one on the page
   if (typeof body.key !== "string" || !/^[0-9a-f-]{36}$/i.test(body.key)) return json({ ok: false, error: "key" }, 400, origin);
   if (!Object.hasOwn(LANGS, body.lang)) return json({ ok: false, error: "lang" }, 400, origin);
@@ -648,7 +652,7 @@ async function submit(req: Request, origin: string | null) {
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {
     const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
-      cardProvided: Boolean(cardIn) });
+      cardProvided: Boolean(cardIn), contractVersion });
     const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
       data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now });
     for (const r of [...recs, receipts]) {
@@ -657,6 +661,7 @@ async function submit(req: Request, origin: string | null) {
       evidenceRows.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, text_sha256: sha, accepted_at: now,
         payload_enc: b64(await seal(keys, utf8(JSON.stringify({ text: r.text, textEn: r.textEn,
           ...("receipts" in r ? { receipts: r.receipts } : {}),
+          ...("document" in r ? { document: r.document } : {}),
           signers: signatures.map((s: any) => ({ role: s.role, name: s.name, method: s.method })), submittedAt: now })), "h2h-agreement-v1:" + r.kind)) });
     }
     agreementSha = await sha256Hex(utf8(agreements.map((a) => a.sha256).join("|")));
@@ -667,7 +672,7 @@ async function submit(req: Request, origin: string | null) {
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
     ...(dualLanguage ? { dualLanguage: true } : {}),
-    ...(current ? { contractVersion: CONTRACT.version, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
+    ...(current ? { contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
   const contactKey = primaryEmail(answers) || "tel:" + digits(answers["p1.cell"] || answers["p1.home"]);

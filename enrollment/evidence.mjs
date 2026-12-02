@@ -1,11 +1,12 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPTS, DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPTS, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
 export function contractView(L, data, version = CONTRACT.version) {
   const pfcc = data['c.payment'] === 'pfcc';
+  const priorHandbook = version !== CONTRACT.version && version !== LIVE_R4_CONTRACT;
   return {
     title: L.ct.title,
     version,
@@ -14,9 +15,11 @@ export function contractView(L, data, version = CONTRACT.version) {
       title: L.ct[s.id].title,
       label: s.status === 'final' ? L.ui.ctFinal : L.ui.ctPending,
       paragraphs: s.status !== 'final' ? [L.ui.ctPendingNote]
-        : s.id === 'responsibilities' && version !== CONTRACT.version && L.ct[s.id].legacyHandbook
+        : s.id === 'responsibilities' && priorHandbook && L.ct[s.id].legacyHandbook
           ? [...L.ct[s.id].p.slice(0, -1), L.ct[s.id].legacyHandbook]
-          : [...L.ct[s.id].p],
+          : s.id === 'withdrawal' && version === CONTRACT.version
+            ? L.ct.withdrawal.p.map(text => text.replace('v1.1', withdrawalEdition('en', version).revision))
+            : [...L.ct[s.id].p],
       note: (s.id === 'pfcc' || s.id === 'copayDelinquency') && !pfcc ? L.ui.ctNotPfcc : null,
     })),
   };
@@ -43,14 +46,22 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
 }
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.
-export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, captureCommunications = false, cardProvided = false }) {
+export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, contractVersion = CONTRACT.version, captureCommunications = false, cardProvided = false }) {
   const both = fn => ({ text: fn(L), textEn: fn(EN) });
   const pfcc = data['c.payment'] === 'pfcc';
-  const contract = both(X => [lines(contractView(X, data)),
+  const contract = both(X => [lines(contractView(X, data, contractVersion)),
     ...(pfcc ? [`## ${X.ui.pfHeading}`, ...['pf.auth', 'pf.copay', 'pf.copayAmt', 'pf.dueDay', 'pf.ack'].map(id => choice(X, id, data[id])).filter(Boolean)] : []),
     ...(data['lp.ack'] !== undefined ? [choice(X, 'lp.ack', data['lp.ack'])] : []),
     choice(X, 'ag.contractAck', data['ag.contractAck'])].join('\n'));
-  const wt = both(X => [X.ui.wtHeading, X.ui.wtMeta.replace('{r}', POLICIES.withdrawal.revision).replace('{d}', POLICIES.withdrawal.effectiveDate), `${X.f['ag.wt']}: ${X.o['ag.wt'][data['ag.wt']] ?? ''}`].join('\n'));
+  const policy = withdrawalEdition(lang, contractVersion);
+  const identity = 'documentId' in policy
+    ? `${policy.documentId} · ${policy.revision} · ${policy.language} · ${policy.object} · SHA-256 ${policy.sha256}`
+    : null;
+  const wt = both(X => [
+    X.ui.wtHeading, X.ui.wtMeta.replace('{r}', policy.revision).replace('{d}', policy.effectiveDate),
+    ...(identity ? [identity, X.ui.wtLead, X.ui.wtHelp] : []),
+    `${X.f['ag.wt']}: ${X.o['ag.wt'][data['ag.wt']] ?? ''}`,
+  ].join('\n'));
   const att = both(X => [X.ui.absenceTitle, X.ui.absP1, X.ui.absP2, X.ui.absH1, X.ui.absP3, X.ui.absP4, X.ui.absP5, X.ui.absH2, X.ui.absP6, X.ui.absP7, choice(X, 'ag.absenceAck', data['ag.absenceAck'])].join('\n'));
   // Keep signed consent evidence apart from the restricted card details.
   const provided = data['fin.choice'] === 'provide' && cardProvided;
@@ -71,9 +82,9 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, cap
     ...['cmPrefHeading', 'cmPref1', 'cmPref2', 'cmPref3'].map(key => X.ui[key]),
   ].filter(Boolean).join('\n'));
   return [
-    { kind: 'contract', version: CONTRACT.version, language: lang, status: CONTRACT.sections.every(s => s.status === 'final') ? 'final' : 'partial', ...contract },
-    { kind: 'withdrawal-termination', version: POLICIES.withdrawal.revision, language: lang, status: data['ag.wt'] === 'ack' ? 'acknowledged' : 'not_received', ...wt },
-    { kind: 'financial-information', version: CONTRACT.version, language: lang, status: provided ? 'card_provided_consented' : data['fin.notice'] === 'continued' ? 'no_card_acknowledged' : 'not_received', ...fin },
+    { kind: 'contract', version: contractVersion, language: lang, status: CONTRACT.sections.every(s => s.status === 'final') ? 'final' : 'partial', ...contract },
+    { kind: 'withdrawal-termination', version: policy.revision, language: lang, status: data['ag.wt'] === 'ack' ? 'acknowledged' : 'not_received', ...wt, ...(identity ? { document: policy } : {}) },
+    { kind: 'financial-information', version: contractVersion, language: lang, status: provided ? 'card_provided_consented' : data['fin.notice'] === 'continued' ? 'no_card_acknowledged' : 'not_received', ...fin },
     { kind: 'attendance', version: POLICIES.attendance.revision, language: lang, status: data['ag.absenceAck'] === true ? 'acknowledged' : 'not_acknowledged', ...att },
     ...(mediaVersion === MEDIA_CONSENT_VERSION && acks.includes('media')
       ? [{ kind: 'media-consent', version: MEDIA_CONSENT_VERSION, language: lang, status: 'choices_recorded', ...media }] : []),

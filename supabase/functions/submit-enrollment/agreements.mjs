@@ -20,10 +20,24 @@ export const CONSENT_WORDING = { comms: 'COMMS-1.1', emergency: 'EM-1.1', newsle
 // Applications stored before consent identifiers were saved with the application were signed under these.
 export const PRIOR_CONSENT_WORDING = { comms: 'COMMS-1.0', emergency: 'EM-1.0', newsletter: 'NL-1.0' };
 
+export const LIVE_R4_CONTRACT = 'PPC-2026.12-R4';
+const withdrawal = { id: 'withdrawal-and-termination', title: 'Withdrawal and Termination Policy', revision: 'v1.1', effectiveDate: '2026-12-01' };
+const withdrawalFiles = {
+  'en': ['Withdrawal and Termination.pdf', 'dfa3317b117ddbf9956382375258345876ba466f32f57e20030bdd3123c8b5c0'],
+  'es': ['Withdrawal and Termination Spanish.pdf', '2ea7a549c51dc8d0b390f31533354a38883d44bc3c36fa95599f548705bb6fb0'],
+  'fr': ['Withdrawal and Termination French.pdf', '31ae21d8e733fb1f5b36b567b2da4867a42bc617a8d146d3460f802d0ab9dfc1'],
+  'ar': ['Withdrawal and Termination Arabic.pdf', '3958dfd9d959e34ee95c30fd1e807f349823998d00151ef7b063332b78f72f0e'],
+  'sw': ['Withdrawal and Termination swahili.pdf', 'a566c8ab44ed6a52fd23f833a174b7d10a4d8a3cbc325f847b9912ca0a0e409d'],
+};
+
+export function withdrawalEdition(lang, contractVersion = CONTRACT.version) {
+  if (contractVersion !== CONTRACT.version) return withdrawal;
+  const [object, sha256] = withdrawalFiles[lang];
+  return { ...withdrawal, documentId: 'H2H-07', revision: 'v1.2', language: lang === 'en' ? 'en-US' : lang, object, sha256 };
+}
+
 export const POLICIES = {
   attendance: { id: 'attendance', title: 'Absent Days and Attendance Policy', revision: 'approved 2026-11-24 (wording R2)', effectiveDate: '2026-11-24', approvedBy: 'Management, 11/24/2026' },
-  // The approved Withdrawal and Termination Policy is published in the Parent Portal (enrollment/document-links.json, id withdrawal-and-termination).
-  withdrawal: { id: 'withdrawal-and-termination', title: 'Withdrawal and Termination Policy', revision: 'v1.1', effectiveDate: '2026-12-01', approvedBy: 'Management (published in the Parent Portal)' },
   handbook: { id: 'parent-handbook', title: 'Parent Handbook', revision: 'v2.6', effectiveDate: null, status: 'upon-approval-and-delivery' },
 };
 
@@ -39,7 +53,7 @@ export const DOCUMENT_RECEIPTS = [
 
 export const CONTRACT = {
   id: 'parent-provider-contract',
-  version: 'PPC-2026.12-R4',   // Handbook v2.6 and prospective document receipts
+  version: 'PPC-2026.12-R5',   // H2H-07 v1.2 and localized acknowledgment evidence
   basis: 'Heart to Heart paper Parent/Provider Contract (supplied 11/25/2026), approved policies, and current Ohio PFCC rules',
   // Order = order shown to the family and printed in the Heart to Heart PDF. The contract is the LAST step of the application.
   sections: [

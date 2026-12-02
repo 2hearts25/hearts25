@@ -6,6 +6,7 @@ import { inquiryForm } from './inquiry-form.mjs';
 import { requestInfoForm } from './request-info-form.mjs';
 import { netlifyTourForm } from './netlify-tour-form.mjs';
 import { nlFooter } from './newsletter-site.mjs';
+import { withdrawalEdition } from './enrollment/agreements.mjs';
 
 const read = async file => JSON.parse((await readFile(new URL(file, import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
 const locales = await read('./locales.json');
@@ -122,12 +123,22 @@ const buildDocumentCatalog = (includeTranslations = false) => Object.fromEntries
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
   const entries = documentManifest.documents.map(({portalPublication, ...document}) =>
-    includeTranslations && portalPublication ? { ...document, ...portalPublication } : document);
+    (includeTranslations || document.id === 'withdrawal-and-termination') && portalPublication
+      ? { ...document, ...portalPublication }
+      : document);
   const documents = entries.map(({copy,object:englishObject,asset:englishAsset,language:englishLanguage,effectiveDate,editions,...document}) => {
-    const translatedObject = includeTranslations && editions?.[language];
+    const translatedObject = (includeTranslations || document.id === 'withdrawal-and-termination') && editions?.[language];
     const object = translatedObject || englishObject;
     const asset = translatedObject ? undefined : englishAsset;
     const pdfLanguage = translatedObject ? language : englishLanguage;
+    if (!includeTranslations && document.id === 'withdrawal-and-termination') {
+      const edition = withdrawalEdition(language);
+      if (document.status !== 'available' || document.reference !== edition.documentId
+        || document.revision !== edition.revision || pdfLanguage !== edition.language
+        || object !== edition.object || effectiveDate !== edition.effectiveDate) {
+        throw new Error(`Withdrawal enrollment edition mismatch for ${language}`);
+      }
+    }
     const url = document.status === 'available'
       ? asset ? '/assets/documents/' + encodeURIComponent(asset)
         : object ? documentBase + object.split('/').map(encodeURIComponent).join('/') : null

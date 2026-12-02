@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,6 +11,7 @@ import { sample130 } from './sample-data.mjs';
 import { loadKeys, unseal, unb64 } from '../../supabase/functions/submit-enrollment/crypto.ts';
 import { acceptedReference, IDLE_MS, reusableFamily, WARNING_MS } from '../sibling.mjs';
 import { siblingCopy } from '../sibling-copy.mjs';
+import { CONTRACT, LIVE_R4_CONTRACT, withdrawalEdition } from '../agreements.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -204,6 +205,92 @@ async function pdfText(bytes) {
   } finally { await task.destroy(); }
 }
 
+async function checkWithdrawal(heldEdge) {
+  const references = [];
+  for (const locale of ['en', 'es', 'fr', 'ar', 'sw']) {
+    const edition = withdrawalEdition(locale);
+    const choice = ['fr', 'sw'].includes(locale) ? 'noaccess' : 'ack';
+    const fixture = dataFor('Policy-' + locale, 'Synthetic', 'policy-' + locale + '@example.com', {
+      'p2.has': 'no', 'ag.wt': choice, 'c.commLang': locale, 'nl.choice': 'no',
+    });
+    const { page, context } = await open(locale, { width: locale === 'ar' ? 390 : 1000, height: 850 });
+    await start(page);
+    await fillApplication(page, locale, fixture, { inspect: async (step, phase) => {
+      if (step === 'agreements' && phase === 'before') {
+        const block = page.locator('section[aria-labelledby=wt-h] [data-document=withdrawal-and-termination]');
+        const links = block.getByRole('link');
+        assert.equal(await links.count(), 2);
+        const view = new URL(await links.nth(0).getAttribute('href'));
+        const download = new URL(await links.nth(1).getAttribute('href'));
+        assert.equal(decodeURIComponent(view.pathname.split('/').at(-1)), edition.object);
+        assert.equal(download.searchParams.get('download'), edition.object);
+        assert.match(await block.textContent(), /H2H-07.*v1\.2/);
+        assert.equal(await block.locator('.portal-pending').count(), 0);
+        assert.equal(await page.locator('#f-ag-wt-ack, #f-ag-wt-noaccess').count(), 2);
+      }
+      if (step === 'contract' && phase === 'before') {
+        const copy = await page.locator('.contract').textContent();
+        assert.ok(copy.includes(CONTRACT.version) && copy.includes('v1.2') && !copy.includes('v1.1'));
+      }
+    } });
+    await page.locator('#submit-btn').click();
+    const [ref] = await receipt(page, 1);
+    references.push({ ref, locale, edition, choice });
+    await context.close();
+  }
+  const body = submitted.find(value => value.lang === 'en');
+  const postHeld = payload => fetch(heldEdge + '/', { method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const historical = { ...body, key: randomUUID(), data: { ...body.data, 'c.first': 'Policy-R4', 'p1.email': 'policy-r4@example.com' } };
+  assert.equal((await postHeld(historical)).status, 409);
+  const acceptedR4 = await postHeld({ ...historical, contractVersion: LIVE_R4_CONTRACT });
+  assert.equal(acceptedR4.status, 201);
+  const r4 = (await acceptedR4.json()).reference;
+  references.push({ ref: r4, locale: 'en', edition: withdrawalEdition('en', LIVE_R4_CONTRACT), choice: 'ack' });
+  pass('R5 hold rejects R5 and preserves live R4 intake');
+
+  for (const { ref, locale, edition, choice } of references) {
+    const row = await until(async () => {
+      const result = await db.query("select * from website_private.enrollment_applications where reference=$1 and pdf_status='generated'", [ref]);
+      return result.rows[0];
+    }, 'PDF generation for ' + locale);
+    const result = await db.query("select version, status, payload_enc, text_sha256 from website_private.enrollment_agreements where application_id=$1 and kind='withdrawal-termination'", [row.id]);
+    const record = result.rows[0];
+    assert.equal(record.version, edition.revision);
+    assert.equal(record.status, choice === 'ack' ? 'acknowledged' : 'not_received');
+    const signed = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(record.payload_enc), 'h2h-agreement-v1:withdrawal-termination')));
+    assert.equal(createHash('sha256').update(signed.text).digest('hex'), record.text_sha256);
+    assert.deepEqual(signed.document, edition.documentId ? edition : undefined);
+    assert.ok(signed.signers.length && signed.submittedAt);
+    const bytes = mock.storage.get('enrollment-pdfs/' + row.h2h_pdf_path);
+    const pdf = await unseal(keys, bytes, 'h2h-enrollment-pdf-v2:' + ref + ':h2h');
+    const words = (await pdfText(pdf)).replace(/\s+/g, '');
+    assert.ok(words.includes(edition.revision), 'PDF must show the signed revision');
+    if (edition.documentId) assert.ok(words.includes(edition.documentId) && words.includes(edition.sha256), 'PDF must contain signed document identity and checksum');
+    else assert.ok(!words.includes('H2H-07'), 'R4 keeps the historic policy evidence');
+    assert.ok(words.includes(ref), 'PDF must match the application');
+  }
+  pass('localized preview/download, encrypted acknowledgment or pending receipt, and PDF evidence in all five languages');
+
+  const counterparts = await until(async () => {
+    await fetch(edge + '/admin', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': 'fixture-admin' },
+      body: JSON.stringify({ action: 'sweep', minAge: 0 }),
+    });
+    const { rows } = await db.query(`select a.reference, d.application_id, d.source_revision, d.object_path, d.sha256
+      from website_private.enrollment_document_representations d join website_private.enrollment_applications a on a.id=d.application_id
+      where d.classification='translation' and d.kind='h2h'`);
+    return rows.length === 4 && rows;
+  }, 'four English center counterparts', 90000);
+  for (const row of counterparts) {
+    const { edition } = references.find(({ ref }) => ref === row.reference);
+    const bytes = mock.storage.get('enrollment-pdfs/' + row.object_path);
+    const aad = ['h2h-enrollment-translations-v1', row.application_id, row.source_revision, 'h2h', row.sha256].join(':');
+    const pdf = await unseal(keys, bytes, aad);
+    assert.ok((await pdfText(pdf)).replace(/\s+/g, '').includes(edition.sha256), 'counterpart must retain the source policy edition');
+  }
+  pass('English counterparts retain the acknowledged source-language edition');
+}
+
 try {
   for (const copy of Object.values(siblingCopy)) {
     assert.deepEqual(Object.keys(copy), Object.keys(siblingCopy.en));
@@ -245,8 +332,9 @@ try {
     id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder',
     shared: false, ownedByMe: true, trashed: false,
   } });
-  backend = launch(process.env.DENO || 'deno', ['run', '--cached-only', '--no-lock', '--allow-env', '--allow-net=127.0.0.1',
-    '--preload', 'enrollment/test/drive-test-preload.mjs', 'supabase/functions/submit-enrollment/index.ts'], {
+  const edgeArgs = ['run', '--cached-only', '--no-lock', '--allow-env', '--allow-net=127.0.0.1',
+    '--preload', 'enrollment/test/drive-test-preload.mjs', 'supabase/functions/submit-enrollment/index.ts'];
+  const edgeEnvironment = {
     SUPABASE_URL: gateway, SUPABASE_SERVICE_ROLE_KEY: 'test-service', DENO_SERVE_ADDRESS: 'tcp:127.0.0.1:8894',
     H2H_ALLOWED_ORIGIN: site, H2H_SITE_URL: site, H2H_APP_DATA_KEY: key, H2H_FINANCIAL_KEY: '', H2H_RESEND_API_KEY: 'fixture',
     H2H_RESEND_URL: gateway + '/resend/emails', H2H_FONT_BASE: gateway + '/fonts/', H2H_DIRECTOR_EMAIL: 'director@example.com',
@@ -254,13 +342,44 @@ try {
     H2H_GOOGLE_TRANSLATION_ENABLED: 'false', H2H_LOCAL_TRANSLATION_FIXTURES: '{}', H2H_DRIVE_TEST_MODE: 'mock',
     H2H_DRIVE_ARCHIVE_ENABLED: 'true', H2H_DRIVE_ARCHIVE_ROOT_ID: 'mock-root', H2H_DRIVE_ARCHIVE_SINCE: '2020-01-01T00:00:00Z',
     H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
-  });
+    H2H_ENROLLMENT_R5_ENABLED: 'true',
+  };
+  backend = launch(process.env.DENO || 'deno', edgeArgs, edgeEnvironment);
   server = launch(process.execPath, ['enrollment/test/serve.mjs', '8899'], { H2H_TEST_ENDPOINT: edge + '/' });
   await until(async () => {
     try { return (await fetch(site + '/register/')).ok && (await fetch(edge)).status === 405; } catch { return false; }
   }, 'local website and Edge function');
   browser = await chromium.launch({ executablePath: process.env.H2H_CHROMIUM_PATH || undefined, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
 
+  if (process.argv.includes('--withdrawal-only')) {
+    const heldEdge = 'http://127.0.0.1:8895';
+    const held = launch(process.env.DENO || 'deno', edgeArgs, {
+      ...edgeEnvironment, DENO_SERVE_ADDRESS: 'tcp:127.0.0.1:8895', H2H_ENROLLMENT_R5_ENABLED: 'false',
+    });
+    try {
+      await until(async () => {
+        try { return (await fetch(heldEdge)).status === 405; } catch { return false; }
+      }, 'held enrollment function');
+      await checkWithdrawal(heldEdge);
+    } finally {
+      held.kill();
+    }
+  } else {
+    await runSiblingTests();
+  }
+} catch (error) {
+  console.error(backendLog.slice(-3000));
+  throw error;
+} finally {
+  await browser?.close();
+  backend?.kill();
+  server?.kill();
+  mock?.close();
+  drive?.close();
+  await db.close();
+}
+
+async function runSiblingTests() {
   const { page: single, context: singleContext } = await open('en', { width: 1280, height: 900 });
   await single.clock.install();
   await start(single);
@@ -526,7 +645,7 @@ try {
     const words = (await Promise.all(driveFiles.map(file => pdfText(file.bytes)))).join(' ');
     assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
     assert.ok(words.replace(/\s+/g, ' ').includes('I confirm that I am authorized to enroll this child.'));
-    assert.ok(words.includes('PPC-2026.12-R4'));
+    assert.ok(words.includes(CONTRACT.version));
     assert.ok(words.includes('H2H-01') && words.includes('v2.6'));
     assert.ok(!words.includes('Coming soon — no revision issued'));
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
@@ -544,14 +663,4 @@ try {
   assert.equal([...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(englishFolder.metadata.id)).length, 2);
   assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
   pass('four PDFs for each Spanish sibling, two English PDFs, per-child text separation, independent parent and Director messages, independent Drive folders and no translation approval');
-} catch (error) {
-  console.error(backendLog.slice(-3000));
-  throw error;
-} finally {
-  await browser?.close();
-  backend?.kill();
-  server?.kill();
-  mock?.close();
-  drive?.close();
-  await db.close();
 }

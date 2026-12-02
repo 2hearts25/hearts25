@@ -4,7 +4,7 @@
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
-import { CONTRACT, POLICIES, LATE_PICKUP, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING } from './agreements.mjs';
+import { POLICIES, LATE_PICKUP, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, withdrawalEdition } from './agreements.mjs';
 import { contractView, copayStatus } from './evidence.mjs';
 
 export const H2H_TITLE = 'Heart to Heart Enrichment Center — Internal Enrollment Records';
@@ -77,8 +77,8 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('Administrator or designee: record which materials were reviewed and note remaining items. The parent signature records the answers provided.');
   k.signLine('Administrator or designee acknowledgment', 'Date');
   const captured = meta.rendering?.agreementEvidence;
-  const printEvidence = kind => {
-    for (const line of captured[kind].textEn.split('\n')) {
+  const printEvidence = (kind, text = captured?.[kind]?.textEn) => {
+    for (const line of text.split('\n')) {
       if (line.startsWith('## ')) k.sub(line.slice(3));
       else k.para(line);
     }
@@ -101,10 +101,11 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.printFields({ ids: ['m.marketing'] });
   k.para('Marketing consent is optional and is never a condition of enrollment.', { size: 8.5, color: [0.36, 0.4, 0.48] });
 
-  const v = meta.v130 || { documents: [], agreements: [], contractVersion: CONTRACT.version };
+  const v = meta.v130 || { documents: [], agreements: [] };
   const agr = kind => (v.agreements || []).find(a => a.kind === kind);
   // A regenerated record shows the identifiers the family signed under, never merely the current ones.
-  const contractVersion = v.contractVersion || CONTRACT.version;
+  const contractVersion = v.contractVersion || LIVE_R4_CONTRACT;
+  const policy = withdrawalEdition(meta.language, contractVersion);
   const wording = v.consentVersions || (meta.v130 ? PRIOR_CONSENT_WORDING : CONSENT_WORDING);
   const docs = v.documents || [];
   const muted = { size: 8.5, color: [0.36, 0.4, 0.48] };
@@ -139,9 +140,11 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   }
 
   k.section(26, 'Withdrawal and Termination Policy acknowledgment');
-  if (captured) printEvidence('withdrawal-termination');
+  const withdrawalText = captured?.['withdrawal-termination']?.textEn || v.withdrawalTextEn;
+  if (withdrawalText) printEvidence('withdrawal-termination', withdrawalText);
   else {
-    k.kv('Policy', `${POLICIES.withdrawal.title} — revision ${POLICIES.withdrawal.revision}, effective ${POLICIES.withdrawal.effectiveDate} (approved; published in the Parent Portal)`);
+    k.kv('Policy', `${policy.title} — revision ${policy.revision}, effective ${policy.effectiveDate} (approved; published in the Parent Portal)`);
+    if (policy.documentId) k.kv('Policy edition', `${policy.documentId} · ${policy.language} · ${policy.object} · SHA-256 ${policy.sha256}`);
     k.printFields({ ids: ['ag.wt'], pendingIf: (id, val) => val === 'noaccess' });
     k.kv('Acknowledgment status', d['ag.wt'] === 'ack' ? `Acknowledged at signing (${meta.submittedAtEastern || meta.submittedAt})` : 'NOT RECEIVED — receipt is not recorded; provide a copy', { pending: d['ag.wt'] !== 'ack' });
   }
@@ -150,7 +153,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Online form version', meta.formVersion);
   k.kv('Parent/Provider Contract', captured ? contractVersion : `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
   k.kv('Absent Days and Attendance Policy', captured ? captured.attendance.version : `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
-  k.kv('Withdrawal and Termination Policy', captured ? captured['withdrawal-termination'].version : `${POLICIES.withdrawal.revision} (effective ${POLICIES.withdrawal.effectiveDate})`);
+  k.kv('Withdrawal and Termination Policy', captured ? captured['withdrawal-termination'].version : `${policy.revision} (effective ${policy.effectiveDate})`);
   k.kv('Parent Handbook', versionedReceipts ? 'H2H-01 v2.6 — effective upon approval and delivery' : 'Coming soon — no revision issued');
   if (captured?.['document-receipts']) printEvidence('document-receipts');
   else if (v.receiptTextEn) for (const line of v.receiptTextEn.split('\n')) k.para(line);

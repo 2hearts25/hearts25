@@ -1,7 +1,7 @@
 // Child enrollment application (form 1.3.0-E2). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
 import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone } from './core.js';
-import { CONTRACT, DOCUMENT_RECEIPTS, MEDIA_CONSENT_VERSION, POLICIES } from './agreements.js';
+import { CONTRACT, DOCUMENT_RECEIPTS, MEDIA_CONSENT_VERSION, withdrawalEdition } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
 import { sniff, extOf, TYPES, ACCEPT, MAX_FILE_BYTES } from './file-check.js';
@@ -398,10 +398,11 @@ function contractBlock() {
       sec.paragraphs.map(p => h('p', {}, p)))));
 }
 function withdrawalBlock() {
-  const doc = library()?.documents.find(d => d.id === POLICIES.withdrawal.id);
+  const edition = withdrawalEdition(lang);
+  const doc = library()?.documents.find(d => d.id === edition.id);
   return h('section', { class: 'policy', 'aria-labelledby': 'wt-h' }, h('h3', { id: 'wt-h' }, t('wtHeading')),
-    h('p', { class: 'muted' }, t('wtMeta', { r: POLICIES.withdrawal.revision, d: fmtDate(POLICIES.withdrawal.effectiveDate) })),
-    doc ? documentReference(doc) : null, h('p', {}, t('wtLead')), h('p', { class: 'muted' }, t('wtHelp')));
+    doc?.view ? documentReference(doc) : h('p', { class: 'muted' }, t('wtMeta', { r: edition.revision, d: fmtDate(edition.effectiveDate) })),
+    h('p', {}, t('wtLead')), h('p', { class: 'muted' }, t('wtHelp')));
 }
 
 function repeater(f) {
