@@ -9,6 +9,7 @@ import { CONSENT_WORDING } from '../agreements.mjs';
 const MIGRATION = '20261201000000_consent_wording_identifiers.sql';
 const OVERLAP = '20261201090000_admin_consent_wording_versions.sql';
 const FORWARD = '20261201225044_reconcile_consent_wording_forward.sql';
+const hostedOrder = process.env.H2H_TEST_HOSTED_CONSENT_ORDER === '1';
 const pg = await startPg(55660, { skip: [MIGRATION, OVERLAP, FORWARD] }); const { rpc, db } = pg;
 const apply = file => (process.env.H2H_TEST_PGLITE === '1' ? db.exec : db.query).call(db,
   readFileSync(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
@@ -35,8 +36,14 @@ try {
     assert.equal((await channel(ids.keep, 'operational_email')).consent_version, 'COMMS-1.0');
     assert.equal((await lastChannel(ids.keep)).consent_version, null);
   });
+  if (hostedOrder) {
+    // The production ledger already contains the overlapping administrator migration.
+    await apply(OVERLAP);
+    await setChannel(ids.fresh, 'operational_email', 'grant');
+    assert.equal((await lastChannel(ids.fresh)).consent_version, CONSENT_WORDING.comms);
+  }
   const before = await snapshot();
-  for (const file of [MIGRATION, OVERLAP, FORWARD]) await apply(file);
+  for (const file of hostedOrder ? [MIGRATION, FORWARD] : [MIGRATION, OVERLAP, FORWARD]) await apply(file);
 
   await t('applying the migration changes no existing consent, event or audit row', async () => assert.deepEqual(await snapshot(), before));
   await t('the identifiers inside the database equal the website and server identifiers', async () => {
