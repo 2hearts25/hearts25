@@ -37,7 +37,12 @@
         }
       },
       "asset": "heart-to-heart-parent-handbook-v2.6.pdf",
-      "reference": "H2H-01"
+      "reference": "H2H-01",
+      "editions": {
+        "es": "Parent Handbook Spanish.pdf",
+        "fr": "Parent Handbook French.pdf",
+        "ar": "Parent Handbook Arabic.pdf"
+      }
     },
     {
       "id": "ohio-licensing-appendix-c",
@@ -131,6 +136,12 @@
           "title": "Mwongozo wa Mzio kwa Familia",
           "description": "Taarifa na vifaa ambavyo familia zinapaswa kutoa kabla ya malezi kuanza, na jinsi kituo kinavyoshughulikia athari za mzio."
         }
+      },
+      "editions": {
+        "es": "Allergy Management and Emergency Spanish.pdf",
+        "fr": "Allergy Management and Emergency Care French.pdf",
+        "ar": "Allergy Management and Emergency Care Arabic.pdf",
+        "sw": "Allergy Management and Emergency Care swahili.pdf"
       }
     },
     {
@@ -162,6 +173,12 @@
           "title": "Kuungana Tena kwa Familia Wakati wa Dharura",
           "description": "Eneo kuu la kuungana tena na jinsi kituo kinavyoeleza familia mahali pa kuwachukua watoto wakati wa dharura."
         }
+      },
+      "editions": {
+        "es": "Emergency Relocation and Reunification Spanish.pdf",
+        "fr": "Emergency Relocation and Reunification French.pdf",
+        "ar": "Emergency Relocation and Reunification Arabic.pdf",
+        "sw": "Emergency Relocation and Reunification swahili.pdf"
       }
     },
     {
@@ -194,6 +211,12 @@
           "title": "Rekodi ya Mtu Binafsi ya Huduma ya Mzio",
           "description": "Fomu ya ziada tupu ya kuandika mzio wa mtoto binafsi, dalili, mahitaji ya kuepuka vichochezi na maelekezo ya huduma ya dharura. Haichukui nafasi ya Mpango wa Huduma ya Kimatibabu/Kimwili wa Mtoto wa Ohio (DCY 01236)."
         }
+      },
+      "editions": {
+        "es": "Individual Allergy Care Record Spanish.pdf",
+        "fr": "Individual Allergy Care Record French.pdf",
+        "ar": "Individual Allergy Care Record Arabic.pdf",
+        "sw": "Individual Allergy Care Record swahili.pdf"
       }
     },
     {
@@ -226,6 +249,12 @@
           "title": "Rasilimali za Jamii",
           "description": "Mwongozo wa msaada wa malezi ya watoto, chakula, huduma za afya na rasilimali nyingine kwa familia za eneo la Cleveland."
         }
+      },
+      "editions": {
+        "es": "Community Resources Spanish.pdf",
+        "fr": "Community Resources French.pdf",
+        "ar": "Community Resources Arabic .pdf",
+        "sw": "Community Resources swahili.pdf"
       }
     },
     {
@@ -258,6 +287,12 @@
           "title": "Kuanza Malezi Kituoni",
           "description": "Utambulisho wa kituo na fomu tupu ya mpango wa kumsaidia mtoto wako kuzoea anapoanza malezi."
         }
+      },
+      "editions": {
+        "es": "Transitioning Into the Center Spanish.pdf",
+        "fr": "Transitioning Into the Center French.pdf",
+        "ar": "Transitioning Into the Center Arabic.pdf",
+        "sw": "Transitioning Into the Center swahili.pdf"
       }
     },
     {
@@ -289,6 +324,12 @@
           "title": "Kuhamia Darasa Lingine Kituoni",
           "description": "Jinsi ya kupanga kuhama kwa darasa, pamoja na fomu tupu ya makubaliano ya mpito kwa mtoto mmoja."
         }
+      },
+      "editions": {
+        "es": "Transitioning Within the Center Spanish.pdf",
+        "fr": "Transitioning Within the Center French.pdf",
+        "ar": "Transitioning Within the Center Arabic.pdf",
+        "sw": "Transitioning Within the Center swahili.pdf"
       }
     },
     {
@@ -321,6 +362,12 @@
           "title": "Kuondoka Kituoni",
           "description": "Kupanga kuanza darasa la Kindergarten, kuhama au kuondoka kwa sababu nyingine, pamoja na fomu tupu ya mpango wa kuondoka."
         }
+      },
+      "editions": {
+        "es": "Transitioning Out of the Center Spanish.pdf",
+        "fr": "Transitioning Out of the Center French.pdf",
+        "ar": "Transitioning Out of the Center Arabic.pdf",
+        "sw": "Transitioning Out of the Center swahili.pdf"
       }
     }
   ],

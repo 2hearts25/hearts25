@@ -117,11 +117,15 @@ const heart = '<span class="mark" aria-hidden="true"><span>♥</span><span>♥</
 const logo = language => `<a class="brand" href="${path(language)}">${heart}<span lang="en"><strong>Heart to Heart</strong><small>Enrichment Center</small></span></a>`;
 
 const documentBase = 'https://zebeclcvrdmisnxkwode.supabase.co/storage/v1/object/public/' + encodeURIComponent(documentManifest.bucket) + '/';
-const portalByLocale = Object.fromEntries(languages.map(language => {
+const buildDocumentCatalog = (includeTranslations = false) => Object.fromEntries(languages.map(language => {
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
-  const documents = documentManifest.documents.map(({copy,object,asset,language:pdfLanguage,effectiveDate,...document}) => {
+  const documents = documentManifest.documents.map(({copy,object:englishObject,asset:englishAsset,language:englishLanguage,effectiveDate,editions,...document}) => {
+    const translatedObject = includeTranslations && editions?.[language];
+    const object = translatedObject || englishObject;
+    const asset = translatedObject ? undefined : englishAsset;
+    const pdfLanguage = translatedObject ? language : englishLanguage;
     const url = document.status === 'available'
       ? asset ? '/assets/documents/' + encodeURIComponent(asset)
         : object ? documentBase + object.split('/').map(encodeURIComponent).join('/') : null
@@ -139,6 +143,8 @@ const portalByLocale = Object.fromEntries(languages.map(language => {
   });
   return [language, { ui, documents }];
 }));
+
+const portalByLocale = buildDocumentCatalog(true);
 
 function dropdown(language, page, inHeader = false) {
   const labels = {en:'Website language',es:'Idioma del sitio',ar:'لغة الموقع',sw:'Lugha ya tovuti',fr:'Langue du site'};
@@ -503,7 +509,7 @@ for (const name of ['sibling', 'sibling-copy']) await copyFile(new URL('./enroll
 // 1.3.0 shared modules (same files the Edge Function uses), served as .js with their relative imports rewritten
 for (const name of ['agreements','evidence','file-check','financial']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));
-await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(portalByLocale),'utf8');
+await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog()),'utf8');
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
 for (const name of ['app.js','documents.js','staff.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
 // Search title/description overrides (p1.json) for pages that are not built by pageContent.
