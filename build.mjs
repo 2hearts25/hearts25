@@ -6,7 +6,7 @@ import { inquiryForm } from './inquiry-form.mjs';
 import { requestInfoForm } from './request-info-form.mjs';
 import { netlifyTourForm } from './netlify-tour-form.mjs';
 import { nlFooter } from './newsletter-site.mjs';
-import { withdrawalEdition } from './enrollment/agreements.mjs';
+import { ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './enrollment/agreements.mjs';
 
 const read = async file => JSON.parse((await readFile(new URL(file, import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
 const locales = await read('./locales.json');
@@ -29,7 +29,7 @@ const enrollEndpoint = 'https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/su
 // The form version comes from enrollment/agreements.mjs. Publishing this build switches the website to form 1.3.0-E2, which the
 // backend accepts only after the enrollment_v130 flag is turned on (see docs/RELEASE_1_3_0_ACTIVATION.md).
 const { FORM_VERSION: enrollVersion, DOCUMENT_RECEIPTS } = await import('./enrollment/agreements.mjs');
-for (const receipt of DOCUMENT_RECEIPTS) {
+for (const receipt of [...DOCUMENT_RECEIPTS, ENGLISH_HANDBOOK_RECEIPT]) {
   const file = await readFile(new URL('./public/assets/documents/' + receipt.asset, import.meta.url));
   if (createHash('sha256').update(file).digest('hex') !== receipt.sha256) {
     throw new Error('Receipt document checksum mismatch: ' + receipt.asset);
@@ -118,11 +118,12 @@ const heart = '<span class="mark" aria-hidden="true"><span>♥</span><span>♥</
 const logo = language => `<a class="brand" href="${path(language)}">${heart}<span lang="en"><strong>Heart to Heart</strong><small>Enrichment Center</small></span></a>`;
 
 const documentBase = 'https://zebeclcvrdmisnxkwode.supabase.co/storage/v1/object/public/' + encodeURIComponent(documentManifest.bucket) + '/';
-const buildDocumentCatalog = (includeTranslations = false) => Object.fromEntries(languages.map(language => {
+const buildDocumentCatalog = (includeTranslations = false, currentEnglish = true) => Object.fromEntries(languages.map(language => {
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
-  const entries = documentManifest.documents.map(({portalPublication, ...document}) =>
+  const entries = documentManifest.documents.map(({portalPublication, englishPublication, ...document}) =>
+    currentEnglish && language === "en" && englishPublication ? { ...document, ...englishPublication } :
     (includeTranslations || document.id === 'withdrawal-and-termination') && portalPublication
       ? { ...document, ...portalPublication }
       : document);
@@ -522,7 +523,8 @@ for (const name of ['sibling', 'sibling-copy']) await copyFile(new URL('./enroll
 // 1.3.0 shared modules (same files the Edge Function uses), served as .js with their relative imports rewritten
 for (const name of ['agreements','evidence','file-check','financial']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));
-await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog()),'utf8');
+await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog(false, false)),'utf8');
+await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
 for (const name of ['app.js','documents.js','staff.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
 // Search title/description overrides (p1.json) for pages that are not built by pageContent.

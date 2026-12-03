@@ -37,6 +37,17 @@
         }
       },
       "asset": "heart-to-heart-parent-handbook-v2.6.pdf",
+      "englishPublication": {
+        "asset": "heart-to-heart-parent-handbook-v2.7.pdf",
+        "revision": "v2.7",
+        "copy": {
+          "en": {
+            "title": "Parent Handbook",
+            "description": "A guide to center policies and the information families need during enrollment and care.",
+            "effectiveCondition": "Adopted December 2, 2026. Effective prospectively upon delivery."
+          }
+        }
+      },
       "reference": "H2H-01",
       "editions": {
         "es": "Parent Handbook Spanish.pdf",
@@ -162,6 +173,18 @@
       "category": "resources",
       "status": "available",
       "object": "Family Emergency Reunification.pdf",
+      "englishPublication": {
+        "object": "Family Emergency Reunification (1).pdf",
+        "reference": "H2H-14-F",
+        "revision": "v1.1",
+        "copy": {
+          "en": {
+            "title": "Emergency Relocation & Reunification",
+            "description": "How the center confirms the safe pickup location and how families reunite with their children during an emergency.",
+            "effectiveCondition": "Adopted December 2, 2026"
+          }
+        }
+      },
       "language": "en-US",
       "revision": "v1.0",
       "effectiveDate": null,

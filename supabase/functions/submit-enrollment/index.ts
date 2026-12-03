@@ -17,7 +17,7 @@ import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONSENT_WORDING, CONTRACT, FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
 import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -597,6 +597,11 @@ async function submit(req: Request, origin: string | null) {
   if (body.v !== LEGACY_VERSION && !current) return json({ ok: false, error: "version" }, 409, origin);
   if (current && !(await flags()).enrollment_v130) return json({ ok: false, error: "version" }, 409, origin); // the new form is not activated yet
   const contractVersion = body.contractVersion;
+  const documentReceiptVersion = body.documentReceiptVersion ?? DOCUMENT_RECEIPT_VERSION;
+  if (current && documentReceiptVersion !== DOCUMENT_RECEIPT_VERSION
+      && !(body.lang === "en" && documentReceiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION)) {
+    return json({ ok: false, error: "version" }, 409, origin);
+  }
   const allowedR5 = contractVersion === CONTRACT.version && env("H2H_ENROLLMENT_R5_ENABLED") === "true";
   if (current && contractVersion !== LIVE_R4_CONTRACT && !allowedR5) return json({ ok: false, error: "version" }, 409, origin);
   if (current && body.mediaVersion !== MEDIA_CONSENT_VERSION) return json({ ok: false, error: "version" }, 409, origin); // the media wording must be the one on the page
@@ -654,7 +659,7 @@ async function submit(req: Request, origin: string | null) {
     const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
       cardProvided: Boolean(cardIn), contractVersion });
     const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
-      data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now });
+      data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now, version: documentReceiptVersion });
     for (const r of [...recs, receipts]) {
       const sha = await sha256Hex(utf8(r.text));
       agreements.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, sha256: sha, enSha256: await sha256Hex(utf8(r.textEn)) });

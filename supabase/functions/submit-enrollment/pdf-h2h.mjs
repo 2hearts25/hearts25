@@ -4,7 +4,7 @@
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
-import { POLICIES, LATE_PICKUP, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, withdrawalEdition } from './agreements.mjs';
+import { POLICIES, LATE_PICKUP, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './agreements.mjs';
 import { contractView, copayStatus } from './evidence.mjs';
 
 export const H2H_TITLE = 'Heart to Heart Enrichment Center — Internal Enrollment Records';
@@ -120,8 +120,10 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.para('Uploaded files are separate confidential records stored encrypted under this application ID; they are not embedded in this document and are not emailed. Authorized staff open them through the staff document page, where every access is logged. An upload is not a verified record until staff review it.', muted);
 
   k.section(24, 'Outstanding internal documentation');
-  const versionedReceipts = v.agreements?.some(a => a.kind === 'document-receipts');
-  const items = [['ag.handbook', versionedReceipts ? 'Parent Handbook v2.6' : 'Parent Handbook (coming soon — not yet issued)'], ['ag.appendixC', 'Ohio Licensing Appendix C'], ['ag.resCommunity', 'Community resources list'], ['ag.transIn', 'Transition into care information'], ['ag.transWithin', 'Transition within the center information'], ['ag.transOut', 'Transition out of care information']];
+  const receiptVersion = v.agreements?.find(a => a.kind === 'document-receipts')?.version;
+  const newHandbook = receiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION;
+  const handbookRevision = newHandbook ? ENGLISH_HANDBOOK_RECEIPT.revision : 'v2.6';
+  const items = [['ag.handbook', receiptVersion ? `Parent Handbook ${handbookRevision}` : 'Parent Handbook (coming soon — not yet issued)'], ['ag.appendixC', 'Ohio Licensing Appendix C'], ['ag.resCommunity', 'Community resources list'], ['ag.transIn', 'Transition into care information'], ['ag.transWithin', 'Transition within the center information'], ['ag.transOut', 'Transition out of care information']];
   for (const [id, name] of items) if (d[id] === 'pending') k.tick(`${name} — PENDING (parent asked that it be provided)`, false);
   if (d['ag.wt'] === 'noaccess') k.tick('Withdrawal and Termination Policy — PENDING: parent could not open it and asked for a copy; receipt NOT recorded', false);
   if (d['c.payment'] === 'pfcc') k.tick('PFCC copayment amount and due date — confirm in writing and obtain the parent’s acknowledgment (new revision)', false);
@@ -154,7 +156,7 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Parent/Provider Contract', captured ? contractVersion : `${contractVersion} — ${pendingSections().length ? 'partially in effect' : 'in effect'}`);
   k.kv('Absent Days and Attendance Policy', captured ? captured.attendance.version : `${agr('attendance')?.version || POLICIES.attendance.revision} (effective ${POLICIES.attendance.effectiveDate})`);
   k.kv('Withdrawal and Termination Policy', captured ? captured['withdrawal-termination'].version : `${policy.revision} (effective ${policy.effectiveDate})`);
-  k.kv('Parent Handbook', versionedReceipts ? 'H2H-01 v2.6 — effective upon approval and delivery' : 'Coming soon — no revision issued');
+  k.kv('Parent Handbook', receiptVersion ? `H2H-01 ${handbookRevision} — ${newHandbook ? 'effective prospectively upon delivery' : 'effective upon approval and delivery'}` : 'Coming soon — no revision issued');
   if (captured?.['document-receipts']) printEvidence('document-receipts');
   else if (v.receiptTextEn) for (const line of v.receiptTextEn.split('\n')) k.para(line);
   k.kv('Language of the agreements accepted', `${meta.languageName || meta.language}. This record prints the English source; the exact ${meta.languageName || meta.language} text the family accepted is retained, encrypted and unalterable, under this application ID.`);

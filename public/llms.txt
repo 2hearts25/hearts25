@@ -39,7 +39,7 @@
 - [Family Support](https://hearts25.com/family-support/): wraparound services and public benefits resources
 - [Tuition and Childcare Assistance](https://hearts25.com/tuition-assistance/): PFCC acceptance, full coverage, fees and copay qualifications
 - [Enrollment](https://hearts25.com/enrollment/): enrollment steps and questions about availability
-- [Parent Portal](https://hearts25.com/parent-portal/): view or download approved public policies, the Parent Handbook v2.6, and family documents. The portal is localized in five languages. The PDFs are in English.
+- [Parent Portal](https://hearts25.com/parent-portal/): view or download approved public policies, the Parent Handbook v2.7, and family documents. The portal is localized in five languages. Document languages are shown on the portal.
 - [Safety & Trust](https://hearts25.com/safety/)
 - [FAQ](https://hearts25.com/faq/)
 - [Contact](https://hearts25.com/contact/)

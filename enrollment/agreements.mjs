@@ -51,6 +51,20 @@ export const DOCUMENT_RECEIPTS = [
   {"field":"ag.transOut","id":"transition-out-of-center","documentId":"H2H-05","revision":"v1.1","effectiveDate":"2026-12-01","asset":"transition-out-of-center-v1.1.pdf","sha256":"065a9abd19db456884963ebca3a9402ec76a09557afd437c447984c93e2d0901"},
 ];
 
+export const ENGLISH_DOCUMENT_RECEIPT_VERSION = 'FAMILY-DOCS-2026.12-R2';
+export const ENGLISH_HANDBOOK_RECEIPT = {
+  ...DOCUMENT_RECEIPTS[0],
+  revision: 'v2.7',
+  asset: 'heart-to-heart-parent-handbook-v2.7.pdf',
+  sha256: 'dd1600d9a45d5825dd5d5ebb71a8e3c5bbf9da34c67f975354eb8c356e47c1da',
+};
+
+export function documentReceipts(version) {
+  return version === ENGLISH_DOCUMENT_RECEIPT_VERSION
+    ? [ENGLISH_HANDBOOK_RECEIPT, ...DOCUMENT_RECEIPTS.slice(1)]
+    : DOCUMENT_RECEIPTS;
+}
+
 export const CONTRACT = {
   id: 'parent-provider-contract',
   version: 'PPC-2026.12-R5',   // H2H-07 v1.2 and localized acknowledgment evidence

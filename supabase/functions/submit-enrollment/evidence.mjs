@@ -1,7 +1,7 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPTS, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, documentReceipts, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
 export function contractView(L, data, version = CONTRACT.version) {
@@ -28,8 +28,8 @@ export function contractView(L, data, version = CONTRACT.version) {
 const lines = v => [`${v.title} — ${v.version}`, ...v.sections.flatMap(s => [`## ${s.title} [${s.label}]`, ...(s.note ? [s.note] : []), ...s.paragraphs])].join('\n');
 const choice = (L, id, v) => (v === undefined ? '' : `${L.f[id]}: ${typeof v === 'boolean' ? (v ? L.ui.yes : L.ui.no) : (L.o[id]?.[v] ?? L.o._?.[v] ?? v)}`);
 
-export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt }) {
-  const receipts = DOCUMENT_RECEIPTS.map(({ field, documentId, revision, effectiveDate, sha256 }) => {
+export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt, version = DOCUMENT_RECEIPT_VERSION }) {
+  const receipts = documentReceipts(version).map(({ field, documentId, revision, effectiveDate, sha256 }) => {
     const received = data[field] === 'received' && acks.includes('receipts');
     return {
       field, documentId, revision, effectiveDate, sha256, documentLanguage: 'en-US',
@@ -40,7 +40,7 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
   });
   const render = X => [X.ui.receiptEdition, ...receipts.map(r =>
     `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`)].join('\n');
-  return { kind: 'document-receipts', version: DOCUMENT_RECEIPT_VERSION, language: lang,
+  return { kind: 'document-receipts', version, language: lang,
     status: receipts.some(r => r.status === 'pending') ? 'follow_up_required' : 'parent_reported_received',
     text: render(L), textEn: render(EN), receipts };
 }
