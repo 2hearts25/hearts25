@@ -4,7 +4,7 @@
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
-import { POLICIES, LATE_PICKUP, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './agreements.mjs';
+import { POLICIES, LATE_PICKUP, FORM_VERSION, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './agreements.mjs';
 import { contractView, copayStatus } from './evidence.mjs';
 
 export const H2H_TITLE = 'Heart to Heart Enrichment Center — Internal Enrollment Records';
@@ -55,8 +55,18 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.section(12, 'Potty training and diapering');
   k.printFields({ prefix: 'po.' });
   k.para('Heart to Heart provides individualized diapering and toilet training support based on each child’s developmental needs. Diapers are checked regularly and changed immediately when wet or soiled (diapering and toilet training requirements: OAC 5180:2-12-23). No fixed changing interval is selected in this application.', { size: 8.5, color: [0.36, 0.4, 0.48] });
-  k.section(13, 'Authorized pickup list');
-  k.printFields({ ids: ['pu.has', 'pu', 'pu.idAck', 'pu.restrict', 'pu.restrictText'] });
+  if (meta.formVersion === FORM_VERSION) {
+    const evidence = (meta.rendering?.agreementEvidence ?? meta.v130?.pickupEvidence)?.['pickup-authorization'];
+    if (!evidence) throw new Error('Missing signed pickup authorization');
+    k.section(13, en.ui.pickupTitle);
+    k.kv('Pickup authorization version', evidence.version);
+    for (const line of evidence.textEn.split('\n').slice(1)) k.para(line);
+    k.printFields({ ids: ['pu', 'pu.restrict', 'pu.restrictText'] });
+    if (d['pu.restrict'] === 'yes' || d['up.custody']?.length) k.banner(en.ui.pickupCustodyReview);
+  } else {
+    k.section(13, 'Authorized pickup list');
+    k.printFields({ ids: ['pu.has', 'pu', 'pu.idAck', 'pu.restrict', 'pu.restrictText'] });
+  }
   k.section(14, 'Routine school transportation authorization');
   k.printFields({ ids: ['c.schoolTransport', 'c.school', 'c.grade'] }); k.printFields({ prefix: 'st.' });
   if (d['c.schoolTransport'] !== 'yes') k.para('Routine school transportation was not requested.', { size: 9 });

@@ -18,9 +18,9 @@ export async function translationSources(schema, answers) {
   const result = [];
   for (const field of fieldInventory(schema)) {
     if (field.classification !== 'translatable-free-text') continue;
-    if ([field.condition, field.parentCondition, field.stepCondition].some(condition => condition !== null && !evalCond(condition, answers, schema))) continue;
+    if ([field.repeatedRecord ? null : field.condition, field.parentCondition, field.stepCondition].some(condition => condition !== null && !evalCond(condition, answers, schema))) continue;
     const values = field.repeatedRecord
-      ? (answers[field.repeatedRecord] ?? []).map(row => row[field.id.slice(field.repeatedRecord.length + 1)])
+      ? (answers[field.repeatedRecord] ?? []).map(row => field.condition === null || evalCond(field.condition, row, schema) ? row[field.id.slice(field.repeatedRecord.length + 1)] : undefined)
       : [answers[field.id]];
     for (const [index, text] of values.entries()) {
       if (typeof text !== 'string' || !text.trim() || (field.type === 'textna' && text === 'N/A')) continue;

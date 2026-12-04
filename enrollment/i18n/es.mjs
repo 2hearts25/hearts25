@@ -1,3 +1,4 @@
+import pickup from './add-pickup/es.mjs';
 import comms from './add-comms/es.mjs';
 import add from './add-130/es.mjs';
 import { merge } from './merge.mjs';
@@ -366,4 +367,4 @@ const base = {
     phoneNeeded: "Escriba un teléfono celular o de casa, porque eligió el teléfono como la mejor forma de contactarlo.",
   },
 };
-export default merge(merge(base, add), comms);
+export default merge(merge(merge(base, add), comms), pickup);

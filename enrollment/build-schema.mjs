@@ -1,9 +1,9 @@
-// Source of truth for the child enrollment application (form 1.3.0-E2; 1.2.0-E1 is frozen in supabase/functions/submit-enrollment/v120/).
+// Source of truth for the child enrollment application (forms 1.3.0-E2/E3; 1.2.0-E1 is frozen in supabase/functions/submit-enrollment/v120/).
 // Run `node enrollment/build-schema.mjs` to regenerate enrollment/schema.json.
 // Source codes (src): P1..P16 = page of the supplied 16-page packet, NEW1/NEW2 = DCY 01234 (Rev. 7/2026) pages,
 // A§n = section n of the 1.2.0 assignment, B§n = section n of the 1.3.0 enrollment-completion assignment, OAC = Ohio Administrative Code rule.
 import { writeFile } from 'node:fs/promises';
-import { FORM_VERSION, CFG } from './agreements.mjs';
+import { FORM_VERSION, PRIOR_FORM_VERSION, CFG } from './agreements.mjs';
 
 // ---- condition helpers (evaluated by core.mjs) ----
 const eq = (id, v) => ['eq', id, v];
@@ -60,8 +60,10 @@ const insCard = not(eq('ins.status', 'none'));
 const pfcc = eq('c.payment', 'pfcc');
 const schoolOn = all(any(eq('c.program', 'preschool'), eq('c.program', 'school-age')), yes('c.schoolTransport'));
 
-export const schema = {
-  version: FORM_VERSION,
+function buildSchema(version) {
+const pickupConsent = version === FORM_VERSION;
+return {
+  version,
   cfg: CFG,
   steps: [
     { id: 'intro', fields: [] },
@@ -101,11 +103,22 @@ export const schema = {
       ] }),
     ] },
     { id: 'pickup', fields: [
+      ...(pickupConsent ? [
+        F('pu.none', 'check', { src: 'P13,A§8', pdf: 'pick' }),
+        F('pu', 'rep', { min: 0, max: 8, pickupConsent: true, src: 'P13,A§8', pdf: 'pick', f: [
+          T('last', { r: 1, x: 80, ac: 'off' }), T('first', { r: 1, x: 80, ac: 'off' }),
+          F('phone', 'tel', { r: 1, x: 32, v: 'phone', ac: 'off' }),
+          F('relationship', 'select', { r: 1, o: ['grandparent', 'aunt-uncle', 'sibling', 'other-relative', 'family-friend', 'neighbor', 'caregiver', 'other'] }),
+          T('relationshipOther', { r: eq('relationship', 'other'), s: eq('relationship', 'other'), x: 80, ac: 'off' }),
+          F('email', 'email', { x: 254, ac: 'off' }), F('authorized', 'check', { r: 1 }),
+        ] }),
+      ] : [
       YNR('pu.has', { r: 1, src: 'P13,A§8', pdf: 'pick' }),
       F('pu', 'rep', { min: 1, max: 8, s: yes('pu.has'), src: 'P13,A§8', pdf: 'pick', f: [
         T('name', { r: 1, x: 80 }), T('rel', { r: 1, x: 40 }), F('phone', 'tel', { r: 1, x: 32, v: 'phone' }),
       ] }),
       F('pu.idAck', 'check', { r: yes('pu.has'), s: yes('pu.has'), src: 'P13', pdf: 'pick' }),
+      ]),
       R('pu.restrict', ['none', 'yes'], { r: 1, src: 'A§8', pdf: 'pick' }),
       TA('pu.restrictText', { r: eq('pu.restrict', 'yes'), s: eq('pu.restrict', 'yes'), x: 600, src: 'A§8', pdf: 'pick' }),
     ] },
@@ -296,7 +309,7 @@ export const schema = {
     { id: 'esign', src: 'A§20' },
     { id: 'emtrans', src: 'NEW2,P5,A§13' },
     { id: 'topical', s: eq('tp.choice', 'authorize'), src: 'M-3,OAC 5180:2-12-25' },
-    { id: 'pickup', s: yes('pu.has'), src: 'P13,A§8' },
+    ...(!pickupConsent ? [{ id: 'pickup', s: yes('pu.has'), src: 'P13,A§8' }] : []),
     { id: 'school', s: schoolOn, src: 'P14,A§14' },
     { id: 'media', src: 'P11,A§18' },
     { id: 'receipts', s: any(eq('ag.handbook', 'received'), eq('ag.appendixC', 'received'), eq('ag.resCommunity', 'received'), eq('ag.transIn', 'received'), eq('ag.transWithin', 'received'), eq('ag.transOut', 'received')), src: 'P10,P12,A§17' },
@@ -306,6 +319,10 @@ export const schema = {
   // Computed predicates referenced by ['fn', name]: health-care-plan trigger (OAC 5180:2-12-15(D)).
   fns: { infantAge: ['ageUnder', 'c.dob', 'c.start', 18], hcpNeeded: any(yes('h.allergyAction'), yes('h.chronic'), all(yes('h.meds'), yes('h.medsAtCare'))) },
 };
+
+}
+export const schema = buildSchema(FORM_VERSION);
+export const priorSchema = buildSchema(PRIOR_FORM_VERSION);
 
 await writeFile(new URL('./schema.json', import.meta.url), JSON.stringify(schema, null, 1) + '\n');
 console.log('schema.json written:', schema.steps.reduce((n, s) => n + s.fields.length, 0), 'fields');

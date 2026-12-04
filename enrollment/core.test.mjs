@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { validate, normalise, visibleAcks } from './core.mjs';
-const schema = JSON.parse(readFileSync(new URL('./schema.json', import.meta.url)));
+import { validate, normalise, visibleAcks, pickupAuthorizationScope } from './core.mjs';
+import { priorSchema as schema, schema as pickupSchema } from './build-schema.mjs';
 const today = '2026-11-24';
 const good = () => ({
   'c.first':'Test','c.last':'Child','c.dob':'2024-03-02','c.addr':'1 Test St','c.city':'Cleveland','c.state':'OH','c.zip':'44113','c.start':'2027-01-05','c.program':'infant-toddler','c.days':['mon','tue'],'c.from':'07:00','c.to':'16:00','c.schedule':'full','c.payment':'pfcc','c.commLang':'es',
@@ -57,5 +57,30 @@ t('withdrawal/termination acknowledgment required, never preselected, and "no ac
 t('contract is followed only by the optional financial step, then review and sign', () => { const ids = schema.steps.map(s => s.id); assert.deepEqual(ids.slice(-4), ['contract', 'financial', 'review', 'sign']); assert.equal(schema.steps.find(s => s.id === 'contract').fields.at(-1).id, 'ag.contractAck'); });
 t('every 1.2.0-E1 field is preserved in 1.3.0-E2', () => { const old = JSON.parse(readFileSync(new URL('./schema-1.2.0-E1.json', import.meta.url))); const ids = s => new Set(s.steps.flatMap(st => st.fields.map(f => f.id))); const now = ids(schema); for (const id of ids(old)) assert.ok(now.has(id), 'removed field ' + id); const oldAcks = old.acks.map(a => a.id); assert.deepEqual(oldAcks, schema.acks.map(a => a.id).filter(id => oldAcks.includes(id)), 'every 1.2.0-E1 acknowledgment is preserved in order (M-3 deliberately ADDS the conditional topical-products acknowledgment)'); });
 t('a 1.2.0-E1 application still validates against the frozen 1.2.0 schema', () => { const old = JSON.parse(readFileSync(new URL('./schema-1.2.0-E1.json', import.meta.url))); const d = good(); for (const k of ['ag.wt', 'pf.auth', 'pf.copay', 'pf.ack', 'lp.ack', 'fin.choice', 'fin.notice']) delete d[k]; assert.deepEqual(validate(d, old, { today }).errors, {}); });
+t('current pickup list requires explicit selection, valid details and a child-specific authorization', () => {
+  const data = good();
+  const row = { first: 'نور', last: "O’Connor-Smith García", phone: '(216) 555-0101', relationship: 'other', relationshipOther: 'Family friend' };
+  data.ec[0].release = 'no';
+  data.pu = [];
+  const errors = () => validate(data, pickupSchema, { today }).errors;
+  assert.equal(errors()['pu.none'], 'pickupChoice');
+  data['pu.none'] = true;
+  assert.deepEqual(errors(), {});
+  data.pu = [row];
+  assert.equal(errors()['pu.none'], 'pickupConflict');
+  data['pu.none'] = false;
+  assert.equal(errors()['pu[0].authorized'], 'pickupAuthorize');
+  row.authorized = true;
+  row.authorizationFor = pickupAuthorizationScope(row, data);
+  assert.deepEqual(errors(), {});
+  assert.equal(normalise(data, pickupSchema).pu[0].last, row.last);
+  row.relationshipOther = '';
+  assert.equal(errors()['pu[0].relationshipOther'], 'required');
+  row.email = 'invalid';
+  assert.equal(errors()['pu[0].email'], 'email');
+  row.phone = 2165550101;
+  assert.equal(errors()['pu[0].phone'], 'phone');
+  assert.equal(errors()['pu[0].authorized'], 'pickupAuthorize');
+});
 console.log(n, 'tests passed');
 

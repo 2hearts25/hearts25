@@ -26,7 +26,7 @@ const documentManifest = await read('./enrollment/document-links.json');
 const virtualTour = await read('./virtual-tour-content.json');
 const homeCopy = await read('./homepage-content.json');
 const enrollEndpoint = 'https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/submit-enrollment';
-// The form version comes from enrollment/agreements.mjs. Publishing this build switches the website to form 1.3.0-E2, which the
+// The form version comes from enrollment/agreements.mjs. Publishing this build switches the website to form 1.3.0-E3, which the
 // backend accepts only after the enrollment_v130 flag is turned on (see docs/RELEASE_1_3_0_ACTIVATION.md).
 const { FORM_VERSION: enrollVersion, DOCUMENT_RECEIPTS } = await import('./enrollment/agreements.mjs');
 for (const receipt of [...DOCUMENT_RECEIPTS, ENGLISH_HANDBOOK_RECEIPT]) {
@@ -519,9 +519,9 @@ for (const name of ['inquiry.js','analytics.js']) {
 }
 await mkdir(new URL('assets/enrollment/i18n/',dist),{recursive:true});
 await copyFile(new URL('./enrollment/core.mjs',import.meta.url),new URL('assets/enrollment/core.js',dist));
-for (const name of ['sibling', 'sibling-copy']) await copyFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),new URL('assets/enrollment/' + name + '.js',dist));
+await copyFile(new URL('./enrollment/sibling-copy.mjs',import.meta.url),new URL('assets/enrollment/sibling-copy.js',dist));
 // 1.3.0 shared modules (same files the Edge Function uses), served as .js with their relative imports rewritten
-for (const name of ['agreements','evidence','file-check','financial']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
+for (const name of ['agreements','evidence','file-check','financial','sibling']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));
 await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog(false, false)),'utf8');
 await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');

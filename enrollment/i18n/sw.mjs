@@ -1,3 +1,4 @@
+import pickup from './add-pickup/sw.mjs';
 import comms from './add-comms/sw.mjs';
 import add from './add-130/sw.mjs';
 import { merge } from './merge.mjs';
@@ -366,4 +367,4 @@ const base = {
     phoneNeeded: "Weka namba ya simu ya mkononi au ya nyumbani, kwa sababu umechagua simu kuwa njia bora ya kukufikia.",
   },
 };
-export default merge(merge(base, add), comms);
+export default merge(merge(merge(base, add), comms), pickup);

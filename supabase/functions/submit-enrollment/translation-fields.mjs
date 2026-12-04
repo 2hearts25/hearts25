@@ -2,7 +2,7 @@ import { docsOf } from './doc-map.mjs';
 
 // Explicit allowlist. Any new text field must be classified before translation can process it.
 const translatable = new Set([
-  'c.commLangOther', 'p1.reach', 'p2.reach', 'pu.restrictText',
+  'c.commLangOther', 'p1.reach', 'p2.reach', 'pu.restrictText', 'pu.relationshipOther',
   'h.allergyDesc', 'h.chronicDesc', 'h.procedureDesc', 'h.devDesc', 'h.medsDesc',
   'h.dietDesc', 'h.avoid', 'h.history', 'h.other', 'h.accom', 'tp.instructions',
   'd.conscienceVaccines', 'd.conscienceText', 'f.immediate', 'f.household', 'f.homeLang',
@@ -17,7 +17,7 @@ const translatable = new Set([
 // These may contain dose, custody, care or emergency instructions, regardless of site locale.
 const reviewRequired = /^(?:pu\.restrictText$|h\.|tp\.|d\.conscience|f\.(?:arrangements|cultural)$|fe\.|po\.care$|et\.|st\.exit$)/;
 const contact = /^(?:c\.(?:addr|city|state|zip)$|p[12]\.(?:addr|city|state|zip|workAddr|workCity)$|ec\.(?:city|state|other)$|h\.prov(?:Addr|City|State)$|st\.addr$)/;
-const identity = /^(?:c\.(?:first|last|nick|school|grade)$|p[12]\.(?:name|rel|workName)$|(?:ec|pu)\.(?:name|rel)$|h\.provName$|h\.serviceProv$|ins\.(?:plan|member|group|holder|holderRel)$|st\.(?:school|teacher|room|parentName)$)/;
+const identity = /^(?:c\.(?:first|last|nick|school|grade)$|p[12]\.(?:name|rel|workName)$|(?:ec|pu)\.(?:name|rel)$|pu\.(?:first|last)$|h\.provName$|h\.serviceProv$|ins\.(?:plan|member|group|holder|holderRel)$|st\.(?:school|teacher|room|parentName)$)/;
 
 function classification(id, type) {
   if (['checks', 'radio', 'select'].includes(type)) return 'structured-enumeration';

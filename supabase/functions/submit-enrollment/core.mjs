@@ -44,7 +44,7 @@ export function checkValue(f, v, d, today) {
   if (f.v === 'money') { if (typeof v !== 'string' || !MONEY_RE.test(v.trim())) return 'money'; }
   if (f.t === 'state') { if (!/^[A-Z]{2}$/.test(v)) return 'choice'; }
   if (f.t === 'email' || f.v === 'email') { if (typeof v !== 'string' || v.length > 254 || !EMAIL_RE.test(v.trim())) return 'email'; }
-  if (f.t === 'tel' || f.v === 'phone') { if (!PHONE_RE.test(v) || digits(v).length < 10 || digits(v).length > 15) return 'phone'; }
+  if (f.t === 'tel' || f.v === 'phone') { if (typeof v !== 'string' || !PHONE_RE.test(v) || digits(v).length < 10 || digits(v).length > 15) return 'phone'; }
   if (f.v === 'zip') { if (!/^\d{5}(-\d{4})?$/.test(v)) return 'zip'; }
   if (f.t === 'date') {
     const dt = parseDate(v); if (!dt) return 'date';
@@ -54,6 +54,32 @@ export function checkValue(f, v, d, today) {
   }
   if (f.t === 'time') { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return 'time'; if (f.v?.startsWith('after:')) { const o = d[f.v.slice(6)]; if (o && /^\d\d:\d\d$/.test(o) && v <= o) return 'timeOrder'; } }
   return null;
+}
+
+export const pickupIdentityFields = ['last', 'first', 'phone', 'relationship', 'relationshipOther', 'email'];
+export const pickupChildFields = ['c.first', 'c.last', 'c.dob'];
+
+// Bind the checked box to this child's identifying answers and this exact set of pickup details.
+export function pickupAuthorizationScope(row, answers) {
+  return JSON.stringify([
+    ...pickupChildFields.map(key => typeof answers[key] === 'string' ? answers[key].trim() : ''),
+    ...pickupIdentityFields.map(key => key === 'relationshipOther' && row.relationship !== 'other' ? '' : row[key] ?? ''),
+  ]);
+}
+
+function pickupErrors(raw, data, field, errors) {
+  const rows = data.pu;
+  if (raw.pu !== undefined && (!Array.isArray(raw.pu) || raw.pu.some(row => !row || typeof row !== 'object' || Array.isArray(row)))) errors.pu = 'type';
+  else if (raw.pu?.length > field.max) errors.pu = 'max';
+  else if (data['pu.none'] === true && rows.length) errors['pu.none'] = 'pickupConflict';
+  else if (data['pu.none'] !== true && !rows.length) errors['pu.none'] = 'pickupChoice';
+  if (Object.keys(errors).some(key => /^pu(?:\[|\.|$)/.test(key))) return;
+
+  // Preserve the DCY emergency-release answer. A Yes also needs the same person to be affirmatively authorized in the pickup list.
+  const nameKey = value => String(value ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const unmatched = data.ec?.some(contact => contact.release === 'yes' && !rows.some(row =>
+    digits(contact.phone) === digits(row.phone) && [row.first + ' ' + row.last, row.last + ' ' + row.first].some(name => nameKey(name) === nameKey(contact.name))));
+  if (unmatched) errors.pu = 'pickupEmergencyMatch';
 }
 
 // returns { errors: {path: code}, shownIds:Set } ; path for repeaters = "ec[0].name"
@@ -89,9 +115,11 @@ export function validate(raw, schema, { today } = {}) {
         if (rows.length > f.max) errors[f.id] = 'max';
         rows.slice(0, f.max).forEach((row, i) => {
           for (const g of f.f) {
+            if (!fieldShown(g, row, schema)) continue;
             const p = f.id + '[' + i + '].' + g.id;
             const v = row?.[g.id];
-            if (g.r !== undefined && evalCond(g.r, row || {}, schema) && empty(v)) errors[p] = 'required';
+            if (f.pickupConsent && g.id === 'authorized' && (v !== true || row.authorizationFor !== pickupAuthorizationScope(row, data))) errors[p] = 'pickupAuthorize';
+            else if (fieldRequired(g, row, schema) && (g.t === 'check' ? v !== true : empty(v))) errors[p] = 'required';
             else { const e = checkValue(g, v, row || {}, today); if (e) errors[p] = e; }
           }
         });
@@ -102,6 +130,8 @@ export function validate(raw, schema, { today } = {}) {
       const e = checkValue(f, v, data, today); if (e) errors[f.id] = e;
     }
   }
+  const pickup = schema.steps.find(step => step.id === 'pickup')?.fields.find(field => field.pickupConsent);
+  if (pickup) pickupErrors(raw, data, pickup, errors);
   // cross-field rules
   const shown = id => { for (const st of schema.steps) for (const f of st.fields) if (f.id === id) return stepShown(st, data, schema) && fieldShown(f, data, schema); return false; };
   if (shown('ec')) {
@@ -146,7 +176,15 @@ export function normalise(data, schema) {
     for (const f of st.fields) {
       if (!fieldShown(f, data, schema)) continue;
       const v = data[f.id];
-      if (f.t === 'rep') { out[f.id] = (Array.isArray(v) ? v : []).slice(0, f.max).map(row => Object.fromEntries(f.f.filter(g => row?.[g.id] !== undefined && row[g.id] !== '').map(g => [g.id, typeof row[g.id] === 'string' ? row[g.id].trim() : row[g.id]]))); continue; }
+      if (f.t === 'rep') {
+        out[f.id] = (Array.isArray(v) ? v : []).slice(0, f.max).map(row => {
+          const record = Object.fromEntries(f.f.filter(g => row?.[g.id] !== undefined && row[g.id] !== '' && fieldShown(g, row, schema))
+            .map(g => [g.id, !f.pickupConsent && typeof row[g.id] === 'string' ? row[g.id].trim() : row[g.id]]));
+          if (f.pickupConsent && typeof row?.authorizationFor === 'string' && row.authorizationFor.length <= 4096) record.authorizationFor = row.authorizationFor;
+          return record;
+        });
+        continue;
+      }
       if (empty(v) && f.t !== 'check') continue;
       out[f.id] = typeof v === 'string' ? v.trim() : v;
     }

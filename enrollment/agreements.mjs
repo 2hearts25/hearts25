@@ -1,4 +1,4 @@
-// Single source of truth for the agreements presented in form 1.3.0-E2: versions, effective dates and the status of every
+// Single source of truth for the agreements presented in the enrollment form: versions, effective dates and the status of every
 // Parent/Provider Contract section. Wording lives in enrollment/i18n/*.mjs (key `ct`); this file decides what is final,
 // what is pending and what is switched on. Changing a status or a term here is a management decision: record it in
 // docs/MANAGEMENT_DECISIONS.md and bump CONTRACT.version, so the signed evidence of earlier applications never changes meaning.
@@ -9,7 +9,9 @@
 //   'pending' — NOT in effect. The family sees the section title and a clear "not in effect, will be provided for review and
 //               signature" notice; no draft wording, amount or deadline is shown or agreed.
 
-export const FORM_VERSION = '1.3.0-E2';
+export const PRIOR_FORM_VERSION = '1.3.0-E2';
+export const FORM_VERSION = '1.3.0-E3';
+export const PICKUP_AUTHORIZATION_VERSION = 'PICKUP-R1';
 export const MEDIA_CONSENT_VERSION = 'MEDIA-R2';
 // Every media-consent revision whose stored evidence the PDF may print. The English wording is the same in R1 and R2.
 export const MEDIA_CONSENT_VERSIONS = ['MEDIA-R1', MEDIA_CONSENT_VERSION];

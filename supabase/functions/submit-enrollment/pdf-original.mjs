@@ -1,5 +1,6 @@
 import { createKit } from './pdf-kit.mjs';
 import { stepShown, fieldShown } from './core.mjs';
+import { FORM_VERSION } from './agreements.mjs';
 import { ackDocs, inDoc } from './doc-map.mjs';
 
 const keys = ['ohio', 'h2h', 'confidential', 'reference', 'page', 'signer', 'relationship', 'method',
@@ -58,8 +59,16 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
       const ids = step.fields.filter(field => inDoc(field.id, kind) && fieldShown(field, k.data, schema)).map(field => field.id);
       if (!ids.length) continue;
       if (!dictionary.steps[step.id]) throw new Error('Missing localized PDF section');
-      k.section(null, dictionary.steps[step.id]);
-      k.printFields({ ids: ids.filter(id => !/^p[12]\./.test(id) || id === 'p2.has') });
+      const pickup = meta.formVersion === FORM_VERSION && step.id === 'pickup' && kind === 'h2h';
+      k.section(null, pickup ? dictionary.ui.pickupTitle : dictionary.steps[step.id]);
+      if (pickup) {
+        const record = agreementEvidence['pickup-authorization'];
+        if (!record) throw new Error('Missing original pickup authorization');
+        k.kv(copy.revision, record.version);
+        for (const line of record.text.split('\n').slice(1)) k.para(line);
+        if (k.data['pu.restrict'] === 'yes' || k.data['up.custody']?.length) k.para(dictionary.ui.pickupCustodyReview, { bold: true });
+      }
+      k.printFields({ ids: ids.filter(id => (!pickup || id !== 'pu.none') && (!/^p[12]\./.test(id) || id === 'p2.has')) });
       for (const number of [1, 2]) {
         const adult = ids.filter(id => id.startsWith(`p${number}.`) && id !== 'p2.has');
         if (!adult.length) continue;
@@ -74,7 +83,7 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
     if (kind === 'h2h') {
       for (const [kind, record] of Object.entries(agreementEvidence)) {
         // Earlier signed financial evidence may include card display details.
-        if (kind === 'acknowledgments' || (kind === 'financial-information' && k.data['fin.choice'] === 'provide')) continue;
+        if (kind === 'acknowledgments' || kind === 'pickup-authorization' || (kind === 'financial-information' && k.data['fin.choice'] === 'provide')) continue;
         k.kv(copy.revision, record.version);
         for (const line of record.text.split('\n')) {
           if (line.startsWith('## ')) k.sub(line.slice(3));

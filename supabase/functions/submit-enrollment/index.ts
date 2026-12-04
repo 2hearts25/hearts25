@@ -1,7 +1,7 @@
-// submit-enrollment — Register a Child. Serves TWO form versions side by side:
+// submit-enrollment — Register a Child. Accepts versioned enrollment forms side by side:
 //   1.2.0-E1 (the live website): validated, rendered and delivered by the FROZEN modules in ./v120 — behaviour unchanged.
-//   1.3.0-E2 (next website release): contract step, PFCC agreement, insurance, uploads, agreement evidence, verified parent access.
-//            Accepted only while the server-side flag `enrollment_v130` is on (website_private.feature_flags).
+//   1.3.0-E2 (previous form): contract step, PFCC agreement, insurance, uploads, agreement evidence, verified parent access.
+//            E3 adds individual pickup authorization. Both are accepted only while the server-side flag `enrollment_v130` is on (website_private.feature_flags).
 // Flow (both): validate (same engine as the browser) → encrypt → save → reference → Ohio PDF → Heart to Heart PDF → store both
 // (encrypted, private) → ONE Director email with BOTH PDFs → parent email → delivery checks. Every step is retryable.
 import { PDFDocument, PDFHexString, PDFName, PDFOperator, rgb } from "npm:@cantoo/pdf-lib@2.11.1";
@@ -13,12 +13,13 @@ import { archiveEnrollmentDocuments, createEnrollmentDrive } from "./drive-archi
 import { createGoogleTranslator } from "./google-translation.mjs";
 import { createLocalFixtureTranslator } from "./local-translation-fixture.ts";
 import { processTranslationFields, translationSources, validateTranslation } from "./translation.mjs";
-import { validate, settle, visibleAcks, adultPhone } from "./core.mjs";
+import { validate, settle, pickupIdentityFields, visibleAcks, adultPhone } from "./core.mjs";
 import schema from "./schema.gen.ts";
+import schemaE2 from "./schema-e2.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
-import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
-import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, reportedTerms } from "./evidence.mjs";
+import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, PRIOR_FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
+import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, pickupAuthorizationEvidence, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
 // ---- 1.2.0-E1 modules (frozen copy of release 1.2.1)
@@ -35,6 +36,7 @@ import { packetMessage, packetParts, supportingFiles, type PacketFile } from "./
 import { withPaymentNote } from "./family-payment-note.ts";
 
 const LEGACY_VERSION = "1.2.0-E1";
+const modernSchema = (version: string) => version === FORM_VERSION ? schema : schemaE2;
 const LANGS: Record<string, string> = { en: "English", es: "Spanish (Español)", fr: "French (Français)", ar: "Arabic (العربية)", sw: "Swahili (Kiswahili)" };
 const PAYLOAD_AAD = "h2h-enrollment-payload-v1";
 const MAX_BODY = 450_000;
@@ -273,6 +275,46 @@ async function captureContacts(keys: any, applicationId: string, answers: Record
   }
 }
 
+const pickupFontFiles = {
+  pickupBmp: ['unifont-15.0.06.ttf.gz', '9282b6eff54eeca2e7f58c9a40a91049bd219f3e6a45fbee8eba013379b9af3a'],
+  pickupUpper: ['unifont_upper-15.0.06.ttf.gz', '2c7035286fe16270c0c75b9de708c680fac3732dba5f85f9cce5c33f095c871c'],
+} as const;
+const pickupFontCache = new Map<keyof typeof pickupFontFiles, Promise<Uint8Array>>();
+
+async function getPdfFonts(formVersion: string, answers: Record<string, any>) {
+  const fonts = await getFonts();
+  if (formVersion !== FORM_VERSION || !answers.pu?.length) return fonts;
+  const primary = [fontkit.create(fonts.notoRegular), fontkit.create(fonts.cairoRegular)];
+  const extra = new Set<keyof typeof pickupFontFiles>();
+  for (const row of answers.pu) {
+    for (const key of pickupIdentityFields) {
+      for (const char of row[key] ?? '') {
+        const cp = char.codePointAt(0)!;
+        if (!primary.some(font => font.hasGlyphForCodePoint(cp)) && /[\p{L}\p{M}\p{N}\p{P}]/u.test(char)) {
+          extra.add(cp <= 0xffff ? 'pickupBmp' : 'pickupUpper');
+        }
+      }
+    }
+  }
+  if (!extra.size) return fonts;
+  const picked = await Promise.all([...extra].map(async key => {
+    if (!pickupFontCache.has(key)) {
+      const pending = (async () => {
+        const [name, hash] = pickupFontFiles[key];
+        const base = env('H2H_PICKUP_FONT_BASE', env('H2H_FONT_BASE', siteBase().replace(/\/$/, '') + '/assets/fonts/'));
+        const res = await fetch(base + name, { signal: AbortSignal.timeout(15000) });
+        if (!res.ok || !res.body) throw new Error('Pickup font unavailable');
+        const bytes = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        if (await sha256Hex(bytes) !== hash) throw new Error('Pickup font integrity');
+        return bytes;
+      })().catch(error => { pickupFontCache.delete(key); throw error; });
+      pickupFontCache.set(key, pending);
+    }
+    return [key, await pickupFontCache.get(key)!] as const;
+  }));
+  return { ...fonts, ...Object.fromEntries(picked) };
+}
+
 async function processApplication(reference: string, opts: { force?: boolean } = {}) {
   const row = await rpc("enrollment_get_p1", { p_reference: reference });
   if (!row) return { ok: false, error: "not found" };
@@ -287,7 +329,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
   // 1+2. Both PDFs are generated from the same stored record and stored privately. Nothing is emailed unless BOTH exist.
   const haveBoth = row.pdf_status === "generated" && row.pdf_path && row.h2h_pdf_path;
   const hasUploads = !legacy && Boolean(payload.documents?.length);
-  if (!haveBoth || (opts.force && !hasUploads && !payload.dualLanguage)) {
+  if (!haveBoth || (opts.force && !hasUploads && !payload.dualLanguage && row.form_version === FORM_VERSION)) {
     const started = await mark({ pdf_attempts_inc: 1 });
     if (!started?.ok) return { ok: false, error: "pdf-start" };
     try {
@@ -308,14 +350,14 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
           receiptTextEn: captured?.["document-receipts"]?.textEn, contractVersion: payload.contractVersion,
           withdrawalTextEn: payload.contractVersion === CONTRACT.version ? captured?.["withdrawal-termination"]?.textEn : undefined,
-          consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } }),
+          consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload), pickupEvidence: captured } }),
       };
       const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
       const built = legacy
         ? await buildLegacyPdfs({ lib, fonts: await getFonts(), schema: schemaLegacy, en: enLegacy, data: payload.answers, meta })
         : payload.dualLanguage
-        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getFonts(), schema, en: I18N[payload.lang], data: payload.answers, meta }, captured!)
-        : await buildEnrollmentPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta });
+        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en: I18N[payload.lang], data: payload.answers, meta }, captured!)
+        : await buildEnrollmentPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en, data: payload.answers, meta });
       ohio = built.ohio.bytes; h2h = built.h2h.bytes;
       const d = new Date(payload.submittedAt), dir = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${row.reference}`;
       const attemptTag = payload.dualLanguage ? "." + crypto.randomUUID() : "";
@@ -364,7 +406,9 @@ async function processApplication(reference: string, opts: { force?: boolean } =
             ["Payment source", ({ card_on_file: "ON FILE — card information stored in the restricted financial record", follow_up_needed: `NEEDS FOLLOW-UP — no card information provided; ask the family for a payment source or alternative arrangement by ${row.payment_followup_due ?? "30 days after enrollment"}. No advance payment is required.`, not_received: "NOT RECEIVED" } as Record<string, string>)[row.payment_status ?? ""] ?? "—"],
             ["Withdrawal & Termination Policy", a["ag.wt"] === "ack" ? `Acknowledged (${policy.revision}, effective ${policy.effectiveDate})` : "NOT received — parent asked for a copy"]],
           received: Object.entries(counts).map(([c, n]) => `${CAT_LABEL[c] ?? c}: ${n} file${n === 1 ? "" : "s"}`),
-          outstanding: [...outstandingFor(a, docs), ...(row.finalize_status === "done" || row.finalize_status === "not_applicable" ? [] : ["System: record finalization (agreement evidence / document association) is still retrying automatically — it is not complete yet"])],
+          outstanding: [...outstandingFor(a, docs),
+            ...(row.form_version === FORM_VERSION && (a["pu.restrict"] === "yes" || counts.custody || a["f.arrangements"])
+              ? ["Review reported custody or family arrangements. Verify the current authorized pickup list and applicable restrictions before releasing the child."] : []), ...(row.finalize_status === "done" || row.finalize_status === "not_applicable" ? [] : ["System: record finalization (agreement evidence / document association) is still retrying automatically — it is not complete yet"])],
           access: docs.length ? "See the attachment inventory for supporting documents included in the administration packet." : "No files were uploaded with this application.",
         };
       }
@@ -521,7 +565,7 @@ async function sweepTranslations(limit: number) {
         if (job.stage === "translation") {
           const fixture = fixtureAdapter(payload.lang, job.attempt);
           const adapter = fixture ?? configuredGoogleTranslator();
-          const result = await processTranslationFields({ schema, answers: payload.answers, previous, adapter, attempt: job.attempt,
+          const result = await processTranslationFields({ schema: modernSchema(row.form_version), answers: payload.answers, previous, adapter, attempt: job.attempt,
             locale: payload.lang, dictionaries: I18N });
           // Freeze the current results for delivery, including any review or failure flags.
           await finish("advance", result.rows);
@@ -533,7 +577,7 @@ async function sweepTranslations(limit: number) {
             signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
             v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
               consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } };
-          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getFonts(), schema, en, data: payload.answers, meta },
+          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en, data: payload.answers, meta },
             { translations: previous, agreementEvidence, generatedAt: new Date().toISOString() });
           const documents = [];
           for (const kind of ["ohio", "h2h"] as const) {
@@ -542,7 +586,7 @@ async function sweepTranslations(limit: number) {
             const path = `translations/${row.reference}/${digest}.${kind}.en.pdf.enc`;
             await storagePut(path, await seal(keys, bytes, aad + ":" + kind + ":" + digest));
             documents.push({ kind, sha256: digest, object_path: path, byte_count: bytes.length,
-              template_version: "dual-pdf-2", review_status: pair.unresolved.length ? "verification_required" : "complete", dictionary_version: payload.contractVersion,
+              template_version: "dual-pdf-2", review_status: pair.verificationRequired ? "verification_required" : "complete", dictionary_version: payload.contractVersion,
               agreement_versions: Object.fromEntries(payload.agreements.map((a: any) => [a.kind, a.version])) });
           }
           await rpc("enrollment_translation_documents_p1", { p_id: job.application_id, p_lease: job.lease_id, p_documents: documents });
@@ -593,7 +637,8 @@ async function submit(req: Request, origin: string | null) {
   let body: any; try { body = JSON.parse(raw); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "bad_body" }, 400, origin);
   if (typeof body.hp === "string" && body.hp.trim() !== "") return json({ ok: true, reference: "H2H-00000000-00000000" }, 201, origin); // honeypot: pretend success
-  const current = body.v === FORM_VERSION;
+  const pickupForm = body.v === FORM_VERSION;
+  const current = pickupForm || body.v === PRIOR_FORM_VERSION;
   if (body.v !== LEGACY_VERSION && !current) return json({ ok: false, error: "version" }, 409, origin);
   if (current && !(await flags()).enrollment_v130) return json({ ok: false, error: "version" }, 409, origin); // the new form is not activated yet
   const contractVersion = body.contractVersion;
@@ -604,15 +649,16 @@ async function submit(req: Request, origin: string | null) {
   }
   const allowedR5 = contractVersion === CONTRACT.version && env("H2H_ENROLLMENT_R5_ENABLED") === "true";
   if (current && contractVersion !== LIVE_R4_CONTRACT && !allowedR5) return json({ ok: false, error: "version" }, 409, origin);
+  if (pickupForm && (!allowedR5 || (body.lang !== "en" && env("H2H_DUAL_LANGUAGE_PDFS") !== "true"))) return json({ ok: false, error: "version" }, 409, origin);
   if (current && body.mediaVersion !== MEDIA_CONSENT_VERSION) return json({ ok: false, error: "version" }, 409, origin); // the media wording must be the one on the page
   if (typeof body.key !== "string" || !/^[0-9a-f-]{36}$/i.test(body.key)) return json({ ok: false, error: "key" }, 400, origin);
   if (!Object.hasOwn(LANGS, body.lang)) return json({ ok: false, error: "lang" }, 400, origin);
   if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) return json({ ok: false, error: "data" }, 400, origin);
 
   // Version-specific validation: a 1.2.0-E1 application is checked ONLY against the 1.2.0-E1 rules (no new required fields).
-  const S = current ? schema : schemaLegacy, V = current ? validate : validateLegacy, ST = current ? settle : settleLegacy, VA = current ? visibleAcks : visibleAcksLegacy;
+  const S = current ? modernSchema(body.v) : schemaLegacy, V = current ? validate : validateLegacy, ST = current ? settle : settleLegacy, VA = current ? visibleAcks : visibleAcksLegacy;
   const answers = ST(body.data, S) as Record<string, any>;
-  const errors: Record<string, string> = { ...V(answers, S, { today: easternDate() }).errors };
+  const errors: Record<string, string> = { ...V(pickupForm ? body.data : answers, S, { today: easternDate() }).errors };
   const acks: string[] = Array.isArray(body.acks) ? body.acks.filter((x: unknown) => typeof x === "string") : [];
   for (const a of VA(answers, S)) if (!acks.includes(a.id)) errors["ack." + a.id] = "required";
   const s1 = checkSig((body.signatures ?? []).find((s: any) => s?.role === "parent1"), "parent1");
@@ -651,22 +697,26 @@ async function submit(req: Request, origin: string | null) {
   const now = new Date().toISOString();
   const signatures = [s1.ok ? { ...s1.sig, relation: s1.sig.relation || String(answers["p1.rel"] ?? "") } : null, s2].filter(Boolean);
   const acksKept = acks.filter((a) => VA(answers, S).some((v: any) => v.id === a));
-  const formVersion = current ? FORM_VERSION : LEGACY_VERSION;
+  const formVersion = S.version as string;
   const dualLanguage = current && body.lang !== "en" && body.mediaVersion === MEDIA_CONSENT_VERSION && env("H2H_DUAL_LANGUAGE_PDFS") === "true";
   // 1.3.0: the exact agreement text shown to the family (their language + English), hashed; stored encrypted, append-only.
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {
-    const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: FORM_VERSION }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
+    const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: formVersion }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
       cardProvided: Boolean(cardIn), contractVersion });
     const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
       data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now, version: documentReceiptVersion });
-    for (const r of [...recs, receipts]) {
+    const pickup = pickupForm ? { none: answers["pu.none"] === true, persons: answers.pu.map(({ authorizationFor: _scope, ...person }: any) => person) } : null;
+    const authorizedPickup = pickup ? pickupAuthorizationEvidence({ L: I18N[body.lang], EN: en, data: answers, lang: body.lang,
+      listSha256: await sha256Hex(utf8(JSON.stringify(pickup))) }) : null;
+    for (const r of [...recs, receipts, ...(authorizedPickup ? [authorizedPickup] : [])]) {
       const sha = await sha256Hex(utf8(r.text));
       agreements.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, sha256: sha, enSha256: await sha256Hex(utf8(r.textEn)) });
       evidenceRows.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, text_sha256: sha, accepted_at: now,
         payload_enc: b64(await seal(keys, utf8(JSON.stringify({ text: r.text, textEn: r.textEn,
           ...("receipts" in r ? { receipts: r.receipts } : {}),
           ...("document" in r ? { document: r.document } : {}),
+          ...(r.kind === "pickup-authorization" ? { pickup } : {}),
           signers: signatures.map((s: any) => ({ role: s.role, name: s.name, method: s.method })), submittedAt: now })), "h2h-agreement-v1:" + r.kind)) });
     }
     agreementSha = await sha256Hex(utf8(agreements.map((a) => a.sha256).join("|")));
@@ -957,7 +1007,7 @@ async function admin(req: Request, origin: string | null) {
       prior = JSON.parse(new TextDecoder().decode(bytes));
     }
     const sourceKey = (value: any) => JSON.stringify([value?.field, value?.record, value?.sourceHash]);
-    const sources = new Map((await translationSources(schema, record.answers)).map(source => [sourceKey(source), source]));
+    const sources = new Map((await translationSources(modernSchema(record.formVersion), record.answers)).map(source => [sourceKey(source), source]));
     const results = new Map(prior.map(value => [sourceKey(value), value]));
     const seen = new Set();
     try {

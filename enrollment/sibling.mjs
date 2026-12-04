@@ -1,3 +1,5 @@
+import { pickupIdentityFields } from './core.mjs';
+
 const adultDetails = ['name', 'home', 'cell', 'contactPath', 'email', 'workNA', 'workName', 'workAddr', 'workCity', 'workPhone', 'reach'];
 const adultReview = ['rel', 'sameAddr', 'addr', 'city', 'state', 'zip', 'sameHome'];
 const bothAdults = keys => ['p1', 'p2'].flatMap(adult => keys.map(key => adult + '.' + key));
@@ -7,12 +9,12 @@ export const reviewFields = {
   child: ['c.addr', 'c.city', 'c.state', 'c.zip', 'c.phone', 'c.payment'],
   parents: ['p2.has', ...bothAdults([...adultDetails, ...adultReview])],
   contacts: ['ec'],
-  pickup: ['pu.has', 'pu'],
+  pickup: ['pu'],
   family: ['f.immediate', 'f.household', 'f.homeLang', 'f.cultural', 'f.pets'],
 };
 const rowFields = {
   ec: ['name', 'rel', 'city', 'state', 'phone', 'other', 'adult'],
-  pu: ['name', 'rel', 'phone'],
+  pu: pickupIdentityFields,
 };
 
 const filled = value => value !== undefined && value !== null && value !== '';

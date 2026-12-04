@@ -1,7 +1,7 @@
-// Builds the exact agreement text presented to a family (in their language AND in English) for form 1.3.0-E2.
+// Builds the exact agreement text presented to a family (in their language AND in English) for the versioned enrollment form.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
-import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, documentReceipts, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
+import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, documentReceipts, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, PICKUP_AUTHORIZATION_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
 export function contractView(L, data, version = CONTRACT.version) {
@@ -43,6 +43,12 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
   return { kind: 'document-receipts', version, language: lang,
     status: receipts.some(r => r.status === 'pending') ? 'follow_up_required' : 'parent_reported_received',
     text: render(L), textEn: render(EN), receipts };
+}
+
+export function pickupAuthorizationEvidence({ L, EN, data, lang, listSha256 }) {
+  const text = dictionary => [dictionary.ui.pickupTitle, ...dictionary.pickup.introduction, dictionary.ui.pickupAuthorization,
+    ...(data['pu.none'] === true ? [dictionary.f['pu.none']] : []), 'SHA-256 ' + listSha256].join('\n');
+  return { kind: 'pickup-authorization', version: PICKUP_AUTHORIZATION_VERSION, language: lang, status: 'accepted', text: text(L), textEn: text(EN) };
 }
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.

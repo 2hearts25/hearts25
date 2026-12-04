@@ -18,7 +18,7 @@ for (const st of schema.steps) {
   }
 }
 for (const a of schema.acks) need.push(['acks', a.id]);
-for (const e of ['required', 'email', 'phone', 'zip', 'date', 'dobFuture', 'dobOld', 'startPast', 'startFar', 'time', 'timeOrder', 'long', 'choice', 'type', 'min', 'max', 'nonParent', 'phoneNeeded', 'nlEmail', 'authTelNeeded', 'authEmailNeeded', 'money', 'tooMany', 'upload']) need.push(['err', e]);
+for (const e of ['required', 'email', 'phone', 'zip', 'date', 'dobFuture', 'dobOld', 'startPast', 'startFar', 'time', 'timeOrder', 'long', 'choice', 'type', 'min', 'max', 'nonParent', 'phoneNeeded', 'nlEmail', 'authTelNeeded', 'authEmailNeeded', 'money', 'tooMany', 'upload', 'pickupAuthorize', 'pickupChoice', 'pickupConflict', 'pickupEmergencyMatch']) need.push(['err', e]);
 const lookupOpt = (L, id, v) => L.o[id]?.[v] ?? L.o._[v] ?? L.o[id.replace(/^p2\./, 'p1.')]?.[v];
 const ph = s => (String(s).match(/\{[a-z]+\}/g) || []).sort().join();
 for (const [code, L] of Object.entries(langs)) {
@@ -29,6 +29,7 @@ for (const [code, L] of Object.entries(langs)) {
   }
   for (const k of Object.keys(en.ui)) { if (!L.ui[k]) problems.push(`${code}: missing ui.${k}`); else if (ph(L.ui[k]) !== ph(en.ui[k])) problems.push(`${code}: placeholder mismatch ui.${k}`); }
   for (const k of Object.keys(L.ui)) if (!(k in en.ui)) problems.push(`${code}: extra ui.${k}`);
+  if (L.pickup?.introduction?.length !== 6 || L.pickup.introduction.some(line => !line.trim())) problems.push(code + ': incomplete pickup introduction');
   // 1.3.0: every contract section has a title, and final sections carry the same number of paragraphs as English
   const { CONTRACT } = await import('./agreements.mjs');
   if (!L.ct?.title) problems.push(`${code}: missing ct.title`);

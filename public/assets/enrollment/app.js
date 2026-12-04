@@ -1,6 +1,6 @@
-// Child enrollment application (form 1.3.0-E2). Multi-step, five languages, finger or typed signature, optional document uploads.
+// Child enrollment application (form 1.3.0-E3). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
-import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone } from './core.js';
+import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone, pickupAuthorizationScope, pickupChildFields } from './core.js';
 import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, documentReceipts, withdrawalEdition } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
@@ -53,6 +53,9 @@ function h(tag, attrs = {}, ...kids) {
 const t = (k, vars = {}) => String(siblingCopy[lang][k] ?? tr.ui[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
 const lk = id => (id.startsWith('p2.') && id !== 'p2.has' ? 'p1.' + id.slice(3) : id);
 const labelOf = (id, sub) => tr.f[sub ? id + '.' + sub : lk(id)] ?? id;
+const stepTitle = id => id === 'pickup' ? t('pickupTitle') : tr.steps[id];
+const pickupControlLabel = (id, sub) => id === 'pu' && sub === 'authorized' ? t('pickupAuthorization') :
+  id === 'ec' && sub === 'release' ? t('pickupEmergencyRelease') : labelOf(id, sub);
 const optLabel = (id, v) => tr.o[lk(id)]?.[v] ?? tr.o._?.[v] ?? v;
 const route = slug => '/' + (lang === 'en' ? '' : lang + '/') + slug + '/';
 const library = () => documentLibrary[lang];
@@ -146,6 +149,8 @@ function invalidateReview(group) {
 function setAnswer(key, value) {
   if (S.data[key] === value) return;
   S.data[key] = value;
+  if (pickupChildFields.includes(key)) for (const row of S.data.pu ?? []) clearPickupAuthorization(row);
+  if (pickupChildFields.includes(key) || key.startsWith('pu.')) clearSignatures();
   if (key === 'p2.has' && value !== 'yes') {
     for (const id of Object.keys(S.data)) {
       if (id.startsWith('p2.') && id !== key) { delete S.data[id]; S.carried.delete(id); }
@@ -162,7 +167,7 @@ function setAnswer(key, value) {
 }
 
 function needsReview(step) {
-  if (!isSibling()) return [];
+  if (!isSibling() || step === 'pickup') return [];
   const groups = [];
   if (reviewFields[step]?.some(key => Object.hasOwn(family, key))) groups.push(step);
   return groups;
@@ -178,7 +183,7 @@ function reviewControls(step) {
   return needsReview(step).map(group => {
     const id = 'confirm-' + group;
     const err = S.summary?.some(item => item.id === id);
-    const label = group === 'pickup' ? 'siblingPickup' : 'siblingConfirm';
+    const label = 'siblingConfirm';
     return h('div', { class: 'notice' },
       group === 'child' && Object.hasOwn(family, 'c.payment') ? h('p', {}, t('siblingFunding')) : null,
       h('label', { class: 'opt' },
@@ -265,7 +270,7 @@ function control(f, { get, set, ctx, path, cond }) {
         err);
     }
     case 'check': {
-      return h('div', { class: 'field' }, h('label', { class: 'opt' }, h('input', { type: 'checkbox', id, checked: get() === true, 'aria-invalid': invalid ? 'true' : undefined, 'aria-describedby': describedBy, onchange: e => { set(e.target.checked); delete S.errors[key]; refresh(id); } }), h('span', {}, label, reqMark(required))), err);
+      return h('div', { class: 'field' }, h('label', { class: 'opt' }, h('input', { type: 'checkbox', id, checked: get() === true, 'aria-required': required ? 'true' : undefined, 'aria-invalid': invalid ? 'true' : undefined, 'aria-describedby': describedBy, onchange: e => { set(e.target.checked); delete S.errors[key]; refresh(id); } }), h('span', {}, label, reqMark(required))), err);
     }
     case 'upload': return uploadControl(f, { label, err, required, id });
     default: return h('div');
@@ -406,24 +411,53 @@ function withdrawalBlock() {
     h('p', {}, t('wtLead')), h('p', { class: 'muted' }, t('wtHelp')));
 }
 
+function clearSignatures() {
+  S.sig = { parent1: blankSig(), parent2: blankSig() };
+}
+
+function clearPickupAuthorization(row) {
+  delete row.authorized;
+  delete row.authorizationFor;
+}
+
 function repeater(f) {
   const rows = Array.isArray(S.data[f.id]) ? S.data[f.id] : (S.data[f.id] = f.min ? [{}] : []);
   if (!rows.length && f.min) rows.push({});
-  const box = h('div', { class: 'repeater' });
+  const box = h('div', { class: 'repeater', id: 'f-' + f.id, tabindex: '-1' });
   const topErr = S.errors[f.id] ? h('p', { class: 'err', role: 'alert' }, msg(S.errors[f.id])) : null;
   rows.forEach((row, i) => {
     const title = t(f.id === 'ec' ? 'contact' : 'person', { n: i + 1 });
     const group = f.id === 'ec' ? 'contacts' : 'pickup';
     const card = h('section', { class: 'card', 'aria-label': title },
-      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); invalidateReview(group); refresh(); } }, t('remove')) : null));
+      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); invalidateReview(group); if (f.pickupConsent) clearSignatures(); refresh(f.pickupConsent ? 'add-pickup' : undefined); } }, t('remove')) : null));
     for (const g of f.f) {
       const cond = c => evalRow(c, row);
       if (g.s !== undefined && !evalRow(g.s, row)) continue;
-      card.append(control(g, { get: () => row[g.id], set: v => { if (row[g.id] !== v) invalidateReview(group); row[g.id] = v; }, ctx: { label: labelOf(f.id, g.id), optId: f.id + '.' + g.id }, path: `${f.id}[${i}].${g.id}`, cond }));
+      card.append(control(g, { get: () => row[g.id], set: v => {
+        if (row[g.id] === v) return;
+        invalidateReview(group);
+        if (f.id === 'ec' && g.id === 'release') clearSignatures();
+        if (f.pickupConsent) {
+          clearSignatures();
+          if (g.id === 'authorized' && v === true) row.authorizationFor = pickupAuthorizationScope(row, S.data);
+          else {
+            clearPickupAuthorization(row);
+            const authorization = card.querySelector('input[type=checkbox]');
+            if (authorization) authorization.checked = false;
+          }
+          if (g.id === 'relationship' && v !== 'other') delete row.relationshipOther;
+        }
+        row[g.id] = v;
+      }, ctx: { label: pickupControlLabel(f.id, g.id), optId: f.id + '.' + g.id }, path: `${f.id}[${i}].${g.id}`, cond }));
     }
     box.append(card);
   });
-  const addBtn = rows.length < f.max ? h('button', { type: 'button', class: 'button secondary', onclick: () => { rows.push({}); invalidateReview(f.id === 'ec' ? 'contacts' : 'pickup'); refresh(); } }, t(f.id === 'ec' ? 'addContact' : 'addPickup')) : null;
+  const addBtn = rows.length < f.max ? h('button', { type: 'button', class: 'button secondary', id: f.pickupConsent ? 'add-pickup' : undefined, onclick: () => {
+    rows.push({});
+    invalidateReview(f.id === 'ec' ? 'contacts' : 'pickup');
+    if (f.pickupConsent) clearSignatures();
+    refresh(f.pickupConsent ? 'f-pu-' + (rows.length - 1) + '--last' : undefined);
+  } }, t(f.id === 'ec' ? 'addContact' : 'pickupAdd')) : null;
   return h('div', {}, topErr, box, addBtn);
 }
 // repeater rows only use eq/all/any/not on their own row fields
@@ -608,7 +642,7 @@ function summaryOf(errs, step) {
   const items = [];
   for (const k of Object.keys(errs)) {
     const base = k.split('[')[0]; const f = step.fields.find(x => x.id === base); if (!f) continue;
-    let lbl = f.t === 'rep' ? t(f.id === 'ec' ? 'contact' : 'person', { n: (Number((/\[(\d+)\]/.exec(k) || [0, 0])[1]) + 1) }) : labelOf(f.id);
+    let lbl = k === 'pu' ? t('pickupTitle') : f.t === 'rep' ? t(f.id === 'ec' ? 'contact' : 'person', { n: (Number((/\[(\d+)\]/.exec(k) || [0, 0])[1]) + 1) }) : labelOf(f.id);
     if (/\.([^.]+)$/.test(k) && f.t === 'rep') lbl += ' — ' + labelOf(f.id, k.split('.').pop());
     items.push({ key: k, id: 'f-' + k.replace(/[^\w]/g, '-'), text: lbl + ': ' + msg(errs[k]) });
   }
@@ -666,8 +700,11 @@ function commsStep(step) {
 }
 
 function renderStep(step) {
-  const nodes = [h('h2', { tabindex: '-1', id: 'step-h' }, tr.steps[step.id])];
-  if (tr.stepHelp[step.id]) nodes.push(h('p', { class: 'help' }, tr.stepHelp[step.id]));
+  const nodes = [h('h2', { tabindex: '-1', id: 'step-h' }, stepTitle(step.id))];
+  if (step.id === 'pickup') {
+    nodes.push(...tr.pickup.introduction.map(line => h('p', {}, line)));
+    if (S.data['pu.restrict'] === 'yes') nodes.push(h('p', { class: 'notice' }, t('pickupCustodyReview')));
+  } else if (tr.stepHelp[step.id]) nodes.push(h('p', { class: 'help' }, tr.stepHelp[step.id]));
   if (step.id === 'docs') nodes.push(h('p', { class: 'help' }, t('docsLead')));
   if (step.id === 'emtrans') nodes.push(h('p', { class: 'help' }, t('emLead')), h('p', { class: 'notice' }, t('emNote')));
   if (step.id === 'agreements') {
@@ -723,7 +760,7 @@ function renderReview(step) {
       const cm = /^(p[12])\.(authTel|authEmail|emergencyOptOut)$/.exec(f.id), dtl = cm ? ((S.data[cm[1] + '.name'] || '').trim() || t('cmAdult', { n: cm[1] === 'p1' ? 1 : 2 })) + ' — ' + (cm[2] === 'emergencyOptOut' ? labelOf(f.id) : t(cm[2] === 'authTel' ? 'cmShortTel' : 'cmShortMail')) : labelOf(f.id);
       dl.append(h('dt', {}, dtl), h('dd', { class: v === null ? 'muted' : '' }, v ?? t('notAnswered')));
     }
-    sec.append(h('div', { class: 'head' }, h('h3', {}, tr.steps[st.id]), h('button', { type: 'button', class: 'linkish', onclick: () => { S.returnToReview = true; goto(st.id); } }, t('edit'))), dl);
+    sec.append(h('div', { class: 'head' }, h('h3', {}, stepTitle(st.id)), h('button', { type: 'button', class: 'linkish', onclick: () => { S.returnToReview = true; goto(st.id); } }, t('edit'))), dl);
   }
   out.push(sec, navRow(step, () => { if (!showFirstInvalidStep()) goto('sign'); }));
   return out;

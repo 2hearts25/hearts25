@@ -10,8 +10,9 @@ import { startDriveMock } from './mock-drive.mjs';
 import { sample130 } from './sample-data.mjs';
 import { loadKeys, unseal, unb64 } from '../../supabase/functions/submit-enrollment/crypto.ts';
 import { acceptedReference, IDLE_MS, reusableFamily, WARNING_MS } from '../sibling.mjs';
+import { pickupAuthorizationScope } from '../core.mjs';
 import { siblingCopy } from '../sibling-copy.mjs';
-import { CONTRACT, LIVE_R4_CONTRACT, withdrawalEdition } from '../agreements.mjs';
+import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, PICKUP_AUTHORIZATION_VERSION, PRIOR_FORM_VERSION, documentReceipts, withdrawalEdition } from '../agreements.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -137,7 +138,7 @@ async function fillApplication(page, locale, data, { sibling = false, upload = f
   const dictionary = (await import('../i18n/' + locale + '.mjs')).default;
   for (const step of schema.steps) {
     if (['intro', 'review', 'sign'].includes(step.id)) continue;
-    const title = step.id === 'comms' ? dictionary.ui.cmHeading : dictionary.steps[step.id];
+    const title = step.id === 'comms' ? dictionary.ui.cmHeading : step.id === 'pickup' ? dictionary.ui.pickupTitle : dictionary.steps[step.id];
     if (await page.locator('#step-h').textContent() !== title) continue;
     await inspect(step.id, 'before');
     if (step.id === 'media') await page.getByRole('heading', { name: dictionary.mediaConsent.title }).waitFor();
@@ -188,11 +189,13 @@ async function checkBlank(page) {
 
 function dataFor(first, last, email, overrides = {}) {
   const data = { ...structuredClone(sample130), 'c.first': first, 'c.last': last, 'p1.email': email,
-    'p1.name': 'Clara Example-Fixture', 'c.commLang': 'es', 'p1.authEmail': true, ...overrides };
+    'p1.name': 'Clara Example-Fixture', 'c.commLang': 'es', 'p1.authEmail': true,
+    pu: [{ last: 'Aunt-Test', first: 'Grace', phone: '(216) 555-0147', relationship: 'aunt-uncle', authorized: true }], ...overrides };
+  if (data['pu.none']) data.ec.forEach(contact => { contact.release = 'no'; });
   return data;
 }
 
-async function pdfText(bytes) {
+async function pdfText(bytes, keepPages = false) {
   const task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
   try {
     const doc = await task.promise;
@@ -201,7 +204,7 @@ async function pdfText(bytes) {
       const page = await doc.getPage(n);
       pages.push((await page.getTextContent()).items.map(item => item.str).join(' '));
     }
-    return pages.join(' ');
+    return keepPages ? pages : pages.join(' ');
   } finally { await task.destroy(); }
 }
 
@@ -216,6 +219,17 @@ async function checkWithdrawal(heldEdge) {
     const { page, context } = await open(locale, { width: locale === 'ar' ? 390 : 1000, height: 850 });
     await start(page);
     await fillApplication(page, locale, fixture, { inspect: async (step, phase) => {
+      if (step === 'pickup' && phase === 'before') {
+        const L = (await import('../i18n/' + locale + '.mjs')).default;
+        assert.equal(await page.locator('#enroll-app').getAttribute('dir'), L.dir);
+        assert.ok((await page.locator('#enroll-app').textContent()).includes(L.pickup.introduction[3]));
+        await advance(page);
+        assert.ok((await page.locator('#errsum').textContent()).includes(L.err.pickupChoice));
+        await page.locator('#add-pickup').click();
+        assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+        assert.ok((await page.locator('label:has(#f-pu-0--authorized)').textContent()).includes(L.ui.pickupAuthorization));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      }
       if (step === 'agreements' && phase === 'before') {
         const block = page.locator('section[aria-labelledby=wt-h] [data-document=withdrawal-and-termination]');
         const links = block.getByRole('link');
@@ -240,7 +254,8 @@ async function checkWithdrawal(heldEdge) {
   }
   const body = submitted.find(value => value.lang === 'en');
   const postHeld = payload => fetch(heldEdge + '/', { method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  const historical = { ...body, key: randomUUID(), data: { ...body.data, 'c.first': 'Policy-R4', 'p1.email': 'policy-r4@example.com' } };
+  const historical = { ...body, v: PRIOR_FORM_VERSION, key: randomUUID(), acks: [...body.acks, 'pickup'], data: { ...body.data,
+    'c.first': 'Policy-R4', 'p1.email': 'policy-r4@example.com', pu: sample130.pu, 'pu.has': 'yes', 'pu.idAck': true } };
   assert.equal((await postHeld(historical)).status, 409);
   const acceptedR4 = await postHeld({ ...historical, contractVersion: LIVE_R4_CONTRACT });
   assert.equal(acceptedR4.status, 201);
@@ -258,6 +273,8 @@ async function checkWithdrawal(heldEdge) {
     assert.equal(record.version, edition.revision);
     assert.equal(record.status, choice === 'ack' ? 'acknowledged' : 'not_received');
     const signed = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(record.payload_enc), 'h2h-agreement-v1:withdrawal-termination')));
+    const pickup = await db.query("select version from website_private.enrollment_agreements where application_id=$1 and kind='pickup-authorization'", [row.id]);
+    assert.deepEqual(pickup.rows.map(item => item.version), ref === r4 ? [] : [PICKUP_AUTHORIZATION_VERSION]);
     assert.equal(createHash('sha256').update(signed.text).digest('hex'), record.text_sha256);
     assert.deepEqual(signed.document, edition.documentId ? edition : undefined);
     assert.ok(signed.signers.length && signed.submittedAt);
@@ -268,6 +285,7 @@ async function checkWithdrawal(heldEdge) {
     if (edition.documentId) assert.ok(words.includes(edition.documentId) && words.includes(edition.sha256), 'PDF must contain signed document identity and checksum');
     else assert.ok(!words.includes('H2H-07'), 'R4 keeps the historic policy evidence');
     assert.ok(words.includes(ref), 'PDF must match the application');
+    assert.equal(words.includes(PICKUP_AUTHORIZATION_VERSION), ref !== r4);
   }
   pass('localized preview/download, encrypted acknowledgment or pending receipt, and PDF evidence in all five languages');
 
@@ -332,7 +350,7 @@ try {
     id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder',
     shared: false, ownedByMe: true, trashed: false,
   } });
-  const edgeArgs = ['run', '--cached-only', '--no-lock', '--allow-env', '--allow-net=127.0.0.1',
+  const edgeArgs = ['run', '--cached-only', '--no-lock', ...(process.env.H2H_TEST_LOCAL_NPM === '1' ? ['--node-modules-dir=manual'] : []), '--allow-env', '--allow-net=127.0.0.1',
     '--preload', 'enrollment/test/drive-test-preload.mjs', 'supabase/functions/submit-enrollment/index.ts'];
   const edgeEnvironment = {
     SUPABASE_URL: gateway, SUPABASE_SERVICE_ROLE_KEY: 'test-service', DENO_SERVE_ADDRESS: 'tcp:127.0.0.1:8894',
@@ -411,14 +429,47 @@ async function runSiblingTests() {
   const email = 'siblings@example.com';
   const first = dataFor('Alba', 'García-Fixture', email, { 'h.allergyDesc': 'Alba peanut fixture', 'h.dietDesc': 'Alba diet fixture', 'ag.handbook': 'received',
     'pu.restrictText': 'Alba custody fixture', 'f.arrangements': 'Alba family custody fixture' });
+  first.pu.push(...Array.from({ length: 7 }, (_, i) => ({ last: 'Pickup-Synthetic-' + (i + 1), first: i === 2 ? '李𐐀' : 'نور', phone: '(216) 555-017' + i,
+    relationship: 'other', relationshipOther: 'Amistad de la familia', email: 'person' + i + '@example.invalid', authorized: true })));
   const twin = dataFor('Bruno', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor', 'p1.name': 'Clara Tutor-Fixture',
-    'h.allergyDesc': 'Bruno dairy fixture', 'h.dietDesc': 'Bruno diet fixture', 'pu.has': 'no', 'pu.restrict': 'none', 'f.arrangements': 'Bruno family custody fixture',
+    'h.allergyDesc': 'Bruno dairy fixture', 'h.dietDesc': 'Bruno diet fixture', 'pu.restrict': 'none', 'f.arrangements': 'Bruno family custody fixture',
     'p1.authEmail': false, 'nl.choice': 'no', 'm.internal': 'no' });
   const infant = dataFor('Ciro', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor',
-    'c.dob': '2026-06-12', 'c.program': 'infant-toddler', 'c.payment': 'assist', 'pu.has': 'no', 'pu.restrict': 'none',
+    'c.dob': '2026-06-12', 'c.program': 'infant-toddler', 'c.payment': 'assist', 'pu.none': true, pu: [], 'pu.restrict': 'none',
     'h.allergyDesc': 'Ciro egg fixture', 'h.dietDesc': 'Ciro diet fixture', 'fe.infant': 'Ciro requires infant formula fixture', 'nl.choice': undefined });
   await start(page);
-  await fillApplication(page, 'es', first, { upload: true });
+  await fillApplication(page, 'es', first, { upload: true, inspect: async (step, phase) => {
+    if (step !== 'pickup') return;
+    const L = (await import('../i18n/es.mjs')).default;
+    if (phase === 'before') {
+      await advance(page);
+      assert.match(await page.locator('#errsum').textContent(), new RegExp(L.err.pickupChoice.slice(0, 20)));
+      await page.locator('#add-pickup').click();
+      assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+    } else {
+      const check = page.locator('#f-pu-1--authorized');
+      const phone = page.locator('#f-pu-1--phone');
+      const email = page.locator('#f-pu-1--email');
+      await phone.fill('123');
+      await email.fill('invalid');
+      await advance(page);
+      assert.ok((await page.locator('#err-f-pu-1--phone').textContent()).includes(L.err.phone));
+      assert.ok((await page.locator('#err-f-pu-1--email').textContent()).includes(L.err.email));
+      await phone.fill(first.pu[1].phone);
+      await email.fill(first.pu[1].email);
+      await check.check();
+      await page.locator('#f-pu-1--first').fill('نورا');
+      assert.equal(await check.isChecked(), false);
+      await advance(page);
+      assert.match(await page.locator('#errsum').textContent(), new RegExp(L.err.pickupAuthorize.slice(0, 20)));
+      await page.locator('#f-pu-1--first').fill(first.pu[1].first);
+      await check.check();
+      await page.locator('#f-pu-none').check();
+      await advance(page);
+      assert.match(await page.locator('#errsum').textContent(), new RegExp(L.err.pickupConflict.slice(0, 20)));
+      await page.locator('#f-pu-none').uncheck();
+    }
+  } });
   await page.locator('#submit-btn').click();
   const [firstRef] = await receipt(page, 1);
   await page.locator('#enroll-another').evaluate(el => { el.click(); el.click(); });
@@ -445,8 +496,9 @@ async function runSiblingTests() {
       assert.equal(await page.locator('input[id*=canResp]:checked, input[id*=release]:checked').count(), 0);
     }
     if (phase === 'before' && step === 'pickup') {
-      assert.equal(await page.locator('#f-pu-0--name').inputValue(), first.pu[0].name);
-      assert.equal(await page.locator('#f-pu-idAck').isChecked(), false);
+      assert.equal(await page.locator('#f-pu-0--last').inputValue(), first.pu[0].last);
+      assert.equal(await page.locator('input[id$=--authorized]:checked').count(), 0);
+      assert.equal(await page.locator('#f-pu-none').isChecked(), false);
     }
     if (phase === 'before' && step === 'health') assert.equal(await page.locator('input[id^=f-h-allergy-]:checked').count(), 0);
     if (phase === 'before' && step === 'docs') assert.equal(await page.locator('.upload.done').count(), 0);
@@ -464,6 +516,12 @@ async function runSiblingTests() {
   await page.locator('#enroll-another').click();
   assert.equal(await page.locator('#f-c-addr').inputValue(), '4321 Edited Example Avenue');
   await fillApplication(page, 'es', infant, { sibling: true, inspect: async (step, phase) => {
+    if (phase === 'before' && step === 'pickup') {
+      assert.equal(await page.locator('#f-pu-0--last').inputValue(), twin.pu[0].last);
+      assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+      await page.locator('#f-pu-0--authorized').check();
+    }
+    if (phase === 'after' && step === 'pickup') assert.equal(await page.locator('input[id$=--authorized]').count(), 0);
     if (phase === 'before' && step === 'daily') {
       await page.locator('#f-fe-infant').waitFor();
       assert.equal(await page.locator('#f-fe-infant').inputValue(), '');
@@ -489,7 +547,10 @@ async function runSiblingTests() {
   assert.notEqual(siblings[0].uploadToken, siblings[1].uploadToken);
   assert.notDeepEqual(siblings[0].data['up.immun'], siblings[1].data['up.immun']);
   assert.equal(siblings[2].uploadToken, undefined);
-  assert.equal(siblings[1].data.pu, undefined);
+  assert.equal(siblings[1].data.pu.length, 1);
+  assert.notEqual(siblings[0].data.pu[0].authorizationFor, siblings[1].data.pu[0].authorizationFor);
+  assert.equal(siblings[2].data.pu.length, 0);
+  assert.equal(siblings[2].data['pu.none'], true);
   assert.equal(siblings[1].data['pu.restrictText'], undefined);
   assert.equal(siblings[2].data['fe.infant'], infant['fe.infant']);
   assert.equal(siblings[2].data['pf.ack'], undefined);
@@ -588,7 +649,34 @@ async function runSiblingTests() {
   const missingAuthority = { ...staleMedia, mediaVersion: submitted.find(body => body.data['c.first'] === 'Alba').mediaVersion };
   missingAuthority.acks = missingAuthority.acks.filter(id => id !== 'authority');
   assert.equal((await post(missingAuthority)).status, 422);
+  const pickupBody = submitted.find(body => body.data['c.first'] === 'Alba');
+  const rejectedPickup = async (alter, path, error) => {
+    const body = structuredClone(pickupBody);
+    body.key = randomUUID();
+    alter(body.data);
+    const response = await post(body);
+    assert.equal(response.status, 422);
+    assert.equal((await response.json()).errors[path], error);
+  };
+  await rejectedPickup(data => { data.pu[0].authorized = false; }, 'pu[0].authorized', 'pickupAuthorize');
+  await rejectedPickup(data => { data.pu[0].last = 'Changed-Fixture'; }, 'pu[0].authorized', 'pickupAuthorize');
+  await rejectedPickup(data => { data['c.first'] = 'Different-Fixture'; }, 'pu[0].authorized', 'pickupAuthorize');
+  await rejectedPickup(data => { data['pu.none'] = true; }, 'pu.none', 'pickupConflict');
+  await rejectedPickup(data => { data.pu = []; data['pu.none'] = true; }, 'pu', 'pickupEmergencyMatch');
+  await rejectedPickup(data => { data.pu.push(data.pu[0]); }, 'pu', 'max');
+  await rejectedPickup(data => { data.pu[1].phone = '123'; }, 'pu[1].phone', 'phone');
+  await rejectedPickup(data => { data.pu[1].email = 'invalid'; }, 'pu[1].email', 'email');
   for (const record of storedAnswers) {
+    const pickup = record.evidence.find(item => item.kind === 'pickup-authorization');
+    assert.equal(pickup.version, PICKUP_AUTHORIZATION_VERSION);
+    assert.equal(pickup.language, 'es');
+    const signedPickup = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(pickup.payload_enc), 'h2h-agreement-v1:pickup-authorization')));
+    assert.equal(signedPickup.pickup.persons.length, record.answers.pu.length);
+    assert.equal(signedPickup.pickup.none, record.answers['pu.none'] === true);
+    assert.equal(signedPickup.submittedAt, record.submittedAt);
+    assert.equal(signedPickup.signers[0].name, record.signatures[0].name);
+    assert.ok(signedPickup.text.includes(createHash('sha256').update(JSON.stringify(signedPickup.pickup)).digest('hex')));
+    for (const row of record.answers.pu) assert.equal(row.authorizationFor, pickupAuthorizationScope(row, record.answers));
     assert.ok(record.acks.includes('authority'));
     const evidence = record.evidence.find(item => item.kind === 'acknowledgments');
     assert.match(evidence.version, /wording R3/);
@@ -613,13 +701,18 @@ async function runSiblingTests() {
     assert.equal(payload.receipts.length, 6);
     assert(payload.receipts.every(receipt => receipt.deliveredAt === null && /^[a-f0-9]{64}$/.test(receipt.sha256)));
     const handbook = payload.receipts.find(receipt => receipt.documentId === 'H2H-01');
-    assert.equal(handbook.revision, 'v2.6');
+    const version = row.reference === singleRef || row.reference === pendingRef ? ENGLISH_DOCUMENT_RECEIPT_VERSION : DOCUMENT_RECEIPT_VERSION;
+    assert.equal(handbook.revision, documentReceipts(version).find(item => item.documentId === 'H2H-01').revision);
     assert.equal(handbook.documentLanguage, 'en-US');
     assert.equal(handbook.status, row.reference === a ? 'parent_reported_received' : 'pending');
     assert.equal(handbook.acknowledgedAt, row.reference === a ? payload.submittedAt : null);
   }
   pass('each application stores its own encrypted versioned receipts without inferring delivery');
 
+  const unauthorized = await fetch(edge + '/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resend', reference: a }) });
+  assert.ok([401, 403, 404].includes(unauthorized.status));
+  const pickupMarketing = await db.query("select email from website_private.marketing_contacts where email like '%@example.invalid'");
+  assert.equal(pickupMarketing.rows.length, 0);
   const contacts = await db.query("select id, status from website_private.marketing_contacts where email = $1", [email]);
   assert.deepEqual(contacts.rows.map(row => row.status), ['subscribed']);
   const events = await db.query('select event from website_private.marketing_consent_events where contact_id = $1 order by id', [contacts.rows[0].id]);
@@ -642,11 +735,24 @@ async function runSiblingTests() {
     const driveFiles = [...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(folder.metadata.id));
     assert.equal(driveFiles.length, 4);
     assert.ok(driveFiles.every(file => file.metadata.name.includes(ref)));
-    const words = (await Promise.all(driveFiles.map(file => pdfText(file.bytes)))).join(' ');
+    const pdfContents = await Promise.all(driveFiles.map(file => pdfText(file.bytes)));
+    const words = pdfContents.join(' ');
+    const centerIndexes = driveFiles.flatMap((file, i) => file.metadata.name.includes('Center-Enrollment') ? [i] : []);
+    assert.equal(centerIndexes.length, 2);
+    for (const i of centerIndexes) {
+      const center = pdfContents[i];
+      assert.ok(center.includes(PICKUP_AUTHORIZATION_VERSION));
+      for (const row of fixture.pu) assert.ok(center.includes(row.last), 'pickup name retains the exact spelling');
+      if (fixture === first) assert.ok(center.replace(/\s/g, '').includes('李𐐀'), 'PDF retains the submitted characters from both Unicode planes');
+      if (fixture.pu.length === 8) {
+        const pages = await pdfText(driveFiles[i].bytes, true);
+        assert.ok(pages.findIndex(text => text.includes(fixture.pu[7].last)) > pages.findIndex(text => text.includes(fixture.pu[0].last)));
+      }
+    }
     assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
     assert.ok(words.replace(/\s+/g, ' ').includes('I confirm that I am authorized to enroll this child.'));
     assert.ok(words.includes(CONTRACT.version));
-    assert.ok(words.includes('H2H-01') && words.includes('v2.6'));
+    assert.ok(words.includes('H2H-01') && words.includes(documentReceipts(DOCUMENT_RECEIPT_VERSION).find(item => item.documentId === 'H2H-01').revision));
     assert.ok(!words.includes('Coming soon — no revision issued'));
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
       for (const field of ['h.allergyDesc', 'h.dietDesc', 'pu.restrictText', 'f.arrangements']) {

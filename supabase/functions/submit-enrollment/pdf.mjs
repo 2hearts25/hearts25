@@ -2,6 +2,7 @@
 // Portable (Node 22 / Deno). pdf-lib, fontkit and font bytes are injected.
 import { buildOhioPdf, ohioFilename, OHIO_TITLE } from './pdf-ohio.mjs';
 import { buildH2hPdf, h2hFilename, H2H_TITLE } from './pdf-h2h.mjs';
+import { FORM_VERSION } from './agreements.mjs';
 import { easternParts } from './pdf-kit.mjs';
 import { TRANSLATION_LOCALES, textSha256, translationSources, validateTranslation } from './translation.mjs';
 export { fmtDate, fmtTime } from './pdf-kit.mjs';
@@ -26,7 +27,8 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
     || typeof generatedAt !== 'string' || !Number.isFinite(Date.parse(generatedAt))) {
     throw new Error('Invalid English counterpart provenance');
   }
-  for (const kind of [...new Set([...expectedAgreements, ...Object.keys(agreementEvidence)])]) {
+  const required = meta.formVersion === FORM_VERSION ? [...expectedAgreements, 'pickup-authorization'] : expectedAgreements;
+  for (const kind of [...new Set([...required, ...Object.keys(agreementEvidence)])]) {
     const evidence = agreementEvidence[kind];
     const metadata = meta.v130?.agreements?.find(row => row.kind === kind);
     if (!evidence?.textEn || !metadata?.enSha256 || metadata.version !== evidence.version
@@ -70,15 +72,16 @@ export async function buildEnglishCounterpartPdfs(args, { translations, agreemen
   if (signedAcks.length !== ackIds.length || signedAcks.some(line => !line.startsWith('[x] '))) {
     throw new Error('Signed acknowledgment evidence does not match');
   }
+  const verificationRequired = meta.formVersion === FORM_VERSION || unresolved.length > 0;
   const rendering = {
     classification: 'translation', language: 'en', sourceLanguage: localeName.of(meta.language),
-    generatedAt, agreementEvidence, translatedFields, fieldWarnings, complete: !unresolved.length,
+    generatedAt, agreementEvidence, translatedFields, fieldWarnings, complete: !verificationRequired,
     signedAcks: new Map(ackIds.map((id, index) => [id, signedAcks[index].slice(4)])),
   };
   const pair = await buildEnrollmentPdfs({ ...args, meta: { ...meta, rendering } });
   return {
     ohio: { ...pair.ohio, filename: `${meta.applicationId}-Ohio-Enrollment-Health-en.pdf` },
     h2h: { ...pair.h2h, filename: `${meta.applicationId}-Center-Enrollment-en.pdf` },
-    unresolved,
+    unresolved, verificationRequired,
   };
 }
