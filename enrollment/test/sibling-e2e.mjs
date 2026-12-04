@@ -5,12 +5,15 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { crc32 } from 'node:zlib';
 import { startMockV130 } from './mock-v130.mjs';
 import { startDriveMock } from './mock-drive.mjs';
+import { checkSupportingArchive } from './supporting-archive-e2e.mjs';
 import { sample130 } from './sample-data.mjs';
 import { loadKeys, unseal, unb64 } from '../../supabase/functions/submit-enrollment/crypto.ts';
 import { acceptedReference, IDLE_MS, reusableFamily, WARNING_MS } from '../sibling.mjs';
 import { pickupAuthorizationScope } from '../core.mjs';
+import { MAX_FILE_BYTES } from '../file-check.mjs';
 import { siblingCopy } from '../sibling-copy.mjs';
 import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, PICKUP_AUTHORIZATION_VERSION, PRIOR_FORM_VERSION, documentReceipts, withdrawalEdition } from '../agreements.mjs';
 
@@ -27,6 +30,7 @@ const site = 'http://127.0.0.1:8899';
 const edge = 'http://127.0.0.1:8894';
 const gateway = 'http://127.0.0.1:9494';
 const submitted = [];
+const supportFixtures = new Map();
 const reference = /^H2H-\d{8}-[0-9A-F]{8}$/;
 const key = randomBytes(32).toString('base64');
 const keys = await loadKeys(key);
@@ -122,16 +126,32 @@ const advance = page => page.locator('#enroll-app .nav button.button:not(.second
 const selectStep = (page, title) => page.locator('#step-h').filter({ hasText: title });
 const start = async page => advance(page);
 
+function maxPng() {
+  const base = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jef8AAAAASUVORK5CYII=', 'base64');
+  const filler = Buffer.alloc(MAX_FILE_BYTES - base.length, 65);
+  filler.writeUInt32BE(filler.length - 12, 0);
+  filler.write('tEXtFixture\0', 4);
+  filler.writeUInt32BE(crc32(filler.subarray(4, -4)), filler.length - 4);
+  return Buffer.concat([base.subarray(0, -12), filler, base.subarray(-12)]);
+}
+
 async function fileFixture(page, child) {
   const document = await PDFDocument.create();
   document.addPage([300, 300]).drawText('Synthetic document for ' + child, { x: 10, y: 150, size: 12 });
   const file = Buffer.from(await document.save({ useObjectStreams: false }));
-  await page.locator('#f-up-immun input[type=file]:not([capture])').first().setInputFiles({
-    name: child + '-fixture.pdf', mimeType: 'application/pdf', buffer: file,
-  });
-  const result = page.locator('#f-up-immun .upload.done, #f-up-immun .upload.failed');
-  await result.waitFor({ timeout: 25000 });
-  assert.equal(await result.evaluate(node => node.classList.contains('done')), true, await result.textContent());
+  const uploads = [{ name: 'fixture.pdf', mimeType: 'application/pdf', buffer: file }];
+  if (child === 'Single') {
+    document.addPage().drawText('Second file with the same name');
+    uploads.push({ name: 'fixture.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save({ useObjectStreams: false })) },
+      { name: 'fixture.PNG', mimeType: 'image/png', buffer: maxPng() });
+  }
+  for (const [index, item] of uploads.entries()) {
+    supportFixtures.set(createHash('sha256').update(item.buffer).digest('hex'), item);
+    await page.locator('#f-up-immun input[type=file][multiple]').setInputFiles(item);
+    const result = page.locator('#f-up-immun .upload.done, #f-up-immun .upload.failed').nth(index);
+    await result.waitFor({ timeout: 30000 });
+    assert.equal(await result.evaluate(node => node.classList.contains('done')), true, await result.textContent());
+  }
 }
 
 async function fillApplication(page, locale, data, { sibling = false, upload = false, inspect = () => {} } = {}) {
@@ -401,7 +421,7 @@ async function runSiblingTests() {
   const { page: single, context: singleContext } = await open('en', { width: 1280, height: 900 });
   await single.clock.install();
   await start(single);
-  await fillApplication(single, 'en', dataFor('Single', 'Example-Fixture', 'single@example.com'));
+  await fillApplication(single, 'en', dataFor('Single', 'Example-Fixture', 'single@example.com'), { upload: true });
   intercept = route => route.fulfill({ status: 409, json: { ok: false, error: 'version' }, headers: { 'access-control-allow-origin': site } });
   await single.locator('#submit-btn').click();
   await single.getByText(siblingCopy.en.siblingReload).waitFor();
@@ -769,4 +789,5 @@ async function runSiblingTests() {
   assert.equal([...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(englishFolder.metadata.id)).length, 2);
   assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
   pass('four PDFs for each Spanish sibling, two English PDFs, per-child text separation, independent parent and Director messages, independent Drive folders and no translation approval');
+  await checkSupportingArchive({ db, drive, mock, edge, until, pass, supportFixtures, pdfReceipts: archiveReceipts });
 }

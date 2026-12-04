@@ -1,14 +1,17 @@
+import { TYPES } from './file-check.mjs';
+
 const folderMime = 'application/vnd.google-apps.folder';
 const pdfMime = 'application/pdf';
-const fields = 'id,name,mimeType,parents,trashed,ownedByMe,shared,sha256Checksum';
+const fields = 'id,name,mimeType,parents,trashed,ownedByMe,shared,sha256Checksum,size';
 const api = 'https://www.googleapis.com';
 const archiveDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long' });
 
-function verifyItem(file, { id, name, parent, mimeType, sha256 }) {
+function verifyItem(file, { id, name, parent, mimeType, sha256, size }) {
   if (file.id !== id || (name && file.name !== name) || file.mimeType !== mimeType || file.trashed !== false ||
       file.ownedByMe !== true || file.shared !== false ||
       (parent && (file.parents?.length !== 1 || file.parents[0] !== parent)) ||
-      (sha256 && file.sha256Checksum !== sha256)) throw new Error('Drive item integrity or privacy check failed');
+      (sha256 && file.sha256Checksum !== sha256) ||
+      (size !== undefined && file.size !== String(size))) throw new Error('Drive item integrity or privacy check failed');
 }
 
 export function createEnrollmentDrive(credentialsJson, request = fetch) {
@@ -84,8 +87,9 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       } while (query.has('pageToken'));
       return match;
     },
-    async ensure({ id, name, parent, bytes, sha256 }) {
-      const mimeType = bytes ? pdfMime : folderMime;
+    async ensure({ id, name, parent, bytes, sha256, mime }) {
+      const mimeType = bytes ? mime ?? pdfMime : folderMime;
+      if (bytes && !Object.hasOwn(TYPES, mimeType)) throw new Error('Unsupported archive MIME type');
       const metadata = JSON.stringify({ id, name, mimeType, ...(parent ? { parents: [parent] } : {}) });
       const query = '?fields=' + encodeURIComponent(fields);
       const boundary = crypto.randomUUID();
@@ -93,7 +97,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
         ? await call('/upload/drive/v3/files' + query + '&uploadType=multipart', {
           method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
           body: new Blob(['--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',
-            metadata, '\r\n--' + boundary + '\r\nContent-Type: application/pdf\r\n\r\n',
+            metadata, '\r\n--' + boundary + '\r\nContent-Type: ' + mimeType + '\r\n\r\n',
             bytes, '\r\n--' + boundary + '--\r\n']),
         })
         : await call('/drive/v3/files' + query, {
@@ -106,12 +110,12 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       } else {
         file = await json(response);
       }
-      verifyItem(file, { id, name, parent, mimeType, sha256 });
+      verifyItem(file, { id, name, parent, mimeType, sha256, size: bytes?.length });
     },
   };
 }
 
-export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName }) {
+export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName, verifySupporting }) {
   const folders = new Map();
   async function stableId(key) {
     return await reserve(key, null) ?? await reserve(key, await drive.generateId());
@@ -136,8 +140,9 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
   let rootVerified = false;
   for (const doc of docs) {
     try {
-      const bytes = await read(doc);
       const { submittedAt: submitted, firstName, lastName } = await submission(doc);
+      const bytes = await read(doc);
+      const fileName = await filename(doc);
       if (typeof firstName !== "string" || !firstName.trim() || typeof lastName !== "string" || !lastName.trim()) {
         throw new Error("Invalid original child name");
       }
@@ -161,8 +166,11 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
         await drive.ensure({ id: parent, name, parent: monthFolder });
         folders.set(applicationKey, parent);
       }
-      const id = await stableId('pdf:' + doc.object_path);
-      await drive.ensure({ id, name: filename(doc), parent, bytes, sha256: doc.sha256 });
+      const supporting = Boolean(doc.document_id);
+      const destination = supporting ? await folder('application:' + doc.reference + '/supporting', 'Supporting Documents', parent) : parent;
+      const id = await stableId(supporting ? 'support:' + doc.document_id : 'pdf:' + doc.object_path);
+      if (supporting) await verifySupporting(doc);
+      await drive.ensure({ id, name: fileName, parent: destination, bytes, sha256: doc.sha256, mime: doc.mime });
       await finish(doc, true);
     } catch {
       await finish(doc, false).catch(() => {});

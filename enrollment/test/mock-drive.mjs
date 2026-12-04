@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 export async function startDriveMock() {
   let sequence = 0;
   const files = new Map();
+  const control = { interruptMime: null, invalidSizeMime: null };
   const server = createServer(async (req, res) => {
     const send = (status, body) => {
       res.writeHead(status, { 'Content-Type': Buffer.isBuffer(body) ? 'application/pdf' : 'application/json' });
@@ -33,20 +34,30 @@ export async function startDriveMock() {
     if (url.pathname.startsWith('/upload/')) {
       const boundary = req.headers['content-type'].split('boundary=')[1];
       const opening = Buffer.from('\r\n\r\n');
-      const divider = Buffer.from('\r\n--' + boundary + '\r\nContent-Type: application/pdf\r\n\r\n');
+      const divider = Buffer.from('\r\n--' + boundary + '\r\nContent-Type: ');
       const closing = Buffer.from('\r\n--' + boundary + '--\r\n');
       const split = body.indexOf(divider);
       metadata = JSON.parse(body.subarray(body.indexOf(opening) + opening.length, split));
-      bytes = body.subarray(split + divider.length, body.length - closing.length);
+      const contentEnd = body.indexOf(opening, split + divider.length);
+      if (body.subarray(split + divider.length, contentEnd).toString() !== metadata.mimeType) return send(400, {});
+      bytes = body.subarray(contentEnd + opening.length, body.length - closing.length);
     } else {
       metadata = JSON.parse(body);
     }
     if (files.has(metadata.id)) return send(409, {});
     Object.assign(metadata, { ownedByMe: true, shared: false, trashed: false,
-      ...(bytes ? { sha256Checksum: createHash('sha256').update(bytes).digest('hex') } : {}) });
+      ...(bytes ? { sha256Checksum: createHash('sha256').update(bytes).digest('hex'), size: String(bytes.length) } : {}) });
     files.set(metadata.id, { metadata, bytes });
+    if (bytes && control.interruptMime === metadata.mimeType) {
+      control.interruptMime = null;
+      return send(503, {});
+    }
+    if (bytes && control.invalidSizeMime === metadata.mimeType) {
+      control.invalidSizeMime = null;
+      return send(200, { ...metadata, size: String(bytes.length - 1) });
+    }
     return send(200, metadata);
   });
   await new Promise(resolve => server.listen(9495, '127.0.0.1', resolve));
-  return { files, close: () => server.close() };
+  return { files, control, close: () => server.close() };
 }

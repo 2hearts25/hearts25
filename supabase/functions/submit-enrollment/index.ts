@@ -21,7 +21,7 @@ import I18N from "./i18n.gen.ts";
 import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, PRIOR_FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
 import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, pickupAuthorizationEvidence, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
-import { inspect, safeName, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
+import { inspect, safeName, sniff, extOf, TYPES, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
 // ---- 1.2.0-E1 modules (frozen copy of release 1.2.1)
 import { buildEnrollmentPdfs as buildLegacyPdfs } from "./v120/pdf.mjs";
 import { validate as validateLegacy, settle as settleLegacy, visibleAcks as visibleAcksLegacy } from "./v120/core.mjs";
@@ -73,10 +73,29 @@ async function storagePut(path: string, bytes: Uint8Array, bucket = PDF_BUCKET) 
   if (!r.ok) { await r.body?.cancel(); throw new Error(`storage put ${r.status}`); }
   await r.body?.cancel();
 }
-async function storageGet(path: string, bucket = PDF_BUCKET): Promise<Uint8Array> {
+async function storageGet(path: string, bucket = PDF_BUCKET, expectedSize?: number): Promise<Uint8Array> {
   const r = await fetch(`${sbUrl()}/storage/v1/object/${bucket}/${path}`, { headers: { apikey: sbKey(), Authorization: "Bearer " + sbKey() }, signal: AbortSignal.timeout(30000) });
   if (!r.ok) { await r.body?.cancel(); throw new Error(`storage get ${r.status}`); }
-  return new Uint8Array(await r.arrayBuffer());
+  if (expectedSize === undefined) return new Uint8Array(await r.arrayBuffer());
+  if (!r.body) throw new Error("Archive source is empty");
+  const out = new Uint8Array(expectedSize);
+  const reader = r.body.getReader();
+  let offset = 0;
+  let complete = false;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) { complete = true; break; }
+      if (offset + value.length > expectedSize) throw new Error("Archive source too large");
+      out.set(value, offset);
+      offset += value.length;
+    }
+  } finally {
+    if (!complete) await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+  if (offset !== expectedSize) throw new Error("Archive source size mismatch");
+  return out;
 }
 async function storageDelete(path: string, bucket = DOC_BUCKET) {
   const r = await fetch(`${sbUrl()}/storage/v1/object/${bucket}`, { method: "DELETE", headers: { apikey: sbKey(), Authorization: "Bearer " + sbKey(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }), signal: AbortSignal.timeout(20000) });
@@ -771,10 +790,15 @@ async function submit(req: Request, origin: string | null) {
 const OPERATIONAL_DRIVE_ROOT = "1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M";
 const OPERATIONAL_DRIVE_NAME = "Confidential Enrollment Records";
 
-type ArchiveDocument = {
-  application_id: string; reference: string; kind: "ohio" | "h2h"; language: string;
-  object_path: string; sha256: string; classification: string; source_revision: string; localized: boolean;
+type ArchiveSupport = {
+  application_id: string; reference: string; object_path: string; sha256: string;
+  document_id: string; mime: keyof typeof TYPES; bytes: number; filename_enc: string;
 };
+type ArchivePdf = {
+  application_id: string; reference: string; kind: "ohio" | "h2h"; language: string;
+  object_path: string; sha256: string; classification: string; source_revision: string; localized: boolean; document_id?: never;
+};
+type ArchiveDocument = ArchivePdf | ArchiveSupport;
 
 let enrollmentDrive: ReturnType<typeof createEnrollmentDrive> | undefined;
 let driveSweep: Promise<void> | undefined;
@@ -789,11 +813,12 @@ async function processDriveArchive(limit: number) {
   const rootId = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
   if (!/^[A-Za-z0-9_-]+$/.test(rootId)) throw new Error("Invalid Drive archive root ID");
   const archive = rootId;
-  const docs: ArchiveDocument[] = await rpc("enrollment_drive_due_p1", { p_archive: archive, p_since: since, p_limit: limit });
+  const docs: ArchiveDocument[] = await rpc("enrollment_drive_due_p2", { p_archive: archive, p_since: since, p_limit: limit });
   if (!docs.length) return;
   const keys = await getKeys();
   const drive = enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON"));
-  const submissions = new Map<string, Promise<{ submittedAt: string; firstName: string; lastName: string }>>();
+  const submissions = new Map<string, Promise<{ submittedAt: string; firstName: string; lastName: string; documents?: { id: string; sha256: string; mime: string; bytes: number }[] }>>();
+  const supportArgs = (doc: ArchiveSupport) => ({ p_document: doc.document_id, p_application: doc.application_id, p_sha: doc.sha256 });
   await archiveEnrollmentDocuments({
     drive, rootId, rootName: rootId === OPERATIONAL_DRIVE_ROOT ? OPERATIONAL_DRIVE_NAME : undefined, docs,
     claimChildName: async (monthId: string, name: string, reference: string) => rpc("enrollment_drive_reserve_p1", {
@@ -806,15 +831,33 @@ async function processDriveArchive(limit: number) {
           const row = await rpc("enrollment_get_p1", { p_reference: doc.reference });
           if (row?.id !== doc.application_id || !row.payload_enc) throw new Error("Archive submission unavailable");
           const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), PAYLOAD_AAD)));
-          return { submittedAt: payload.submittedAt, firstName: payload.answers?.["c.first"], lastName: payload.answers?.["c.last"] };
+          return { submittedAt: payload.submittedAt, firstName: payload.answers?.["c.first"], lastName: payload.answers?.["c.last"], documents: payload.documents };
         })();
         submissions.set(doc.application_id, submission);
       }
       return submission;
     },
     reserve: (key: string, id: string | null) => rpc("enrollment_drive_reserve_p1", { p_archive: archive, p_key: key, p_id: id }),
-    finish: (doc: ArchiveDocument, success: boolean) => rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),
+    finish: (doc: ArchiveDocument, success: boolean) => doc.document_id !== undefined
+      ? rpc("enrollment_drive_support_finish_p2", { p_archive: archive, ...supportArgs(doc), p_success: success })
+      : rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),
+    verifySupporting: async (doc: ArchiveSupport) => {
+      if (!await rpc("enrollment_drive_support_current_p2", supportArgs(doc))) throw new Error("Archive document release changed");
+    },
     read: async (doc: ArchiveDocument) => {
+      if (doc.document_id !== undefined) {
+        if (!UUID_RE.test(doc.document_id) || !Object.hasOwn(TYPES, doc.mime) || !Number.isInteger(doc.bytes) || doc.bytes < 1 || doc.bytes > MAX_FILE_BYTES) {
+          throw new Error("Archive source metadata invalid");
+        }
+        // The sealed enrollment payload and the finalized upload association must describe the same object.
+        const signed = (await submissions.get(doc.application_id))?.documents?.some(file =>
+          file.id === doc.document_id && file.sha256 === doc.sha256 && file.mime === doc.mime && file.bytes === doc.bytes);
+        if (!signed) throw new Error("Archive source missing from finalized submission");
+        const encryptedSize = doc.bytes + 28; // AES-GCM nonce (12 bytes) and authentication tag (16 bytes).
+        const bytes = await unseal(keys, await storageGet(doc.object_path, DOC_BUCKET, encryptedSize), "h2h-doc-v1:" + doc.document_id);
+        if (bytes.length !== doc.bytes || sniff(bytes) !== doc.mime || await sha256Hex(bytes) !== doc.sha256) throw new Error("Archive source integrity");
+        return bytes;
+      }
       const aad = doc.classification === "translation"
         ? "h2h-enrollment-translations-v1:" + doc.application_id
           + ":" + doc.source_revision + ":" + doc.kind + ":" + doc.sha256
@@ -823,9 +866,18 @@ async function processDriveArchive(limit: number) {
       if (await sha256Hex(bytes) !== doc.sha256) throw new Error("Archive source integrity");
       return bytes;
     },
-    filename: (doc: ArchiveDocument) => doc.localized
-      ? enrollmentDocumentName(doc.reference, doc.kind, doc.language)
-      : doc.kind === "ohio" ? ohioFilename(doc.reference) : h2hFilename(doc.reference),
+    filename: async (doc: ArchiveDocument) => {
+      if (doc.document_id !== undefined) {
+        const original = safeName(new TextDecoder("utf-8", { fatal: true }).decode(await unseal(keys, unb64(doc.filename_enc), "h2h-doc-name-v1")))
+          .replace(/[\u202a-\u202e\u2066-\u2069]/g, "");
+        const ext = extOf(original);
+        if (ext && !TYPES[doc.mime].includes(ext)) throw new Error("Archive filename conflicts with file type");
+        const stem = (ext ? original.slice(0, -ext.length - 1) : original).trim() || "document";
+        return stem + " (" + doc.document_id + ")." + (ext ? original.slice(-ext.length) : TYPES[doc.mime][0]);
+      }
+      if (doc.localized) return enrollmentDocumentName(doc.reference, doc.kind, doc.language);
+      return doc.kind === "ohio" ? ohioFilename(doc.reference) : h2hFilename(doc.reference);
+    },
   });
 }
 

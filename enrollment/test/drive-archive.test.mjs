@@ -80,3 +80,20 @@ test('Drive lookup scopes exact folder matches to the parent and refuses ambiguo
   });
   await assert.rejects(drive.findFolder(name, 'root-id'), /Multiple existing archive folders/);
 });
+
+test('Drive uses the accepted JPEG MIME type and rejects unsafe response metadata', async () => {
+  const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  let wrongSharing = true;
+  const drive = createEnrollmentDrive('{"client_id":"test","client_secret":"test","refresh_token":"test"}', async (url, init) => {
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test', expires_in: 3600 });
+    const body = Buffer.from(await init.body.arrayBuffer());
+    assert(body.includes(Buffer.from('Content-Type: image/jpeg\r\n\r\n')));
+    assert(body.includes(bytes));
+    return Response.json({ id: 'jpeg-id', name: 'fixture.jpeg', mimeType: 'image/jpeg', parents: ['parent'],
+      trashed: false, ownedByMe: true, shared: wrongSharing, sha256Checksum: 'fixture-hash', size: '4' });
+  });
+  const file = { id: 'jpeg-id', name: 'fixture.jpeg', parent: 'parent', bytes, sha256: 'fixture-hash', mime: 'image/jpeg' };
+  await assert.rejects(drive.ensure(file), /privacy check failed/);
+  wrongSharing = false;
+  await drive.ensure(file);
+});
