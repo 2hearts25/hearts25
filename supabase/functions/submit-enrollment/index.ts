@@ -823,7 +823,7 @@ async function processDriveArchive(limit: number) {
   const supportArgs = (doc: ArchiveSupport) => ({ p_document: doc.document_id, p_application: doc.application_id, p_sha: doc.sha256 });
   await archiveEnrollmentDocuments({
     drive, rootId, rootName: rootId === OPERATIONAL_DRIVE_ROOT ? OPERATIONAL_DRIVE_NAME : undefined, docs,
-    verifiedSupportCollection: (month: string) => rootId === OPERATIONAL_DRIVE_ROOT && month === VERIFIED_DECEMBER_TESTS.month
+    verifiedChildCollection: (month: string) => rootId === OPERATIONAL_DRIVE_ROOT && month === VERIFIED_DECEMBER_TESTS.month
       ? VERIFIED_DECEMBER_TESTS.folder : undefined,
     reportSupportFailure: (phase: string) => console.warn("Supporting archive retry phase:", phase),
     claimChildName: async (monthId: string, name: string, reference: string) => rpc("enrollment_drive_reserve_p1", {

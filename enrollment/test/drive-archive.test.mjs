@@ -17,6 +17,7 @@ test('archive uses the Eastern submission month and reuses folders under the con
       if (parent === 'existing-year') return established.get('folder:2026/' + name);
     },
     async generateId() { return 'new-' + ++next; },
+    async verifyExistingChildFolder() { return false; },
     async ensure(item) { puts.push(item); },
   };
   const claims = new Map();
@@ -65,6 +66,68 @@ test('archive uses the Eastern submission month and reuses folders under the con
   assert.equal(next, allocated, 'a later sweep retains the previously reserved IDs');
 });
 
+test('originals, English counterparts and supporting files share each reserved child folder', async () => {
+  const ids = new Map([
+    ['folder:2026', 'year'], ['folder:2026/December', 'month'],
+    ['folder:application:DIRECT', 'direct'], ['folder:application:TEST', 'test-child'],
+  ]);
+  const files = new Map();
+  const results = [];
+  const docs = [
+    { reference: 'DIRECT', object_path: 'original-direct' },
+    { reference: 'DIRECT', document_id: 'direct-jpeg', mime: 'image/jpeg' },
+    { reference: 'TEST', object_path: 'original-ohio' },
+    { reference: 'TEST', document_id: 'test-png', mime: 'image/png' },
+    { reference: 'TEST', object_path: 'original-h2h' },
+    { reference: 'TEST', object_path: 'counterpart-ohio', classification: 'translation' },
+    { reference: 'TEST', object_path: 'counterpart-h2h', classification: 'translation' },
+    { reference: 'TEST', document_id: 'test-pdf', mime: 'application/pdf' },
+  ];
+  let next = 0;
+  const input = {
+    rootId: 'root', docs, verifiedChildCollection: month => month === 'month' ? 'tests' : undefined,
+    drive: {
+      async verifyFolder() {},
+      async findFolder() {},
+      async generateId() { return 'new-' + ++next; },
+      async verifyExistingChildFolder({ id, month, verifiedCollection }) {
+        assert.equal(month, 'month');
+        return id === 'direct' || (id === 'test-child' && verifiedCollection === 'tests');
+      },
+      async ensure(item) {
+        if (item.id === 'test-child') throw new Error('Existing child is not directly under month');
+        if (files.has(item.id)) assert.deepEqual(files.get(item.id), item);
+        files.set(item.id, item);
+      },
+    },
+    reserve: async (key, id) => {
+      if (id && !ids.has(key)) ids.set(key, id);
+      return ids.get(key);
+    },
+    claimChildName: async () => 'DIRECT',
+    submission: async () => ({ submittedAt: '2026-12-04T12:00:00Z', firstName: 'Same', lastName: 'Name' }),
+    read: async () => new Uint8Array([1, 2, 3]),
+    filename: doc => doc.object_path ?? doc.document_id,
+    verifySupporting: async () => {},
+    finish: async (doc, success) => { results.push(success); },
+  };
+  await archiveEnrollmentDocuments(input);
+  assert.deepEqual(results, docs.map(() => true));
+  assert.equal(files.get(ids.get('pdf:original-direct')).parent, 'direct');
+  for (const doc of docs.filter(d => d.reference === 'TEST' && d.object_path)) {
+    assert.equal(files.get(ids.get('pdf:' + doc.object_path)).parent, 'test-child');
+  }
+  for (const doc of docs.filter(d => d.document_id)) {
+    const file = files.get(ids.get('support:' + doc.document_id));
+    assert.equal(file.mime, doc.mime);
+    assert.equal(files.get(file.parent).parent, ids.get('folder:application:' + doc.reference));
+  }
+  const reservedCount = next;
+  await archiveEnrollmentDocuments(input);
+  assert.equal(next, reservedCount);
+  assert(results.every(Boolean));
+});
+
 test('Drive lookup scopes exact folder matches to the parent and refuses ambiguous matches', async () => {
   const name = "Year's folder";
   const mimeType = 'application/vnd.google-apps.folder';
@@ -109,19 +172,19 @@ test('support files reuse the reserved child folder in the private Tests collect
     return file ? Response.json(file) : new Response(null, { status: 404 });
   });
   const chosen = { id: child.id, month: 'december' };
-  assert.equal(await drive.verifyExistingSupportChild(chosen), true);
-  assert.equal(await drive.verifyExistingSupportChild({ ...chosen, id: 'missing' }), false);
-  await assert.rejects(drive.verifyExistingSupportChild({ ...chosen, month: 'november' }));
+  assert.equal(await drive.verifyExistingChildFolder(chosen), true);
+  assert.equal(await drive.verifyExistingChildFolder({ ...chosen, id: 'missing' }), false);
+  await assert.rejects(drive.verifyExistingChildFolder({ ...chosen, month: 'november' }));
   child.name = 'Staff renamed this reserved folder';
-  assert.equal(await drive.verifyExistingSupportChild(chosen), true);
+  assert.equal(await drive.verifyExistingChildFolder(chosen), true);
   tests.name = 'Other';
-  await assert.rejects(drive.verifyExistingSupportChild(chosen));
+  await assert.rejects(drive.verifyExistingChildFolder(chosen));
   tests.name = 'Tests';
   tests.shared = true;
-  await assert.rejects(drive.verifyExistingSupportChild(chosen));
-  await assert.rejects(drive.verifyExistingSupportChild({ ...chosen, verifiedCollection: 'tests' }));
+  await assert.rejects(drive.verifyExistingChildFolder(chosen));
+  await assert.rejects(drive.verifyExistingChildFolder({ ...chosen, verifiedCollection: 'tests' }));
   folders.delete('tests');
-  await assert.rejects(drive.verifyExistingSupportChild(chosen));
-  await assert.rejects(drive.verifyExistingSupportChild({ ...chosen, verifiedCollection: 'different' }));
-  assert.equal(await drive.verifyExistingSupportChild({ ...chosen, verifiedCollection: 'tests' }), true);
+  await assert.rejects(drive.verifyExistingChildFolder(chosen));
+  await assert.rejects(drive.verifyExistingChildFolder({ ...chosen, verifiedCollection: 'different' }));
+  assert.equal(await drive.verifyExistingChildFolder({ ...chosen, verifiedCollection: 'tests' }), true);
 });

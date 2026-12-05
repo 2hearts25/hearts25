@@ -74,7 +74,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       const file = await json(await item(id));
       verifyItem(file, { id, name, parent, mimeType: folderMime });
     },
-    async verifyExistingSupportChild({ id, month, verifiedCollection }) {
+    async verifyExistingChildFolder({ id, month, verifiedCollection }) {
       const response = await item(id);
       if (response.status === 404) {
         await response.body?.cancel();
@@ -156,7 +156,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
   };
 }
 
-export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName, verifySupporting, verifiedSupportCollection, reportSupportFailure }) {
+export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName, verifySupporting, verifiedChildCollection, reportSupportFailure }) {
   const folders = new Map();
   async function stableId(key) {
     return await reserve(key, null) ?? await reserve(key, await drive.generateId());
@@ -208,10 +208,10 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
       const supporting = Boolean(doc.document_id);
       if (!folders.has(applicationKey)) {
         // Existing test enrollments may already be filed in the month's owner-only Tests collection.
-        // Keep their supporting files with their signed records under the same reserved child ID.
+        // Keep every document under the same reserved child ID.
         phase = 'child-folder';
-        if (!supporting || !await drive.verifyExistingSupportChild({
-          id: parent, month: monthFolder, verifiedCollection: verifiedSupportCollection?.(monthFolder),
+        if (!await drive.verifyExistingChildFolder({
+          id: parent, month: monthFolder, verifiedCollection: verifiedChildCollection?.(monthFolder),
         })) {
           await drive.ensure({ id: parent, name, parent: monthFolder });
         }
