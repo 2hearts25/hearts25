@@ -54,6 +54,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
     }
     return response.json();
   }
+  const item = id => call('/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent(fields));
 
   return {
     async generateId() {
@@ -63,8 +64,24 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       return id;
     },
     async verifyFolder({ id, name, parent }) {
-      const file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent(fields)));
+      const file = await json(await item(id));
       verifyItem(file, { id, name, parent, mimeType: folderMime });
+    },
+    async verifyExistingSupportChild({ id, name, month }) {
+      const response = await item(id);
+      if (response.status === 404) {
+        await response.body?.cancel();
+        return false;
+      }
+      const child = await json(response);
+      verifyItem(child, { id, name, mimeType: folderMime });
+      if (child.parents?.length !== 1) throw new Error('Unexpected enrollment folder placement');
+      const [parent] = child.parents;
+      if (parent !== month) {
+        const collection = await json(await item(parent));
+        verifyItem(collection, { id: parent, name: 'Tests', parent: month, mimeType: folderMime });
+      }
+      return true;
     },
     async findFolder(name, parent) {
       const quote = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";
@@ -162,11 +179,15 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
       // A child folder belongs to one application, even when names are identical.
       const applicationKey = 'folder:application:' + doc.reference;
       const parent = await stableId(applicationKey);
+      const supporting = Boolean(doc.document_id);
       if (!folders.has(applicationKey)) {
-        await drive.ensure({ id: parent, name, parent: monthFolder });
+        // Existing test enrollments may already be filed in the month's owner-only Tests collection.
+        // Keep their supporting files with their signed records under the same reserved child ID.
+        if (!supporting || !await drive.verifyExistingSupportChild({ id: parent, name, month: monthFolder })) {
+          await drive.ensure({ id: parent, name, parent: monthFolder });
+        }
         folders.set(applicationKey, parent);
       }
-      const supporting = Boolean(doc.document_id);
       const destination = supporting ? await folder('application:' + doc.reference + '/supporting', 'Supporting Documents', parent) : parent;
       const id = await stableId(supporting ? 'support:' + doc.document_id : 'pdf:' + doc.object_path);
       if (supporting) await verifySupporting(doc);

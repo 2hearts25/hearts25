@@ -97,3 +97,25 @@ test('Drive uses the accepted JPEG MIME type and rejects unsafe response metadat
   wrongSharing = false;
   await drive.ensure(file);
 });
+
+test('support files reuse the reserved child folder in the private Tests collection only', async () => {
+  const base = { mimeType: 'application/vnd.google-apps.folder', trashed: false, ownedByMe: true, shared: false };
+  const child = { ...base, id: 'child', name: 'Example, Child', parents: ['tests'] };
+  const tests = { ...base, id: 'tests', name: 'Tests', parents: ['december'] };
+  const folders = new Map([[child.id, child], [tests.id, tests]]);
+  const drive = createEnrollmentDrive('{"client_id":"test","client_secret":"test","refresh_token":"test"}', async url => {
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test', expires_in: 3600 });
+    const file = folders.get(new URL(url).pathname.split('/').at(-1));
+    return file ? Response.json(file) : new Response(null, { status: 404 });
+  });
+  const chosen = { id: child.id, name: child.name, month: 'december' };
+  assert.equal(await drive.verifyExistingSupportChild(chosen), true);
+  assert.equal(await drive.verifyExistingSupportChild({ ...chosen, id: 'missing' }), false);
+  await assert.rejects(drive.verifyExistingSupportChild({ ...chosen, month: 'november' }));
+  await assert.rejects(drive.verifyExistingSupportChild({ ...chosen, name: 'Different, Child' }));
+  tests.name = 'Other';
+  await assert.rejects(drive.verifyExistingSupportChild(chosen));
+  tests.name = 'Tests';
+  tests.shared = true;
+  await assert.rejects(drive.verifyExistingSupportChild(chosen));
+});

@@ -17,6 +17,13 @@ export async function checkSupportingArchive({ db, drive, mock, edge, until, pas
 
   const image = documents.find(d => d.mime === 'image/png');
   assert.equal(image.bytes, MAX_FILE_BYTES);
+  const childId = (await db.query('select drive_id from website_private.enrollment_drive_items where item_key=$1',
+    ['folder:application:' + image.reference])).rows[0].drive_id;
+  const child = drive.files.get(childId);
+  const [month] = child.metadata.parents;
+  drive.files.set('existing-tests', { metadata: { id: 'existing-tests', name: 'Tests', parents: [month],
+    mimeType: 'application/vnd.google-apps.folder', ownedByMe: true, shared: false, trashed: false } });
+  child.metadata.parents = ['existing-tests'];
   await db.query('delete from website_private.enrollment_drive_failures where object_path=$1', ['support:' + image.id]);
   assert.equal((await due())[0].document_id, image.id);
   await assert.rejects(db.transaction(async tx => {
@@ -94,6 +101,7 @@ export async function checkSupportingArchive({ db, drive, mock, edge, until, pas
     assert.equal(item.metadata.name, source.name.replace(/(\.[^.]+)$/, ' (' + d.id + ')$1'));
   }
   assert.equal(supportFolders().length, 3);
+  assert.deepEqual(child.metadata.parents, ['existing-tests']);
   assert.equal(new Set(documents.map(d => d.application_id)).size, 3);
   const existing = (await db.query("select * from website_private.enrollment_drive_items where item_key like 'pdf:%' and uploaded_at is not null")).rows;
   assert.deepEqual(existing.map(row => row.drive_id).sort(), pdfReceipts.map(row => row.drive_id).sort());
