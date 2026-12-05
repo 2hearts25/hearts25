@@ -20,6 +20,8 @@ Archival records successful transfer. Staff approval uses the existing review pr
 
 The scheduled sweep remains every ten minutes with two available archival slots. At most one slot is used for a supporting file, and the other remains available for PDFs. Both slots remain available to PDFs when there is no due supporting file. The existing cutoff, OAuth credentials, root, and retry backoff remain in place.
 
+The December 2026 Tests collection has a verified folder ID bound to the operational root and the reserved December folder. If the existing Drive credential receives a 404 for that parent, the archive may use the reserved child folder only when its Drive metadata confirms sole ownership, private access and that exact parent ID. Failure diagnostics record the processing stage without file or application metadata.
+
 The December 4 read-only inventory found three active, finalized, structurally validated uploads across two applications. Their review status was unreviewed, and all three were candidates for automatic archival subject to source integrity checks. Existing PDF receipts totaled 68 and no PDFs were due. The specifically protected real application had zero supporting-upload records.
 
 ## Publication and rollback

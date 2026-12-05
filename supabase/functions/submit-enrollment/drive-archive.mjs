@@ -6,6 +6,13 @@ const fields = 'id,name,mimeType,parents,trashed,ownedByMe,shared,sha256Checksum
 const api = 'https://www.googleapis.com';
 const archiveDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long' });
 
+class ArchiveFolderCheckError extends Error {
+  constructor(stage) {
+    super('Reserved archive folder could not be verified');
+    this.stage = stage;
+  }
+}
+
 function verifyItem(file, { id, name, parent, mimeType, sha256, size }) {
   if (file.id !== id || (name && file.name !== name) || file.mimeType !== mimeType || file.trashed !== false ||
       file.ownedByMe !== true || file.shared !== false ||
@@ -67,19 +74,36 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       const file = await json(await item(id));
       verifyItem(file, { id, name, parent, mimeType: folderMime });
     },
-    async verifyExistingSupportChild({ id, name, month }) {
+    async verifyExistingSupportChild({ id, month, verifiedCollection }) {
       const response = await item(id);
       if (response.status === 404) {
         await response.body?.cancel();
         return false;
       }
-      const child = await json(response);
-      verifyItem(child, { id, name, mimeType: folderMime });
-      if (child.parents?.length !== 1) throw new Error('Unexpected enrollment folder placement');
+      let child;
+      try {
+        child = await json(response);
+        // The existing reservation identifies the application even if staff edited its display name.
+        verifyItem(child, { id, mimeType: folderMime });
+        if (child.parents?.length !== 1) throw new Error('Unexpected enrollment folder placement');
+      } catch {
+        throw new ArchiveFolderCheckError('child-folder-metadata');
+      }
       const [parent] = child.parents;
       if (parent !== month) {
-        const collection = await json(await item(parent));
-        verifyItem(collection, { id: parent, name: 'Tests', parent: month, mimeType: folderMime });
+        const collectionResponse = await item(parent);
+        if (collectionResponse.status === 404 && parent === verifiedCollection) {
+          // drive.file can see the child it created without access to its manually created parent.
+          // Only a separately verified collection bound to this exact archive and month can qualify.
+          await collectionResponse.body?.cancel();
+          return true;
+        }
+        try {
+          const collection = await json(collectionResponse);
+          verifyItem(collection, { id: parent, name: 'Tests', parent: month, mimeType: folderMime });
+        } catch {
+          throw new ArchiveFolderCheckError('collection-metadata');
+        }
       }
       return true;
     },
@@ -132,7 +156,7 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
   };
 }
 
-export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName, verifySupporting }) {
+export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs, reserve, finish, read, filename, submission, claimChildName, verifySupporting, verifiedSupportCollection, reportSupportFailure }) {
   const folders = new Map();
   async function stableId(key) {
     return await reserve(key, null) ?? await reserve(key, await drive.generateId());
@@ -156,6 +180,7 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
 
   let rootVerified = false;
   for (const doc of docs) {
+    let phase = 'source';
     try {
       const { submittedAt: submitted, firstName, lastName } = await submission(doc);
       const bytes = await read(doc);
@@ -167,6 +192,7 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
       const parts = archiveDate.formatToParts(new Date(submitted));
       const year = parts.find(part => part.type === 'year').value;
       const month = parts.find(part => part.type === 'month').value;
+      phase = 'archive-root';
       if (!rootVerified) {
         await drive.verifyFolder({ id: rootId, name: rootName, parent: undefined });
         rootVerified = true;
@@ -183,17 +209,24 @@ export async function archiveEnrollmentDocuments({ drive, rootId, rootName, docs
       if (!folders.has(applicationKey)) {
         // Existing test enrollments may already be filed in the month's owner-only Tests collection.
         // Keep their supporting files with their signed records under the same reserved child ID.
-        if (!supporting || !await drive.verifyExistingSupportChild({ id: parent, name, month: monthFolder })) {
+        phase = 'child-folder';
+        if (!supporting || !await drive.verifyExistingSupportChild({
+          id: parent, month: monthFolder, verifiedCollection: verifiedSupportCollection?.(monthFolder),
+        })) {
           await drive.ensure({ id: parent, name, parent: monthFolder });
         }
         folders.set(applicationKey, parent);
       }
+      phase = 'supporting-folder';
       const destination = supporting ? await folder('application:' + doc.reference + '/supporting', 'Supporting Documents', parent) : parent;
       const id = await stableId(supporting ? 'support:' + doc.document_id : 'pdf:' + doc.object_path);
       if (supporting) await verifySupporting(doc);
+      phase = 'upload-verification';
       await drive.ensure({ id, name: fileName, parent: destination, bytes, sha256: doc.sha256, mime: doc.mime });
+      phase = 'receipt';
       await finish(doc, true);
-    } catch {
+    } catch (error) {
+      if (doc.document_id) reportSupportFailure?.(error instanceof ArchiveFolderCheckError ? error.stage : phase);
       await finish(doc, false).catch(() => {});
     }
   }

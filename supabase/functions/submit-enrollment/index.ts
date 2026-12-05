@@ -789,6 +789,8 @@ async function submit(req: Request, origin: string | null) {
 
 const OPERATIONAL_DRIVE_ROOT = "1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M";
 const OPERATIONAL_DRIVE_NAME = "Confidential Enrollment Records";
+// Owner-only collection verified under the reserved December 2026 folder in the operational root.
+const VERIFIED_DECEMBER_TESTS = { month: "1OFtxIWqZIe7KrUrfOKg_IScJPvtoztRd", folder: "1LUScZWk3yB2LdigmWzFq8XEXMwiBs74H" };
 
 type ArchiveSupport = {
   application_id: string; reference: string; object_path: string; sha256: string;
@@ -821,6 +823,9 @@ async function processDriveArchive(limit: number) {
   const supportArgs = (doc: ArchiveSupport) => ({ p_document: doc.document_id, p_application: doc.application_id, p_sha: doc.sha256 });
   await archiveEnrollmentDocuments({
     drive, rootId, rootName: rootId === OPERATIONAL_DRIVE_ROOT ? OPERATIONAL_DRIVE_NAME : undefined, docs,
+    verifiedSupportCollection: (month: string) => rootId === OPERATIONAL_DRIVE_ROOT && month === VERIFIED_DECEMBER_TESTS.month
+      ? VERIFIED_DECEMBER_TESTS.folder : undefined,
+    reportSupportFailure: (phase: string) => console.warn("Supporting archive retry phase:", phase),
     claimChildName: async (monthId: string, name: string, reference: string) => rpc("enrollment_drive_reserve_p1", {
       p_archive: rootId + ":child-names", p_key: await hmacHex(keys, "drive-child-name", JSON.stringify([monthId, name])), p_id: reference,
     }),
