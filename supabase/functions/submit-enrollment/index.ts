@@ -842,7 +842,7 @@ async function processDriveArchive(limit: number) {
       ? rpc("enrollment_drive_support_finish_p2", { p_archive: archive, ...supportArgs(doc), p_success: success })
       : rpc("enrollment_drive_finish_p1", { p_archive: archive, p_path: doc.object_path, p_success: success }),
     verifySupporting: async (doc: ArchiveSupport) => {
-      if (!await rpc("enrollment_drive_support_current_p2", supportArgs(doc))) throw new Error("Archive document release changed");
+      if (!await rpc("enrollment_drive_support_current_p2", supportArgs(doc))) throw new Error("Archive document eligibility changed");
     },
     read: async (doc: ArchiveDocument) => {
       if (doc.document_id !== undefined) {

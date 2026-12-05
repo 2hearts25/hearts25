@@ -17,8 +17,8 @@ export async function checkSupportingArchive({ db, drive, mock, edge, until, pas
 
   const image = documents.find(d => d.mime === 'image/png');
   assert.equal(image.bytes, MAX_FILE_BYTES);
-  const clear = d => db.query("select public.enrollment_doc_review_p2($1,'accepted','synthetic:director')", [d.id]);
-  await clear(image);
+  await db.query('delete from website_private.enrollment_drive_failures where object_path=$1', ['support:' + image.id]);
+  assert.equal((await due())[0].document_id, image.id);
   await assert.rejects(db.transaction(async tx => {
     await tx.exec('set local role anon');
     await tx.query("select public.enrollment_drive_due_p2('mock-root','2020-01-01',2)");
@@ -57,7 +57,9 @@ export async function checkSupportingArchive({ db, drive, mock, edge, until, pas
   assert.equal(await failure(image), undefined);
 
   const otherFiles = documents.filter(d => d.id !== image.id);
-  for (const d of otherFiles) await clear(d);
+  for (const d of otherFiles) {
+    await db.query('delete from website_private.enrollment_drive_failures where object_path=$1', ['support:' + d.id]);
+  }
   drive.control.invalidSizeMime = 'application/pdf';
   const failedPdf = await until(async () => {
     for (const d of otherFiles) if (await failure(d)) return d;
@@ -95,8 +97,13 @@ export async function checkSupportingArchive({ db, drive, mock, edge, until, pas
   assert.equal(new Set(documents.map(d => d.application_id)).size, 3);
   const existing = (await db.query("select * from website_private.enrollment_drive_items where item_key like 'pdf:%' and uploaded_at is not null")).rows;
   assert.deepEqual(existing.map(row => row.drive_id).sort(), pdfReceipts.map(row => row.drive_id).sort());
+  const reviewMetadata = await db.query(`select scan_status, review_status, reviewed_at, reviewed_by
+    from website_private.enrollment_documents where application_id is not null order by id`);
+  assert.deepEqual(reviewMetadata.rows, documents.map(() => ({
+    scan_status: 'structure_checked', review_status: 'unreviewed', reviewed_at: null, reviewed_by: null,
+  })));
   await checkEligibility(db, documents, pdfReceipts);
-  pass('released supporting files, identical filenames, sibling isolation, exact bytes at 10 MiB, private Drive uploads, interrupted recovery, retry, and historical PDF receipts');
+  pass('automatic unreviewed supporting archive, unchanged review status, sibling isolation, identical filenames, exact 10 MiB bytes, private Drive, retry, and historical PDF receipts');
 }
 
 async function checkEligibility(db, documents, pdfReceipts) {
@@ -108,7 +115,8 @@ async function checkEligibility(db, documents, pdfReceipts) {
   const variants = [
     ['abandoned', 'released', 'accepted'], ['removed', 'released', 'accepted'],
     ['replaced', 'released', 'accepted'], ['rejected', 'blocked', 'rejected'],
-    ['stored', 'structure_checked', 'unreviewed'], ['stored', 'released', 'rejected'],
+    ['stored', 'quarantined', 'unreviewed'], ['stored', 'released', 'rejected'],
+    ['stored', 'blocked', 'unreviewed'],
   ];
   for (const [status, scan, review] of variants) {
     await db.query(`with fixture as (select gen_random_uuid() as id)
@@ -125,5 +133,5 @@ async function checkEligibility(db, documents, pdfReceipts) {
   assert(!items[0].document_id && items[0].object_path === pdfReceipts[0].item_key.slice(4));
   assert.equal(items[1].document_id, original.id);
   assert.equal(items[1].application_id, legacy.id);
-  assert.equal((await db.query('select count(*)::int as n from website_private.enrollment_drive_released_support')).rows[0].n, documents.length);
+  assert.equal((await db.query('select count(*)::int as n from website_private.enrollment_drive_eligible_support')).rows[0].n, documents.length);
 }

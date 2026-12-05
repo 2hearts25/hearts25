@@ -741,8 +741,12 @@ async function runSiblingTests() {
   assert.deepEqual(channel.rows.map(row => row.status), ['granted']);
   pass('immutable stored payloads and signatures, one shared contact and newsletter subscription, preserved operational email permission');
 
+  // Give the integrity and recovery fixtures control of when supporting files first run.
+  await db.exec(`insert into website_private.enrollment_drive_failures (archive, object_path, attempts, retry_at)
+    select 'mock-root', 'support:' || id, 1, now() + interval '1 hour'
+    from website_private.enrollment_documents where application_id is not null`);
   const archiveReceipts = await until(async () => {
-    await db.exec("update website_private.enrollment_drive_failures set retry_at=now()");
+    await db.exec("update website_private.enrollment_drive_failures set retry_at=now() where object_path not like 'support:%'");
     await fetch(edge + '/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': 'fixture-admin' },
       body: JSON.stringify({ action: 'sweep', minAge: 0 }) });
     const result = await db.query("select * from website_private.enrollment_drive_items where item_key like 'pdf:%' and uploaded_at is not null");
