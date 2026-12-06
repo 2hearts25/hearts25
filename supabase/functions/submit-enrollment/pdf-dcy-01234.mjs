@@ -23,11 +23,16 @@ export async function buildOfficialDcyPdf(args) {
   const { meta, lib } = args;
   const doc = await lib.PDFDocument.load(Uint8Array.from(atob(DCY_01234), ch => ch.charCodeAt(0)));
   const k = await createKit({ ...args, doc: 'ohio', template: doc,
-    title: 'DCY 01234 Child Enrollment Form for Early Care and Education Programs', subtitle: 'DCY 01234 (Rev. 7/2026)' });
+    title: 'DCY 01234 Child Enrollment Form for Early Care and Education Programs',
+    subtitle: meta.rendering ? 'DCY 01234 (Rev. 7/2026) — translation verification required' : 'DCY 01234 (Rev. 7/2026)' });
   const d = k.data;
   const translation = meta.rendering?.translatedFields;
-  const value = (id, record = null, original = d[id]) =>
-    translation?.get(JSON.stringify([id, record])) ?? response(original);
+  const value = (id, record = null, original = d[id]) => {
+    const key = JSON.stringify([id, record]);
+    const warning = meta.rendering?.fieldWarnings?.get(key);
+    if (warning && !warning.original) return 'Translation pending';
+    return translation?.get(key) ?? response(original);
+  };
   const [one, two] = doc.getPages();
   let page = one;
   function write(value, x, y, width, maxLines = 1) {

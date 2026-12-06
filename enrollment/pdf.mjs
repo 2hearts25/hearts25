@@ -12,7 +12,7 @@ export { ohioFilename, h2hFilename, OHIO_TITLE, H2H_TITLE };
 export async function buildEnrollmentPdfs(args) {
   const meta = { ...args.meta, submittedAtEastern: easternParts(args.meta.submittedAt) };
   const a = { ...args, meta };
-  const ohio = meta.dcy01234 === true ? await buildOfficialDcyPdf(a) : await buildOhioPdf(a);
+  const ohio = meta.dcy01234 === true && (meta.language === 'en' || meta.rendering?.classification === 'translation') ? await buildOfficialDcyPdf(a) : await buildOhioPdf(a);
   const h2h = await buildH2hPdf(a); // if this throws, nothing is returned: callers never see a half set
   return { ohio, h2h };
 }

@@ -37,8 +37,6 @@ export function enrollmentDocumentName(reference, kind, language) {
   return `${reference}-${kind === 'ohio' ? 'Ohio-Enrollment-Health' : 'Center-Enrollment'}-${language}.pdf`;
 }
 
-import { buildOfficialDcyPdf } from './pdf-dcy-01234.mjs';
-
 export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
   const { meta, schema, en: dictionary } = args;
   if (!translations[meta.language]) throw new Error('Unsupported original PDF language');
@@ -47,12 +45,18 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
   if (!signedLines || signedLines.length !== meta.acks.length || signedLines.some(line => !line.startsWith('[x] '))) {
     throw new Error('Missing original acknowledgment evidence');
   }
+  const originalNote = {
+    es: 'Informe complementario de inscripción en el idioma original. El formulario oficial DCY 01234 se prepara por separado en inglés.',
+    fr: 'Rapport complémentaire d’inscription dans la langue d’origine. Le formulaire officiel DCY 01234 est préparé séparément en anglais.',
+    ar: 'تقرير تسجيل داعم باللغة الأصلية. يُعد نموذج DCY 01234 الرسمي بشكل منفصل باللغة الإنجليزية.',
+    sw: 'Ripoti ya nyongeza ya uandikishaji katika lugha ya awali. Fomu rasmi ya DCY 01234 hutayarishwa kando kwa Kiingereza.',
+  };
   const render = async kind => {
     const k = await createKit({ ...args, meta: { ...meta, originalCopy: copy }, doc: kind, title: copy[kind],
       short: copy[kind], subtitle: copy.confidential });
     k.newPage();
     k.bigTitle(copy[kind]);
-    k.para(kind === 'ohio' ? copy.stateNote : copy.centerNote);
+    k.para(kind === 'ohio' ? (meta.dcy01234 === true ? originalNote[meta.language] : copy.stateNote) : copy.centerNote);
     k.kv(copy.reference, meta.applicationId);
     k.kv(copy.date, meta.submittedAt);
     k.kv(copy.revision, meta.formVersion);
@@ -104,5 +108,5 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
     }
     return k.finish();
   };
-  return { ohio: meta.dcy01234 === true ? await buildOfficialDcyPdf(args) : await render('ohio'), h2h: await render('h2h') };
+  return { ohio: await render('ohio'), h2h: await render('h2h') };
 }

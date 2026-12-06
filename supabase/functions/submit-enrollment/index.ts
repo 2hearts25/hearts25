@@ -425,7 +425,17 @@ async function processApplication(reference: string, opts: { force?: boolean } =
             ["Payment source", ({ card_on_file: "ON FILE — card information stored in the restricted financial record", follow_up_needed: `NEEDS FOLLOW-UP — no card information provided; ask the family for a payment source or alternative arrangement by ${row.payment_followup_due ?? "30 days after enrollment"}. No advance payment is required.`, not_received: "NOT RECEIVED" } as Record<string, string>)[row.payment_status ?? ""] ?? "—"],
             ["Withdrawal & Termination Policy", a["ag.wt"] === "ack" ? `Acknowledged (${policy.revision}, effective ${policy.effectiveDate})` : "NOT received — parent asked for a copy"]],
           received: Object.entries(counts).map(([c, n]) => `${CAT_LABEL[c] ?? c}: ${n} file${n === 1 ? "" : "s"}`),
+          ohioDescription: payload.dcy01234
+            ? payload.dualLanguage
+              ? "Supporting enrollment information in the family’s language. The official English DCY 01234 follows through the translation workflow."
+              : "Official English DCY 01234 (Rev. 7/2026). Complete and review it before care begins."
+            : undefined,
           outstanding: [...outstandingFor(a, docs),
+            ...(payload.dcy01234 ? [
+              "Complete the official DCY 01234 before care. Confirm the actual first day of attendance, any unclear health or developmental answers, and whether specialized services will be provided at the program. If applicable, record providers and frequency.",
+              "Confirm receipt and review of the Parent Handbook. Obtain the parent’s signature and actual signature date on the official form, then complete the administrator review and signature.",
+              ...(payload.dualLanguage ? ["Review translated responses against the original-language records before relying on the official English form."] : []),
+            ] : []),
             ...(row.form_version === FORM_VERSION && (a["pu.restrict"] === "yes" || counts.custody || a["f.arrangements"])
               ? ["Review reported custody or family arrangements. Verify the current authorized pickup list and applicable restrictions before releasing the child."] : []), ...(row.finalize_status === "done" || row.finalize_status === "not_applicable" ? [] : ["System: record finalization (agreement evidence / document association) is still retrying automatically — it is not complete yet"])],
           access: docs.length ? "See the attachment inventory for supporting documents included in the administration packet." : "No files were uploaded with this application.",
@@ -605,7 +615,7 @@ async function sweepTranslations(limit: number) {
             const path = `translations/${row.reference}/${digest}.${kind}.en.pdf.enc`;
             await storagePut(path, await seal(keys, bytes, aad + ":" + kind + ":" + digest));
             documents.push({ kind, sha256: digest, object_path: path, byte_count: bytes.length,
-              template_version: "dual-pdf-2", review_status: pair.verificationRequired ? "verification_required" : "complete", dictionary_version: payload.contractVersion,
+              template_version: kind === "ohio" && payload.dcy01234 ? "DCY-01234-2026-07" : "dual-pdf-2", review_status: pair.verificationRequired ? "verification_required" : "complete", dictionary_version: payload.contractVersion,
               agreement_versions: Object.fromEntries(payload.agreements.map((a: any) => [a.kind, a.version])) });
           }
           await rpc("enrollment_translation_documents_p1", { p_id: job.application_id, p_lease: job.lease_id, p_documents: documents });
@@ -629,7 +639,9 @@ async function sweepTranslations(limit: number) {
             }
             const sent = await sendResend(cfg, { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo,
               subject: `English enrollment records — ${row.reference}${parts.length > 1 ? ` — ${i + 1}/${parts.length}` : ""}`,
-              text: "English administrative counterparts to the original enrollment records already delivered. Confidential enrollment records.",
+              text: payload.dcy01234
+                ? "Attached are the official English DCY 01234 (Rev. 7/2026) and the English Heart to Heart administrative report. Translation verification is required. Compare translated responses with the original records and resolve pending translations. Before care, confirm attendance and applicable service and health details, obtain the handbook acknowledgment and parent signature, and complete administrator review. Confidential enrollment records."
+                : "English administrative counterparts to the original enrollment records already delivered. Confidential enrollment records.",
               attachments }, `heart-to-heart/enrollment-english/${row.reference}/${i + 1}`);
             if (!sent.ok || !sent.id) throw new Error("Counterpart delivery requires retry");
             receipt[String(i + 1)] = sent.id;
@@ -659,7 +671,10 @@ async function submit(req: Request, origin: string | null) {
   const pickupForm = body.v === FORM_VERSION;
   const current = pickupForm || body.v === PRIOR_FORM_VERSION;
   if (body.v !== LEGACY_VERSION && !current) return json({ ok: false, error: "version" }, 409, origin);
-  if (current && !(await flags()).enrollment_v130) return json({ ok: false, error: "version" }, 409, origin); // the new form is not activated yet
+  const modernIntake = (await flags()).enrollment_v130;
+  // Once modern intake is active, a stale legacy page must refresh before creating a new record.
+  // Already-accepted legacy records keep their stored generation and retrieval path.
+  if (current !== modernIntake) return json({ ok: false, error: "version" }, 409, origin);
   const contractVersion = body.contractVersion;
   const documentReceiptVersion = body.documentReceiptVersion ?? DOCUMENT_RECEIPT_VERSION;
   if (current && documentReceiptVersion !== DOCUMENT_RECEIPT_VERSION
@@ -717,7 +732,7 @@ async function submit(req: Request, origin: string | null) {
   const signatures = [s1.ok ? { ...s1.sig, relation: s1.sig.relation || String(answers["p1.rel"] ?? "") } : null, s2].filter(Boolean);
   const acksKept = acks.filter((a) => VA(answers, S).some((v: any) => v.id === a));
   const formVersion = S.version as string;
-  const dualLanguage = current && body.lang !== "en" && body.mediaVersion === MEDIA_CONSENT_VERSION && env("H2H_DUAL_LANGUAGE_PDFS") === "true";
+  const dualLanguage = current && body.lang !== "en";
   // 1.3.0: the exact agreement text shown to the family (their language + English), hashed; stored encrypted, append-only.
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {

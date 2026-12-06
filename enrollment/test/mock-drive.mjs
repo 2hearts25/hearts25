@@ -28,7 +28,12 @@ export async function startDriveMock() {
       return send(200, url.searchParams.get('alt') === 'media' ? file.bytes : file.metadata);
     }
     const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
+    try {
+      for await (const chunk of req) chunks.push(chunk);
+    } catch (error) {
+      if (req.aborted && error.code === 'ECONNRESET') return;
+      throw error;
+    }
     const body = Buffer.concat(chunks);
     let metadata, bytes;
     if (url.pathname.startsWith('/upload/')) {

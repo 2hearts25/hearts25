@@ -4,9 +4,11 @@ import { createHash } from 'node:crypto';
 import * as pdf from '@cantoo/pdf-lib';
 import * as fontkit from 'fontkit';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { buildOfficialDcyPdf, programHealthAnswer } from '../pdf-dcy-01234.mjs';
+import { programHealthAnswer } from '../pdf-dcy-01234.mjs';
 import { DCY_01234 } from '../dcy-01234-template.mjs';
-import { buildEnrollmentPdfs } from '../pdf.mjs';
+import { buildLocalizedOriginalPdfs } from '../pdf-original.mjs';
+import { translationSources, textSha256 } from '../translation.mjs';
+import { buildEnrollmentPdfs, buildEnglishCounterpartPdfs } from '../pdf.mjs';
 import { FORM_VERSION } from '../agreements.mjs';
 import en from '../i18n/en.mjs';
 
@@ -31,6 +33,20 @@ assert.equal(programHealthAnswer({ ...noHealth, 'h.meds': 'yes', 'h.medsAtCare':
 assert.equal(programHealthAnswer({ ...noHealth, 'h.chronic': 'yes' }), 'yes');
 assert.equal(programHealthAnswer({ ...noHealth, 'h.diet': 'yes' }), undefined);
 
+const originalNotes = {
+  es: 'Necesita tiempo adicional.',
+  fr: 'A besoin de plus de temps.',
+  ar: 'يحتاج إلى وقت إضافي.',
+  sw: 'Anahitaji muda zaidi.',
+};
+const translatedNote = 'Needs additional time.';
+const refusalInstructions = {
+  es: 'Llame a Test Guardian al 2165550101.',
+  ar: 'اتصل بولي الأمر على الرقم 2165550101.',
+  sw: 'Mpigie Test Guardian kwa nambari 2165550101.',
+};
+const translatedRefusal = 'Call Test Guardian at 2165550101.';
+const png = new Uint8Array(await readFile(new URL('./sig-sample.png', import.meta.url)));
 const cases = [
   ['en', 'Infant', '2026-08-01', false, true], ['es', 'Lucía', '2022-01-05', true, false],
   ['fr', 'Zoë', '2017-03-04', true, true], ['ar', 'ليلى', '2020-08-09', false, false],
@@ -47,17 +63,58 @@ for (const [index, [language, first, dob, twoParents, allow]] of cases.entries()
       ...(twoParents ? [{ name: 'Optional Contact', phone: '2165550103', release: allow ? 'no' : 'yes' }] : [])],
     'h.allergy': index === 1 ? 'yes' : 'no', 'h.allergyAction': 'yes',
     'h.chronic': index === 2 ? 'yes' : 'no', 'h.chronicNeeds': ['avoid'],
-    'h.accom': index === 2 ? 'Allow extra transition time.' : 'N/A', 'h.services': index === 2 ? 'yes' : 'no',
+    'h.accom': index === 2 ? 'Prévoir plus de temps pour les transitions.' : 'N/A', 'h.services': index === 2 ? 'yes' : 'no',
     'h.serviceProv': 'Provider details awaiting on-site confirmation', 'et.choice': allow ? 'give' : 'deny',
-    'et.denyAction': 'Call Test Guardian at 2165550101.', 'ag.handbook': allow ? 'received' : 'pending',
-    'pe.devInfo': index === 4 ? ('Long supplemental answer '.repeat(30)) : 'A short synthetic observation.',
+    'et.denyAction': refusalInstructions[language] ?? translatedRefusal, 'ag.handbook': allow ? 'received' : 'pending',
+    'pe.devInfo': originalNotes[language] ?? 'A short synthetic observation.',
+    ...(index === 0 ? { 'pe.more': 'A long synthetic supplemental observation. '.repeat(15) } : {}),
   };
   const meta = { applicationId: 'H2H-20261206-0000000' + index, submittedAt: '2026-12-06T18:00:00Z',
     language, formVersion: FORM_VERSION, dcy01234: true, acks: ['receipts'],
     v130: { pickupEvidence: { 'pickup-authorization': { version: 'PICKUP-R1', textEn: 'Synthetic pickup evidence' } } },
-    signatures: [{ role: 'parent1', name: 'Test Guardian', method: 'typed', typedAck: true }] };
+    signatures: [{ role: 'parent1', name: 'Test Guardian', method: twoParents ? 'drawn' : 'typed', typedAck: true, ...(twoParents ? { png } : {}) }] };
   const args = { lib: { ...pdf, fontkit }, fonts, schema, en, meta, data };
-  const candidate = await buildOfficialDcyPdf(args);
+  const historical = { ...args, meta: { ...meta, dcy01234: undefined } };
+  const pkg = [];
+  let candidate;
+  if (language === 'en') {
+    const pair = await buildEnrollmentPdfs(args);
+    assert.deepEqual(pair.h2h.bytes, (await buildEnrollmentPdfs(historical)).h2h.bytes);
+    candidate = pair.ohio;
+    pkg.push(['center-en', pair.h2h]);
+  } else {
+    const agreementEvidence = Object.fromEntries(
+      ['contract', 'attendance', 'withdrawal-termination', 'financial-information', 'media-consent', 'acknowledgments', 'pickup-authorization']
+        .map(kind => [kind, { version: 'synthetic', text: '[x] Synthetic ' + kind, textEn: '[x] Synthetic ' + kind }]),
+    );
+    meta.v130.agreements = await Promise.all(Object.entries(agreementEvidence).map(async ([kind, record]) => ({
+      kind, version: record.version, enSha256: await textSha256(record.textEn),
+    })));
+    const dictionary = (await import('../i18n/' + language + '.mjs')).default;
+    const original = await buildLocalizedOriginalPdfs({ ...args, en: dictionary }, agreementEvidence);
+    const olderOriginal = await buildLocalizedOriginalPdfs({ ...historical, en: dictionary }, agreementEvidence);
+    assert.deepEqual(original.h2h.bytes, olderOriginal.h2h.bytes);
+    assert.ok(original.ohio.pageCount > 2);
+    const sources = await translationSources(schema, data);
+    const expectedEnglish = {
+      'pe.devInfo': translatedNote,
+      ...(language === 'fr' ? { 'h.accom': 'Allow extra time for transitions.' } : {}),
+      ...(!allow && language !== 'ar' ? { 'et.denyAction': translatedRefusal } : {}),
+    };
+    const translations = sources.filter(source => Object.hasOwn(expectedEnglish, source.field)).map(({ field, record, sourceHash }) => ({
+      field, record, sourceHash, status: 'review_required', sourceLanguage: language, english: expectedEnglish[field],
+      version: 'synthetic-v1', uncertain: true, method: 'manual',
+    }));
+    const options = { translations, agreementEvidence, generatedAt: meta.submittedAt };
+    const english = await buildEnglishCounterpartPdfs(args, options);
+    const olderEnglish = await buildEnglishCounterpartPdfs(historical, options);
+    assert.equal(english.verificationRequired, true);
+    assert.deepEqual(english.h2h.bytes, olderEnglish.h2h.bytes);
+    candidate = english.ohio;
+    pkg.push(['ohio-information-' + language, original.ohio], ['center-' + language, original.h2h], ['center-en', english.h2h]);
+  }
+  pkg.push(['official-dcy-01234-en', candidate]);
+  assert.equal(pkg.length, language === 'en' ? 2 : 4);
   const doc = await readPdf(candidate.bytes);
   assert.equal(doc.numPages, 2);
   for (const page of [1, 2]) {
@@ -68,15 +125,19 @@ for (const [index, [language, first, dob, twoParents, allow]] of cases.entries()
     assert.doesNotMatch(additions, /12\/15\/2026|[?]/);
     if (page === 2) {
       assert.doesNotMatch(additions, /Test Guardian$/);
-      assert.equal(additions.includes('Call Test Guardian'), !allow);
+      if (language === 'en') assert.equal(additions.includes('Call Test Guardian'), !allow);
+      else {
+        assert.ok(additions.includes(translatedNote));
+        assert.ok(!additions.includes(originalNotes[language]));
+        if (!allow) assert.ok(additions.includes(language === 'ar' ? 'Translation pending' : translatedRefusal));
+        if (language === 'fr') assert.ok(additions.includes('Allow extra time for transitions.'));
+      }
     }
   }
-  if (output) await writeFile(output + '/' + language + '-synthetic.pdf', candidate.bytes);
-  if (index === 0) {
-    const current = await buildEnrollmentPdfs(args);
-    const previous = await buildEnrollmentPdfs({ ...args, meta: { ...meta, dcy01234: undefined } });
-    assert.deepEqual(current.h2h.bytes, previous.h2h.bytes);
-    assert.notDeepEqual(current.ohio.bytes, previous.ohio.bytes);
+  if (output) {
+    const dir = output + '/' + language;
+    await mkdir(dir, { recursive: true });
+    for (const [name, file] of pkg) await writeFile(dir + '/' + name + '.pdf', file.bytes);
   }
   console.log(language + ': both official pages, source wording and synthetic overlay checked');
 }

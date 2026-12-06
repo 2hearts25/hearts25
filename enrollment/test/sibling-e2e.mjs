@@ -326,6 +326,21 @@ async function checkWithdrawal(heldEdge) {
     const pdf = await unseal(keys, bytes, aad);
     assert.ok((await pdfText(pdf)).replace(/\s+/g, '').includes(edition.sha256), 'counterpart must retain the source policy edition');
   }
+  const officialForms = await db.query(`select a.reference, d.application_id, d.source_revision, d.object_path, d.sha256, d.review_status
+    from website_private.enrollment_document_representations d join website_private.enrollment_applications a on a.id=d.application_id
+    where d.classification='translation' and d.kind='ohio' and d.template_version='DCY-01234-2026-07'`);
+  assert.equal(officialForms.rows.length, 4);
+  for (const row of officialForms.rows) {
+    assert.equal(row.review_status, 'verification_required');
+    const ciphertext = mock.storage.get('enrollment-pdfs/' + row.object_path);
+    assert.notEqual(Buffer.from(ciphertext).subarray(0, 5).toString(), '%PDF-');
+    const aad = ['h2h-enrollment-translations-v1', row.application_id, row.source_revision, 'ohio', row.sha256].join(':');
+    const pdf = await unseal(keys, ciphertext, aad);
+    assert.equal(createHash('sha256').update(pdf).digest('hex'), row.sha256);
+    const pages = await pdfText(pdf, true);
+    assert.equal(pages.length, 2);
+    for (const page of pages) assert.match(page.replace(/\s+/g, ''), /DCY01234\(Rev\.7\/2026\)/);
+  }
   pass('English counterparts retain the acknowledged source-language edition');
 }
 
@@ -387,6 +402,13 @@ try {
   await until(async () => {
     try { return (await fetch(site + '/register/')).ok && (await fetch(edge)).status === 405; } catch { return false; }
   }, 'local website and Edge function');
+  const staleIntake = await fetch(edge, {
+    method: 'POST', headers: { origin: site, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ v: '1.2.0-E1' }),
+  });
+  assert.equal(staleIntake.status, 409);
+  assert.deepEqual(await staleIntake.json(), { ok: false, error: 'version' });
+  pass('active modern intake directs stale legacy forms to refresh before accepting a new application');
   browser = await chromium.launch({ executablePath: process.env.H2H_CHROMIUM_PATH || undefined, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
 
   if (process.argv.includes('--withdrawal-only')) {
@@ -760,6 +782,14 @@ async function runSiblingTests() {
     assert.equal(driveFiles.length, 4);
     assert.ok(driveFiles.every(file => file.metadata.name.includes(ref)));
     const pdfContents = await Promise.all(driveFiles.map(file => pdfText(file.bytes)));
+    const officialIndexes = pdfContents.flatMap((pdf, i) => pdf.includes('CHILD ENROLLMENT FORM FOR EARLY CARE') ? [i] : []);
+    assert.equal(officialIndexes.length, 1);
+    assert.match(driveFiles[officialIndexes[0]].metadata.name, /-en\.pdf$/);
+    const official = pdfContents[officialIndexes[0]];
+    assert.ok(official.includes(fixture['c.first']));
+    for (const other of [first, twin, infant].filter(x => x !== fixture)) {
+      assert.ok(!official.includes(other['c.first']));
+    }
     const words = pdfContents.join(' ');
     const centerIndexes = driveFiles.flatMap((file, i) => file.metadata.name.includes('Center-Enrollment') ? [i] : []);
     assert.equal(centerIndexes.length, 2);
@@ -786,11 +816,30 @@ async function runSiblingTests() {
     const staffMail = mock.emails.filter(mail => mail.body.to.includes('director@example.com') && mail.body.subject.includes(ref));
     assert.equal(staffMail.length, 2);
     assert.ok(staffMail.every(mail => mail.body.attachments.length >= 2));
+    assert.ok(staffMail.some(mail => mail.body.text.includes('Translation verification is required')));
     const parentMail = mock.emails.filter(mail => mail.body.to.includes(email) && (mail.body.subject.includes(ref) || mail.body.html.includes(ref)));
     assert.ok(parentMail.length > 0);
   }
   const englishFolder = [...drive.files.values()].find(file => file.metadata.name === 'Example-Fixture, Single');
   assert.equal([...drive.files.values()].filter(file => file.bytes && file.metadata.parents.includes(englishFolder.metadata.id)).length, 2);
+  for (const [ref, official] of [[singleRef, true], [a, false]]) {
+    const link = mock.emails.find(mail => mail.body.html?.includes(ref) && mail.body.html.includes('register/documents/#t='));
+    const token = /#t=([A-Za-z0-9_-]+)/.exec(link?.body.html ?? '')?.[1];
+    assert.ok(token, 'secure parent access link');
+    const { rows: [row] } = await db.query("select payload_enc, pdf_sha256 from website_private.enrollment_applications where reference=$1", [ref]);
+    const payload = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(row.payload_enc), 'h2h-enrollment-payload-v1')));
+    const post = (route, body) => fetch(edge + '/access/' + route, {
+      method: 'POST', headers: { origin: site, 'Content-Type': 'application/json' }, body: JSON.stringify({ token, ...body }),
+    });
+    assert.equal((await post('open', { dob: '1900-01-01' })).status, 401);
+    const response = await post('download', { dob: payload.answers['c.dob'], document: 'ohio' });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), row.pdf_sha256);
+    assert.equal((await pdfText(bytes)).includes('CHILD ENROLLMENT FORM FOR EARLY CARE'), official);
+  }
+  pass('parent retrieval verifies DOB, private download headers, original document routing and exact stored hash');
   assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
   pass('four PDFs for each Spanish sibling, two English PDFs, per-child text separation, independent parent and Director messages, independent Drive folders and no translation approval');
   await checkSupportingArchive({ db, drive, mock, edge, until, pass, supportFixtures, pdfReceipts: archiveReceipts });
