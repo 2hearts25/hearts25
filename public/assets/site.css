@@ -142,6 +142,11 @@ figcaption { text-align:end;color:var(--muted);font-size:.74rem;margin-block-sta
 .portal-metadata { font-size:.9rem }
 .portal-actions { display:flex;flex-wrap:wrap;gap:.45rem .65rem;align-items:center }
 .portal-actions a { font-weight:700 }
+.portal-document { grid-template-rows:1fr auto auto auto auto }
+.portal-forms { display:grid;gap:.45rem;padding-block-start:.6rem;border-block-start:1px dashed var(--line) }
+.portal-form-title { margin:0;font-weight:700;font-size:.95rem }
+.portal-note { font-size:.88rem;background:#fff8d6;border:1px solid #e3c63a;border-radius:.6rem;padding:.5rem .8rem }
+.portal-note p { margin:.3rem 0 }
 .portal-actions a:not(.button) { display:inline-flex;align-items:center;min-height:2.75rem }
 .portal-actions .button { padding-inline:.82rem }
 .portal-pending { font-weight:750;color:var(--deep-blue) }

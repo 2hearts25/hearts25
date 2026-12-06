@@ -87,3 +87,7 @@ dialog.fin-dialog .nav .spacer { flex: 1; }
 dialog.fin-dialog .button { min-width: 8.5rem; }
 @media (max-width: 30rem) { dialog.fin-dialog .button { width: 100%; } }
 #enroll-app { min-block-size: 100vh; }
+
+/* 2026-12-06 Parent Portal supplemental forms */
+.enroll .print-only { display: none; }
+@media print { header, footer, .top, nav, .links, .nav, .mobile-bar { display: none !important; } .enroll .print-only { display: block; } .enroll { border: 0; } }

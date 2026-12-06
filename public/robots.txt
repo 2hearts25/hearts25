@@ -13,6 +13,11 @@ Disallow: /ar/register/documents/
 Disallow: /ar/staff/
 Disallow: /sw/register/documents/
 Disallow: /sw/staff/
+Disallow: /parent-portal/forms/
+Disallow: /es/parent-portal/forms/
+Disallow: /fr/parent-portal/forms/
+Disallow: /ar/parent-portal/forms/
+Disallow: /sw/parent-portal/forms/
 
 # Search crawlers can read the noindex tags on static confirmation pages.
 User-agent: Googlebot

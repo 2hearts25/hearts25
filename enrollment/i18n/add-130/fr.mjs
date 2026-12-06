@@ -19,6 +19,7 @@ export default {
     "upBadType": "Seuls les fichiers PDF, JPG et PNG peuvent être téléversés.",
     "upTooMany": "Vous avez atteint la limite pour ce type de document.",
     "upRejected": "Ce fichier n’a pas pu être accepté. Choisissez un autre fichier.",
+    "upDuplicate": "Ce document a déjà été téléversé. Il n’apparaît qu’une seule fois dans la liste.",
     "upUnavailable": "Le téléversement n’est pas disponible pour le moment. Vous pouvez quand même envoyer votre demande et fournir les documents plus tard.",
     "upPrivacy": "Les fichiers sont envoyés de façon sécurisée et conservés en privé. Le personnel les examine avant de les ajouter au dossier de votre enfant.",
     "upWait": "Veuillez attendre la fin du téléversement de vos fichiers.",

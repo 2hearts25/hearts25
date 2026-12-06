@@ -2,6 +2,45 @@
   "bucket": "Family docs",
   "documents": [
     {
+      "id": "dcy-01236",
+      "category": "health",
+      "status": "available",
+      "asset": "DCY_01236_Rev_2026-07.pdf",
+      "language": "en-US",
+      "reference": "DCY 01236",
+      "effectiveDate": null,
+      "onlineForms": [
+        "dcy-01236"
+      ],
+      "copy": {
+        "en": {
+          "title": "Health Care Plan & Medication Authorization",
+          "description": "Complete this form to provide information about your child's chronic health condition, care instructions or permission to administer medication or medical foods.",
+          "effectiveCondition": "Revised July 2026"
+        },
+        "es": {
+          "title": "Plan de atención médica y autorización de medicamentos",
+          "description": "Complete este formulario para informar sobre la afección de salud crónica de su hijo/a, las instrucciones de cuidado o el permiso para administrar medicamentos o alimentos médicos.",
+          "effectiveCondition": "Revisado en julio de 2026"
+        },
+        "fr": {
+          "title": "Plan de soins et autorisation de médicaments",
+          "description": "Remplissez ce formulaire pour donner des renseignements sur l’affection chronique de votre enfant, les instructions de soins ou l’autorisation d’administrer des médicaments ou des aliments médicaux.",
+          "effectiveCondition": "Révisé en juillet 2026"
+        },
+        "ar": {
+          "title": "خطة الرعاية الصحية وتفويض إعطاء الأدوية",
+          "description": "أكمل هذا النموذج لتقديم معلومات عن الحالة الصحية المزمنة لطفلك أو تعليمات الرعاية أو الإذن بإعطاء الأدوية أو الأغذية الطبية.",
+          "effectiveCondition": "مُراجَع في يوليو 2026"
+        },
+        "sw": {
+          "title": "Mpango wa Huduma ya Afya na Idhini ya Dawa",
+          "description": "Jaza fomu hii kutoa taarifa kuhusu hali ya afya ya kudumu ya mtoto wako, maelekezo ya huduma au ruhusa ya kutoa dawa au vyakula tiba.",
+          "effectiveCondition": "Imerekebishwa Julai 2026"
+        }
+      }
+    },
+    {
       "id": "parent-handbook",
       "category": "policies",
       "status": "available",
@@ -54,7 +93,10 @@
         "fr": "Parent Handbook French.pdf",
         "ar": "Parent Handbook Arabic.pdf",
         "sw": "Parent Handbook Swahili.pdf"
-      }
+      },
+      "onlineForms": [
+        "parent-handbook-acknowledgment"
+      ]
     },
     {
       "id": "ohio-licensing-appendix-c",
@@ -129,7 +171,11 @@
           "title": "Kujiondoa na Kusitishwa kwa Malezi",
           "description": "Taratibu za kituo za kumaliza huduma za malezi, zikiwemo taarifa ya mapema, mapitio na msaada wakati wa mabadiliko."
         }
-      }
+      },
+      "onlineForms": [
+        "withdrawal-notice",
+        "review-request"
+      ]
     },
     {
       "id": "family-allergy-guidance",
@@ -253,7 +299,10 @@
         "fr": "Individual Allergy Care Record French.pdf",
         "ar": "Individual Allergy Care Record Arabic.pdf",
         "sw": "Individual Allergy Care Record swahili.pdf"
-      }
+      },
+      "onlineForms": [
+        "individual-allergy-care-record"
+      ]
     },
     {
       "id": "community-resources",
@@ -329,7 +378,10 @@
         "fr": "Transitioning Into the Center French.pdf",
         "ar": "Transitioning Into the Center Arabic.pdf",
         "sw": "Transitioning Into the Center swahili.pdf"
-      }
+      },
+      "onlineForms": [
+        "transition-into-center"
+      ]
     },
     {
       "id": "transition-within-center",
@@ -366,7 +418,10 @@
         "fr": "Transitioning Within the Center French.pdf",
         "ar": "Transitioning Within the Center Arabic.pdf",
         "sw": "Transitioning Within the Center swahili.pdf"
-      }
+      },
+      "onlineForms": [
+        "transition-within-center"
+      ]
     },
     {
       "id": "transition-out-of-center",
@@ -404,7 +459,10 @@
         "fr": "Transitioning Out of the Center French.pdf",
         "ar": "Transitioning Out of the Center Arabic.pdf",
         "sw": "Transitioning Out of the Center swahili.pdf"
-      }
+      },
+      "onlineForms": [
+        "transition-out-of-center"
+      ]
     }
   ],
   "locales": {
@@ -421,6 +479,7 @@
       "review": "Documents for review",
       "newTab": "Opens in a new tab",
       "categories": {
+        "health": "Health and Medication Forms",
         "policies": "Handbook and Policies",
         "resources": "Family Resources",
         "transitions": "Childcare Transitions"
@@ -439,6 +498,7 @@
       "review": "Documentos para consultar",
       "newTab": "Se abre en una pestaña nueva",
       "categories": {
+        "health": "Formularios de salud y medicamentos",
         "policies": "Manual y políticas",
         "resources": "Recursos para familias",
         "transitions": "Transiciones en el cuidado infantil"
@@ -457,6 +517,7 @@
       "review": "Documents à consulter",
       "newTab": "S’ouvre dans un nouvel onglet",
       "categories": {
+        "health": "Formulaires de santé et de médicaments",
         "policies": "Guide et politiques",
         "resources": "Ressources pour les familles",
         "transitions": "Transitions dans les services de garde"
@@ -475,6 +536,7 @@
       "review": "وثائق للاطلاع",
       "newTab": "يفتح في علامة تبويب جديدة",
       "categories": {
+        "health": "نماذج الصحة والأدوية",
         "policies": "الدليل والسياسات",
         "resources": "موارد للأسر",
         "transitions": "مراحل الانتقال في الرعاية"
@@ -493,6 +555,7 @@
       "review": "Nyaraka za kusoma",
       "newTab": "Hufunguka kwenye kichupo kipya",
       "categories": {
+        "health": "Fomu za Afya na Dawa",
         "policies": "Mwongozo na Sera",
         "resources": "Rasilimali kwa Familia",
         "transitions": "Mabadiliko Wakati wa Malezi"

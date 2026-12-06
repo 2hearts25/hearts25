@@ -152,6 +152,14 @@ async function fileFixture(page, child) {
     await result.waitFor({ timeout: 30000 });
     assert.equal(await result.evaluate(node => node.classList.contains('done')), true, await result.textContent());
   }
+  if (child === 'Single') {
+    // D-02 (release 2026-12-06): an identical re-upload is listed once with an "already uploaded" message, so no second row
+    // exists that could later be removed together with the shared file.
+    await page.locator('#f-up-immun input[type=file][multiple]').setInputFiles(uploads[0]);
+    await page.locator('#f-up-immun .upload .notice').waitFor({ timeout: 30000 });
+    assert.equal(await page.locator('#f-up-immun .upload').count(), uploads.length);
+    assert.equal(await page.locator('#f-up-immun .upload.done').count(), uploads.length);
+  }
 }
 
 async function fillApplication(page, locale, data, { sibling = false, upload = false, inspect = () => {} } = {}) {

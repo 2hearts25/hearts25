@@ -19,6 +19,7 @@ const p0Safety = await read('./p0-safety.json');
 const registrations = await read('./registration.json');
 const p1 = await read('./p1.json');
 const trust = await read('./trust-content.json');
+import { SUPPLEMENTAL_FORMS, SUPP_UI, MEDICATION_CLARIFICATION, text as suppText } from './enrollment/supplemental-forms.mjs';
 const enrollI18n = Object.fromEntries(await Promise.all(['en','es','fr','ar','sw'].map(async code => [code, (await import('./enrollment/i18n/' + code + '.mjs')).default])));
 const { siblingCopy } = await import('./enrollment/sibling-copy.mjs');
 const requestInfo = await read('./request-info.json');
@@ -37,7 +38,7 @@ for (const receipt of [...DOCUMENT_RECEIPTS, ENGLISH_HANDBOOK_RECEIPT]) {
 }
 const supabaseAuth = 'https://zebeclcvrdmisnxkwode.supabase.co/auth/v1';
 // Private, never-indexed pages: no analytics, no-store (see public/_headers)
-const privatePages = ['register/documents','staff/documents'];
+const privatePages = ['register/documents','staff/documents','parent-portal/forms'];
 const formEndpoint = 'https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/website-inquiry';
 const agePages = ['programs/infants-toddlers','programs/preschool','programs/school-age'];
 const languages = Object.keys(locales);
@@ -199,7 +200,7 @@ function frame(language, slug, title, description, body, meta = {}) {
   const home = path(language);
   const page = slug === '404' ? '' : slug;
   const confirmations = ['thank-you','registration-received','information-received'];
-  const formScript = slug === 'register/documents' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/documents.js"></script>' : slug === 'staff/documents' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/staff.js"></script>' : slug === 'register' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/app.js"></script>' : ['enrollment','contact','tour','request-information',...confirmations].includes(slug) ? '<script defer src="/assets/inquiry.js"></script>' : '';
+  const formScript = slug === 'parent-portal/forms' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/supplemental.js"></script>' : slug === 'register/documents' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/documents.js"></script>' : slug === 'staff/documents' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/staff.js"></script>' : slug === 'register' ? '<link rel="stylesheet" href="/assets/enrollment/app.css"><script type="module" src="/assets/enrollment/app.js"></script>' : ['enrollment','contact','tour','request-information',...confirmations].includes(slug) ? '<script defer src="/assets/inquiry.js"></script>' : '';
   const url = site + path(language, page);
   const q = trust[language];
   const tour = link(path(language,'tour'), t.tour, `class="button" ${current('tour',slug)}`);
@@ -239,6 +240,22 @@ function photo(t, name, index, eager = false) {
   return `<figure class="feature"><img src="/assets/${name}-1200.webp" srcset="/assets/${name}-640.webp 640w, /assets/${name}-800.webp 800w, /assets/${name}-1200.webp 1200w" sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1280px) 50vw, 630px" width="1200" height="${index ? 800 : 675}" alt="${escape(t.alts[index])}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}><figcaption>${escape(t.photos)}</figcaption></figure>`;
 }
 
+// 2026-12-06: Parent Portal electronic completion. Each parent-completable document lists its online forms; every form offers
+// Complete Online and Upload Completed Form through the shared supplemental submission page.
+function portalFormActions(language, document) {
+  const ids = document.onlineForms ?? [];
+  if (!ids.length) return '';
+  const base = path(language,'parent-portal/forms');
+  const clarification = ids.some(id => SUPPLEMENTAL_FORMS[id].clarification) && document.id === 'dcy-01236'
+    ? `<div class="portal-note">${MEDICATION_CLARIFICATION[language].map(p => `<p>${escape(p)}</p>`).join('')}</div>` : '';
+  const rows = ids.map(id => {
+    const form = SUPPLEMENTAL_FORMS[id];
+    const title = suppText(form.title, language);
+    const label = action => `aria-label="${escape(suppText(SUPP_UI[action], language) + ' — ' + title)}"`;
+    return `${ids.length > 1 ? `<p class="portal-form-title">${escape(title)}</p>` : ''}<div class="portal-actions">${link(base + '?form=' + id,suppText(SUPP_UI.completeOnline,language),`class="button" ${label('completeOnline')}`)}${link(base + '?form=' + id + '&mode=upload',suppText(SUPP_UI.uploadCompleted,language),`class="button secondary" ${label('uploadCompleted')}`)}</div>`;
+  }).join('');
+  return `<div class="portal-forms">${rows}</div>${clarification}`;
+}
 function portalPage(language) {
   const {ui, documents} = portalByLocale[language];
   const categories = Object.entries(ui.categories).map(([category,title]) => {
@@ -248,7 +265,7 @@ function portalPage(language) {
 <span class="portal-document-icon" aria-hidden="true"></span>
 <div><h3 id="${document.id}">${escape(document.title)}</h3><p>${escape(document.description)}</p></div></div>
 ${document.view ? `<p class="portal-metadata">${escape(document.metadata)}</p>
-<div class="portal-actions">${link(document.view,ui.view,`class="button" target="_blank" rel="noopener noreferrer" ${attrs('view')}`)}${link(document.download,ui.download,`class="button secondary" ${attrs('download')}${document.downloadFilename ? ' download="' + escape(document.downloadFilename) + '"' : ''}`)}</div>`
+<div class="portal-actions">${link(document.view,ui.view,`class="button" target="_blank" rel="noopener noreferrer" ${attrs('view')}`)}${link(document.download,ui.download,`class="button secondary" ${attrs('download')}${document.downloadFilename ? ' download="' + escape(document.downloadFilename) + '"' : ''}`)}</div>${portalFormActions(language, document)}`
     : `<p class="portal-pending">${escape(ui.pending)}</p>`}</article>`;
     }).join('');
     return cards ? `<section class="portal-category" aria-labelledby="portal-${category}"><h2 id="portal-${category}">${escape(title)}</h2><div class="portal-grid">${cards}</div></section>` : '';
@@ -526,7 +543,8 @@ await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('asse
 await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog(false, false)),'utf8');
 await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
-for (const name of ['app.js','documents.js','staff.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
+await writeFile(new URL('assets/enrollment/supplemental-forms.js',dist),await readFile(new URL('./enrollment/supplemental-forms.mjs',import.meta.url),'utf8'),'utf8');
+for (const name of ['app.js','documents.js','staff.js','supplemental.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
 // Search title/description overrides (p1.json) for pages that are not built by pageContent.
 function withSeo(language, slug, page) {
   const entry = p1[language].seo.meta[slug];
@@ -549,6 +567,8 @@ for (const language of languages) {
     description:termsOpening,
     body:`<article class="page policy section wrap">${policyBody(termsCopy,language)}</article>`
   };
+  pagesForLocale['parent-portal/forms'] = {title:suppText(SUPP_UI.completeOnline,language) + ' — ' + portalByLocale[language].ui.title,intro:suppText(SUPP_UI.privacy,language),
+    body:`<article class="page section wrap"><noscript><p class="note">${escape(suppText(SUPP_UI.jsRequired,language))}</p><p>${link(path(language,portalSlug),suppText(SUPP_UI.back,language))}</p></noscript><div id="supp-app" class="enroll" lang="${language}" dir="${enrollI18n[language].dir}" data-lang="${language}" data-endpoint="${enrollEndpoint}" data-portal="${path(language,portalSlug)}"><p class="loading" role="status">${escape(enrollI18n[language].ui.saving)}</p></div></article>`};
   pagesForLocale['staff/documents'] = {title:'Enrollment documents — staff',intro:'Authorized staff only.',body:`<article class="page section wrap"><noscript><p class="note">JavaScript is required.</p></noscript><div id="staff-app" class="enroll" data-endpoint="${enrollEndpoint}" data-auth="${supabaseAuth}"><p class="loading" role="status">Loading…</p></div></article>`};
   for (const [slug,page] of Object.entries(pagesForLocale)) {
     const route = path(language,slug === '404' ? '' : slug).slice(1);

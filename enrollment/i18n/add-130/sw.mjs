@@ -19,6 +19,7 @@ export default {
     "upBadType": "Faili za PDF, JPG na PNG pekee ndizo zinaweza kupakiwa.",
     "upTooMany": "Umefikia kikomo cha aina hii ya nyaraka.",
     "upRejected": "Faili hili halikuweza kukubaliwa. Tafadhali chagua faili jingine.",
+    "upDuplicate": "Hati hii tayari imepakiwa. Inaonyeshwa mara moja tu kwenye orodha.",
     "upUnavailable": "Kupakia faili hakupatikani kwa sasa. Bado unaweza kutuma ombi lako na kuleta nyaraka baadaye.",
     "upPrivacy": "Faili hutumwa kwa usalama na kuhifadhiwa kwa faragha. Wafanyakazi huzipitia kabla ya kuziongeza kwenye faili la mtoto wako.",
     "upWait": "Tafadhali subiri faili zako zimalize kupakia.",

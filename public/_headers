@@ -56,6 +56,27 @@
   Cache-Control: no-store
   Referrer-Policy: no-referrer
 
+# 2026-12-06: Parent Portal supplemental forms (answers stay in memory; never cached)
+/parent-portal/forms/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
+/es/parent-portal/forms/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
+/fr/parent-portal/forms/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
+/ar/parent-portal/forms/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
+/sw/parent-portal/forms/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+
 /staff/*
   Cache-Control: no-store
   Referrer-Policy: no-referrer

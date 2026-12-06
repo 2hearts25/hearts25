@@ -33,6 +33,7 @@ import { getDelivery, sendResend, staffFailureMessage, staffMessage, type Cfg, t
 import { familyEnrollmentMessage } from "./family-mail.ts";
 import { familyConfirmationWithDocuments, familyDocumentLinkMessage } from "./family-docs-mail.ts";
 import { packetMessage, packetParts, supportingFiles, type PacketFile } from "./staff-packet.ts";
+import { createSupplemental } from "./supplemental.ts";
 import { withPaymentNote } from "./family-payment-note.ts";
 
 const LEGACY_VERSION = "1.2.0-E1";
@@ -117,13 +118,13 @@ function mailCfg(): Cfg {
     replyTo: env("H2H_REPLY_TO", "hearttoheart3095@yahoo.com"),
   };
 }
-type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean };
+type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean; supplemental_submissions: boolean };
 let flagCache: { at: number; v: Flags } | null = null;
 // Server-side switches live in the database (website_private.feature_flags). If the 1.3.0 migration is not applied yet, or the
 // lookup fails, every new capability is OFF: the 1.2.0-E1 workflow never depends on them.
 async function flags(): Promise<Flags> {
   if (flagCache && Date.now() - flagCache.at < Number(env("H2H_FLAG_TTL_MS", "30000"))) return flagCache.v;
-  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false };
+  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false, supplemental_submissions: false };
   try { const f = await rpc("enrollment_flags_p2", {}); v = { ...v, ...Object.fromEntries(Object.keys(v).map((k) => [k, f?.[k] === true])) } as Flags; } catch { /* stay off */ }
   flagCache = { at: Date.now(), v };
   return v;
@@ -192,7 +193,7 @@ function outstandingFor(d: Record<string, any>, docs: { category: string }[]): s
   if (d["d.immun"] === "medical" && !have.has("immunization")) out.push("Physician’s statement for the medical immunization exemption");
   if (d["d.hcp"] === "pending" && !have.has("health-care-plan")) out.push("Health care plan (DCY 01236)");
   if (d["d.diet"] === "pending" && !have.has("dietary-statement")) out.push("Special-diet medical statement");
-  if (d["d.med"] === "pending" && !have.has("medication-authorization")) out.push("Medication authorization (DCY 01217)");
+  if (d["d.med"] === "pending" && !have.has("medication-authorization")) out.push("Health care plan and medication permission (DCY 01236) or other written documentation permitted by Ohio rules");
   if (d["ag.handbook"] === "pending") out.push("Parent Handbook receipt — provide the applicable edition and record receipt");
   if (d["ag.appendixC"] === "pending") out.push("Ohio Appendix C receipt — provide the applicable edition and record receipt");
   for (const [k, n] of [["ag.resCommunity", "Community resources list"], ["ag.transIn", "Transition into care information"], ["ag.transWithin", "Transition within the center information"], ["ag.transOut", "Transition out of care information"]]) if (d[k] === "pending") out.push(n + " receipt");
@@ -923,9 +924,34 @@ async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "12
     }
   }
   await sweepDrive(Math.max(2, limit)).catch(() => console.error("Enrollment Drive sweep failed"));
+  await supplemental.sweep(Math.max(2, limit)).catch(() => console.error("Supplemental sweep failed"));
   if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => console.error("Enrollment translation sweep failed"));
   return refs.length;
 }
+
+// ---------- 2026-12-06: Parent Portal supplemental submissions (shared ingestion; see supplemental.ts) ----------
+const supplemental = createSupplemental({
+  env, rpc, storagePut, storageGet, getKeys, seal, unseal, b64, unb64, sha256Hex, hmacHex, json, allowedOrigin, configured,
+  enabled: async () => (await flags()).supplemental_submissions && (await flags()).enrollment_uploads,
+  mailCfg, sendResend: (cfg, body, idem) => sendResend(cfg, body, idem), background,
+  pdfFonts: (strings) => getPdfFonts(FORM_VERSION, { strings }, true),
+  lib: { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator },
+  enrollmentPayload: async (reference: string) => {
+    if (!REF_RE.test(reference)) return null;
+    const row = await rpc("enrollment_get_p1", { p_reference: reference });
+    if (!row?.id || !row.payload_enc) return null;
+    const payload = JSON.parse(new TextDecoder().decode(await unseal(await getKeys(), unb64(row.payload_enc), PAYLOAD_AAD)));
+    return { id: row.id, answers: payload.answers ?? {} };
+  },
+  drive: () => enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON")),
+  driveRoot: () => {
+    if (env("H2H_DRIVE_ARCHIVE_ENABLED") !== "true") return null;
+    const root = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
+    return /^[A-Za-z0-9_-]+$/.test(root) ? root : null;
+  },
+  translator: (lang: string) => { const a = configuredGoogleTranslator() ?? fixtureAdapter(lang, 0); return a ? async (src: any) => await (a as any)(src) : undefined; },
+  pngOk: pngInfo, safeName,
+});
 
 // ---------- 1.3.0: supporting-document uploads ----------
 // Server-authorized, short-lived upload sessions. The browser never receives storage credentials or a storage URL: it sends the
@@ -1146,6 +1172,7 @@ Deno.serve(async (req) => {
     if (path.endsWith("/admin")) return await admin(req, origin);
     if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(1).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
     if (path.endsWith("/financial/status")) { await req.body?.cancel(); if (origin !== allowedOrigin()) return json({ ok: false }, 403, origin); return json({ ok: true, enabled: await cardCollectionOn() }, 200, origin); }
+    if (path.endsWith("/supplemental/submit")) return await supplemental.submit(req, origin);
     if (path.endsWith("/upload/session")) return await uploadSession(req, origin);
     if (path.endsWith("/upload/file")) return await uploadFile(req, origin);
     if (path.endsWith("/upload/remove")) return await uploadRemove(req, origin);

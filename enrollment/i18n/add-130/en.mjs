@@ -19,6 +19,7 @@ export default {
     "upBadType": "Only PDF, JPG and PNG files can be uploaded.",
     "upTooMany": "You have reached the limit for this document type.",
     "upRejected": "This file could not be accepted. Please choose a different file.",
+    "upDuplicate": "This document has already been uploaded. It is listed only once.",
     "upUnavailable": "File upload is not available right now. You can still submit your application and provide documents later.",
     "upPrivacy": "Files are sent securely and stored privately. Staff review them before they are added to your child’s file.",
     "upWait": "Please wait for your uploads to finish.",

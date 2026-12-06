@@ -19,6 +19,7 @@ export default {
     "upBadType": "Solo se pueden subir archivos PDF, JPG y PNG.",
     "upTooMany": "Alcanzó el límite para este tipo de documento.",
     "upRejected": "No se pudo aceptar este archivo. Elija otro archivo.",
+    "upDuplicate": "Este documento ya se subió. Aparece una sola vez en la lista.",
     "upUnavailable": "La carga de archivos no está disponible en este momento. Igual puede enviar su solicitud y entregar los documentos más tarde.",
     "upPrivacy": "Los archivos se envían de forma segura y se guardan en privado. El personal los revisa antes de añadirlos al expediente de su hijo/a.",
     "upWait": "Espere a que terminen de subirse sus archivos.",

@@ -23,7 +23,7 @@ const trCache = {};
 let lang = LANGS.includes(root.dataset.lang) ? root.dataset.lang : 'en';
 let tr = null;
 const fresh = () => ({
-  card: {}, cardErrors: {}, cardEnabled: null, uploads: [], uploadToken: null, uploadsOff: false,
+  card: {}, cardErrors: {}, cardEnabled: null, uploads: [], removals: new Set(), uploadToken: null, uploadsOff: false,
   uploadAbort: new AbortController(), uploadSession: null, data: {}, acks: {},
   sig: { parent1: blankSig(), parent2: blankSig() }, parent2Mode: null, stepId: 'intro',
   errors: {}, summary: null, returnToReview: false, key: crypto.randomUUID(), submitting: false,
@@ -318,6 +318,8 @@ const failText = (status, code) => status === 413 || code === 'size' ? 'upTooBig
 async function startUpload(item) {
   const owner = S;
   item.status = 'uploading'; item.progress = 0; item.error = ''; refresh();
+  await Promise.all([...S.removals]); // a removal still in flight must finish first, or the server could match the removed copy
+  if (S !== owner) return;
   let tries = 0;
   while (tries++ < 2) {
     let token;
@@ -328,7 +330,15 @@ async function startUpload(item) {
     if (S !== owner) return;
     if (r.status === 401 || r.status === 410) { S.uploadToken = null; continue; } // session expired: get a fresh one once
     if ((r.status === 200 || r.status === 201) && r.body.id) {
-      item.status = 'done'; item.id = r.body.id; item.file = null;
+      // The server recognizes an identical file in the same category and returns the existing id. Show it once: drop this
+      // row, keep the existing entry and its state untouched, and tell the parent the document is already uploaded.
+      const twin = S.uploads.find(u => u !== item && u.id === r.body.id);
+      if (twin) {
+        S.uploads = S.uploads.filter(u => u !== item);
+        for (const u of S.uploads) if (u.field === twin.field) u.notice = '';
+        twin.notice = 'upDuplicate'; delete S.errors[item.field]; refresh(); return;
+      }
+      item.status = 'done'; item.id = r.body.id; item.file = null; item.notice = r.body.duplicate === true ? 'upDuplicate' : '';
       const cur = new Set(Array.isArray(S.data[item.field]) ? S.data[item.field] : []); if (item.replaces) cur.delete(item.replaces); cur.add(item.id);
       S.data[item.field] = [...cur]; if (item.replaces) S.uploads = S.uploads.filter(u => u.id !== item.replaces || u === item);
       delete S.errors[item.field]; refresh(); return;
@@ -355,8 +365,15 @@ async function addFiles(f, files, replaces) {
 }
 async function removeUpload(item) {
   S.uploads = S.uploads.filter(u => u !== item);
-  if (item.id) { S.data[item.field] = (S.data[item.field] || []).filter(x => x !== item.id); if (!S.data[item.field].length) delete S.data[item.field];
-    fetch(upEndpoint('remove'), { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ token: S.uploadToken, id: item.id }) }).catch(() => {}); }
+  for (const u of S.uploads) if (u.field === item.field) u.notice = '';
+  // Only release the stored file when no other visible entry still refers to it.
+  if (item.id && !S.uploads.some(u => u.id === item.id)) {
+    S.data[item.field] = (S.data[item.field] || []).filter(x => x !== item.id); if (!S.data[item.field].length) delete S.data[item.field];
+    const owner = S;
+    const removal = fetch(upEndpoint('remove'), { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ token: S.uploadToken, id: item.id }) })
+      .catch(() => {}).finally(() => owner.removals.delete(removal));
+    owner.removals.add(removal);
+  }
   refresh();
 }
 function uploadControl(f, { label, err, required, id }) {
@@ -374,6 +391,7 @@ function uploadControl(f, { label, err, required, id }) {
     u.status === 'uploading' ? h('div', { class: 'upprog' }, h('progress', { id: 'upp-' + u.key, max: 100, value: u.progress }), h('span', { class: 'muted' }, t('upUploading', { p: u.progress }))) : null,
     u.status === 'done' ? h('span', { class: 'upok' }, ' ✓ ' + t('upDone')) : null,
     u.status === 'failed' ? h('p', { class: 'err', role: 'alert' }, t(u.error || 'upFailed')) : null,
+    u.status === 'done' && u.notice ? h('p', { class: 'notice', role: 'status' }, t(u.notice)) : null,
     h('span', { class: 'upactions' },
       u.status === 'failed' && u.file ? h('button', { type: 'button', class: 'linkish', onclick: () => startUpload(u) }, t('upRetry')) : null,
       u.status === 'done' ? (() => { const r = picker(false, u.id); return h('button', { type: 'button', class: 'linkish', onclick: () => r.click() }, t('upReplace')); })() : null,
