@@ -1,6 +1,7 @@
 // PDF 2 — Heart to Heart Enrichment Center internal enrollment records: center-specific questionnaire, authorizations and agreements.
 // The Parent/Provider Contract is the final agreement section. Some of these records may also be requested during licensing or
 // Step Up To Quality reviews, so they are retained and available to authorized staff.
+import { printDcySupplement } from './pdf-dcy-supplement.mjs';
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
@@ -255,5 +256,6 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
   k.kv('Administrator approval', 'PENDING — the contract and enrollment are not final until the Director/Administrator reviews this application and signs below.', { pending: true });
   k.signLine('Administrator / designee signature (Heart to Heart)', 'Date');
   k.para('Electronic signature agreement: each signer agreed that a typed name or a drawn signature is their legal electronic signature with the same effect as a handwritten signature. Application data was transmitted over HTTPS and is stored encrypted.', { size: 8.5, color: [0.36, 0.4, 0.48] });
+  if (meta.dcy01234 === true) printDcySupplement(k, { schema, en, meta });
   return k.finish();
 }

@@ -469,8 +469,9 @@ async function runSiblingTests() {
 
   const { page, context } = await open('es', { width: 768, height: 1024 });
   const email = 'siblings@example.com';
+  const refusal = 'Llame inmediatamente al contacto de emergencia. '.repeat(9) + 'Siga el protocolo alternativo de Alba.';
   const first = dataFor('Alba', 'García-Fixture', email, { 'h.allergyDesc': 'Alba peanut fixture', 'h.dietDesc': 'Alba diet fixture', 'ag.handbook': 'received',
-    'pu.restrictText': 'Alba custody fixture', 'f.arrangements': 'Alba family custody fixture' });
+    'pu.restrictText': 'Alba custody fixture', 'f.arrangements': 'Alba family custody fixture', 'et.choice': 'deny', 'et.denyAction': refusal });
   first.pu.push(...Array.from({ length: 7 }, (_, i) => ({ last: 'Pickup-Synthetic-' + (i + 1), first: i === 2 ? '李𐐀' : 'نور', phone: '(216) 555-017' + i,
     relationship: 'other', relationshipOther: 'Amistad de la familia', email: 'person' + i + '@example.invalid', authorized: true })));
   const twin = dataFor('Bruno', 'Méndez-Fixture', email, { 'p2.has': 'no', 'p1.rel': 'Tutor', 'p1.name': 'Clara Tutor-Fixture',
@@ -816,6 +817,16 @@ async function runSiblingTests() {
     const staffMail = mock.emails.filter(mail => mail.body.to.includes('director@example.com') && mail.body.subject.includes(ref));
     assert.equal(staffMail.length, 2);
     assert.ok(staffMail.every(mail => mail.body.attachments.length >= 2));
+    const directorCenter = staffMail.flatMap(mail => mail.body.attachments).filter(file => file.filename.includes('Center-Enrollment'));
+    assert.equal(directorCenter.length, 2);
+    for (const attachment of directorCenter) {
+      const bytes = Buffer.from(attachment.content, 'base64');
+      const archived = driveFiles.find(file => file.metadata.name === attachment.filename);
+      assert.deepEqual(createHash('sha256').update(bytes).digest('hex'), archived.metadata.sha256Checksum);
+      assert.ok(bytes.equals(Buffer.from(archived.bytes)));
+      const body = (await pdfText(bytes)).replace(/\s+/gu, ' ');
+      assert.equal(body.includes(refusal), fixture === first);
+    }
     assert.ok(staffMail.some(mail => mail.body.text.includes('Translation verification is required')));
     const parentMail = mock.emails.filter(mail => mail.body.to.includes(email) && (mail.body.subject.includes(ref) || mail.body.html.includes(ref)));
     assert.ok(parentMail.length > 0);

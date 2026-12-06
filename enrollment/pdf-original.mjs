@@ -1,3 +1,4 @@
+import { printDcySupplement } from './pdf-dcy-supplement.mjs';
 import { createKit } from './pdf-kit.mjs';
 import { stepShown, fieldShown } from './core.mjs';
 import { FORM_VERSION } from './agreements.mjs';
@@ -106,6 +107,7 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
         k.signLine(copy.admin, copy.date);
       }
     }
+    if (kind === "h2h" && meta.dcy01234 === true) printDcySupplement(k, { schema, en: dictionary, meta, signedLines });
     return k.finish();
   };
   return { ohio: await render('ohio'), h2h: await render('h2h') };

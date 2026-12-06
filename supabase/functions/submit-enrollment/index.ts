@@ -300,21 +300,26 @@ const pickupFontFiles = {
 } as const;
 const pickupFontCache = new Map<keyof typeof pickupFontFiles, Promise<Uint8Array>>();
 
-async function getPdfFonts(formVersion: string, answers: Record<string, any>) {
+async function getPdfFonts(formVersion: string, answers: Record<string, any>, dcy01234 = false, translations: string[] = []) {
   const fonts = await getFonts();
-  if (formVersion !== FORM_VERSION || !answers.pu?.length) return fonts;
+  if (!dcy01234 && (formVersion !== FORM_VERSION || !answers.pu?.length)) return fonts;
   const primary = [fontkit.create(fonts.notoRegular), fontkit.create(fonts.cairoRegular)];
   const extra = new Set<keyof typeof pickupFontFiles>();
-  for (const row of answers.pu) {
-    for (const key of pickupIdentityFields) {
-      for (const char of row[key] ?? '') {
+  const inspect = (value: unknown): void => {
+    if (typeof value === "string") {
+      for (const char of value) {
         const cp = char.codePointAt(0)!;
-        if (!primary.some(font => font.hasGlyphForCodePoint(cp)) && /[\p{L}\p{M}\p{N}\p{P}]/u.test(char)) {
-          extra.add(cp <= 0xffff ? 'pickupBmp' : 'pickupUpper');
+        if (!primary.some(font => font.hasGlyphForCodePoint(cp))
+          && (dcy01234 ? !/[\p{Cc}\p{Cf}]/u.test(char) : /[\p{L}\p{M}\p{N}\p{P}]/u.test(char))) {
+          extra.add(cp <= 0xffff ? "pickupBmp" : "pickupUpper");
         }
       }
+    } else if (value && typeof value === "object") {
+      for (const item of Object.values(value)) inspect(item);
     }
-  }
+  };
+  if (dcy01234) inspect([answers, translations]);
+  else for (const row of answers.pu) for (const key of pickupIdentityFields) inspect(row[key]);
   if (!extra.size) return fonts;
   const picked = await Promise.all([...extra].map(async key => {
     if (!pickupFontCache.has(key)) {
@@ -375,8 +380,8 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const built = legacy
         ? await buildLegacyPdfs({ lib, fonts: await getFonts(), schema: schemaLegacy, en: enLegacy, data: payload.answers, meta })
         : payload.dualLanguage
-        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en: I18N[payload.lang], data: payload.answers, meta }, captured!)
-        : await buildEnrollmentPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en, data: payload.answers, meta });
+        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en: I18N[payload.lang], data: payload.answers, meta }, captured!)
+        : await buildEnrollmentPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en, data: payload.answers, meta });
       ohio = built.ohio.bytes; h2h = built.h2h.bytes;
       const d = new Date(payload.submittedAt), dir = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${row.reference}`;
       const attemptTag = payload.dualLanguage ? "." + crypto.randomUUID() : "";
@@ -606,7 +611,7 @@ async function sweepTranslations(limit: number) {
             signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
             v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
               consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } };
-          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers), schema: modernSchema(row.form_version), en, data: payload.answers, meta },
+          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true, previous.map((result: { english?: string }) => result.english ?? "")), schema: modernSchema(row.form_version), en, data: payload.answers, meta },
             { translations: previous, agreementEvidence, generatedAt: new Date().toISOString() });
           const documents = [];
           for (const kind of ["ohio", "h2h"] as const) {

@@ -2,7 +2,7 @@ import { createKit, fmtDate } from './pdf-kit.mjs';
 import { DCY_01234 } from './dcy-01234-template.mjs';
 import { ohioFilename } from './pdf-ohio.mjs';
 
-const companion = 'See supplemental enrollment record';
+const companion = 'See Heart to Heart supplemental record';
 const textNA = value => value === 'N/A';
 const response = value => typeof value === 'string' ? value : value?.text;
 const blankOrNA = value => value == null || textNA(value) || value === '';

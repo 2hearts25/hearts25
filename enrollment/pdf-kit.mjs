@@ -49,7 +49,7 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
     const cp = ch.codePointAt(0); if (cp === 10) return ch; if (cp === 0x200c || cp === 0x200d || cp === 0x200e || cp === 0x200f) return ch;
     if (cov.noto.hasGlyphForCodePoint(cp) || cov.ar.hasGlyphForCodePoint(cp) || hasFallback(cp)) return ch;
     replaced++;
-    return fallback.length ? ch : '?';
+    return meta.dcy01234 === true ? '[U+' + cp.toString(16).toUpperCase() + ']' : fallback.length ? ch : '?';
   }).join('');
   const col = c => rgb(c[0], c[1], c[2]);
   doc.setTitle(`${title} — ${meta.applicationId}`);
@@ -231,23 +231,29 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
       default: return String(v);
     }
   }
-  function fieldValue(label, value, id, record = null, pending = false) {
+  function fieldValue(label, value, id, record = null, pending = false, fullWidth = false) {
+    const entry = (heading, answer, options) => {
+      if (!fullWidth) return kv(heading, answer, options);
+      ensure(30);
+      para(heading, { bold: true });
+      para(answer ?? '—', { color: options?.pending ? MAG : INK });
+    };
     const warning = meta.rendering?.fieldWarnings?.get(JSON.stringify([id, record]));
     if (warning) {
-      kv(label, warning.message, { pending: true });
-      if (warning.original !== undefined) kv('English translation', value);
-      kv('Original submitted answer', warning.original ?? value);
+      entry(label, warning.message, { pending: true });
+      if (warning.original !== undefined) entry('English translation', value);
+      entry('Original submitted answer', warning.original ?? value);
     } else {
-      kv(label, value, { pending });
+      entry(label, value, { pending });
     }
   }
   const allFields = () => schema.steps.filter(st => stepShown(st, data, schema)).flatMap(st => st.fields.map(f => [st, f]));
   // Print the shown fields of this document, optionally restricted to a list of ids / a prefix. Records what was printed (coverage).
-  function printFields({ ids, prefix, skip = [], pendingIf } = {}) {
+  function printFields({ ids, prefix, skip = [], pendingIf, sourceDoc = docKey, fullWidth = false } = {}) {
     let any = false;
     for (const [, f] of allFields()) {
       if (ids && !ids.includes(f.id)) continue; if (prefix && !f.id.startsWith(prefix)) continue; if (skip.includes(f.id)) continue;
-      if (!inDoc(f.id, docKey)) continue; if (!fieldShown(f, data, schema)) continue;
+      if (!inDoc(f.id, sourceDoc)) continue; if (!fieldShown(f, data, schema)) continue;
       if (f.t === 'rep') {
         const rows = data[f.id] || [];
         rows.forEach((row, i) => {
@@ -258,7 +264,7 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
       }
       const s = show(f, data[f.id]);
       if (s === null && f.r === undefined) continue;
-      fieldValue(label(f.id), s === null ? '—' : s, f.id, null, pendingIf ? pendingIf(f.id, data[f.id]) : false);
+      fieldValue(label(f.id), s === null ? '—' : s, f.id, null, pendingIf ? pendingIf(f.id, data[f.id]) : false, fullWidth && ['textarea', 'textna'].includes(f.t));
       if (s !== null) printed.add(f.id); any = true;
     }
     return any;
@@ -313,7 +319,7 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
     y -= 14;
   }
   async function finish(extraCheck) {
-    if (replaced) para(copy ? copy.glyphs : `Note: ${replaced} character(s) in the family’s answers could not be displayed in this PDF and are shown as “?”. The original text is preserved in the encrypted application record.`, { size: 8.5, color: MAG });
+    if (replaced) para(meta.dcy01234 === true ? 'Some characters are shown by Unicode code point [U+…] to preserve the exact submitted characters.' : copy ? copy.glyphs : `Note: ${replaced} character(s) in the family’s answers could not be displayed in this PDF and are shown as “?”. The original text is preserved in the encrypted application record.`, { size: 8.5, color: MAG });
     const pages = doc.getPages();
     pages.forEach((p, i) => {
       p.drawLine({ start: { x: MX, y: 36 }, end: { x: PW - MX, y: 36 }, thickness: 0.5, color: rgb(0.8, 0.8, 0.85) });
