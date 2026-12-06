@@ -1,7 +1,8 @@
 # Targeted maintenance release — Parent Portal forms, DCY 01236, duplicate uploads (2026-12-06)
 
-**Status: development and testing only. NOT deployed.** No Netlify deploy, no production Supabase function, migration, flag,
-secret, storage object or record was changed. Production deployment needs separate management authorization.
+**Status (2026-12-06, 15:55 ET):** website NOT deployed (no Netlify deploy). Backend: supplemental migration applied and
+`submit-enrollment` v39 live under the 15:12/15:26 authorizations, with public supplemental intake OFF (§9). Master child records and
+the folder renames are built and tested locally only; their migration and v40 deploy need approval (§10).
 
 Baseline: `release/authorized-pickup-2026-12-04` @ `fcdac33` (newest production-aligned line; production deploy `6b10e31d…` serves `62e5e52`, which is its ancestor).
 Branch: `maint/parent-portal-2026-12-06`. All commits carry `[skip netlify]`.
@@ -44,7 +45,7 @@ Branch: `maint/parent-portal-2026-12-06`. All commits carry `[skip netlify]`.
 | 8 | Community Resources | Informational | Download only | — | Card unchanged |
 | 9 | H2H-05 Transition Into Center | Mixed — family notes + teacher/administrator | `transition-into-center` online + upload | 5 | Browser fr |
 | 10 | H2H-05 Transition Within Center | Mixed — family input + staff plan/signatures | `transition-within-center` online + upload | 5 | Browser sw; API sw (Drive outage retry) |
-| 11 | H2H-05 Transition Out of Center | Mixed — family notes + center | `transition-out-of-center` online + upload | 5 | Browser ar (phone, RTL, drawn signature); API en (Supplemental Files) |
+| 11 | H2H-05 Transition Out of Center | Mixed — family notes + center | `transition-out-of-center` online + upload | 5 | Browser ar (phone, RTL, drawn signature); API en (RECONCILE route) |
 | — | DCY 01299 Incident/Injury Report | Staff-only (not in the portal) | Not offered to parents | — | Release artifact only |
 
 Every document with a parent signature, acknowledgment, permission, request or completed form has an electronic form; no applicable document was omitted. Not created (no existing approved source document in the portal): emergency-contact update form, standalone allergy action plan, tuition schedule acknowledgment.
