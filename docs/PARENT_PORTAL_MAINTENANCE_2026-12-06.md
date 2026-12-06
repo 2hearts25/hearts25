@@ -1,8 +1,8 @@
 # Targeted maintenance release — Parent Portal forms, DCY 01236, duplicate uploads (2026-12-06)
 
-**Status (2026-12-06, 15:55 ET):** website NOT deployed (no Netlify deploy). Backend: supplemental migration applied and
-`submit-enrollment` v39 live under the 15:12/15:26 authorizations, with public supplemental intake OFF (§9). Master child records and
-the folder renames are built and tested locally only; their migration and v40 deploy need approval (§10).
+**Status (2026-12-06, 16:25 ET):** website NOT deployed (no Netlify deploy, no build credits). Production backend: both migrations
+applied, `submit-enrollment` **v41** live, master child records ON, public supplemental submissions OFF. One step remains for
+management: the folder-specific Google Picker grant for `Child Records - Confidential` (§11.3). See §11 for the Codex handoff.
 
 Baseline: `release/authorized-pickup-2026-12-04` @ `fcdac33` (newest production-aligned line; production deploy `6b10e31d…` serves `62e5e52`, which is its ancestor).
 Branch: `maint/parent-portal-2026-12-06`. All commits carry `[skip netlify]`.
@@ -90,15 +90,9 @@ Acceptance items 1–18: 1, 2, 4 (PDF text), 5–11, 12, 13, 14 (mocked Resend),
 - Pre-existing, not in scope: Spanish/other handbook card metadata shows v2.6 while the edition is v2.7 (audit D-01).
 - Retention for supplemental records follows the existing enrollment retention policy (no new repository); confirm the 12-month / 1-year schedules are configured in the existing process.
 
-## 9. Production backend status (updated 2026-12-06, 15:55 ET)
+## 9. Production backend status — superseded by §11
 
-- Migration `20261206150000_supplemental_submissions` **applied** (production version `20261206202639`); flag `supplemental_submissions` = **OFF**.
-- `submit-enrollment` **v39** live (stub pinned to `0e00d93`, JWT on). Smoke: GET 405, stale intake 409, financial status 200, public supplemental 503, wrong test token 503, foreign origin 403, no JWT 401.
-- Secret `H2H_SUPPLEMENTAL_TEST_TOKEN`: the MCP tool refused to store it ("Storing keys is paused"); waiting for management to save it in the Supabase dashboard. Live Tests A–D wait on that. Rotate the token after acceptance (it was shown in chat).
-- Rollback: redeploy the stub pinned to `fcdac33` (= v38). Migrations are additive and stay.
-
-## 10. Confidential master child records (management directive 2026-12-06, 15:40 ET) — built and tested locally, NOT yet in production
-
+## 10. Confidential master child records — design (management directive 2026-12-06, 15:40 ET)
 **Drive structure** (root `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0`, management-created, owner-only):
 
 ```
@@ -125,15 +119,55 @@ Child Records - Confidential/
 - Child leaves: same call with `'former'`. Or the admin action `child-record-status` (`{action, childId, status, actor}`).
 - Ambiguous match email → link explicitly with admin action `child-record-register` (`{reference, status, actor}`); misfiled supplemental → `supplemental-file` (`{reference, childId, actor}`).
 
-**Folder names (management convention, 15:50 ET).** Approved names: `Enrollment Records - Confidential` (ID `1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M`), `Child Records - Confidential` (ID `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0`), `Supplemental Records - Confidential` and `Supplemental Records - Confidential (SYNTHETIC TESTS)` (not yet created; created on first use with the new names). The code identifies each root by **ID** and accepts the approved name and, during the switchover, the previous name. The folders are renamed in place in the Drive web UI by the owner (the Drive connector is refused: `canEdit: false`), which keeps IDs, contents, shortcuts and sharing. **Order matters:** the live v39 function checks the exact old name `Confidential Enrollment Records`; rename only after the new function version is live, or enrollment archiving pauses until it is.
+**Folder names (management convention, 15:50 ET; renamed by management 16:16 ET).** Approved names: `Enrollment Records - Confidential` (ID `1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M`), `Child Records - Confidential` (ID `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0`), `Supplemental Records - Confidential` and `Supplemental Records - Confidential (SYNTHETIC TESTS)` (not yet created; created on first use with the new names). The code identifies each root by **ID** and accepts the approved name and, during the switchover, the previous name. The folders are renamed in place in the Drive web UI by the owner (the Drive connector is refused: `canEdit: false`), which keeps IDs, contents, shortcuts and sharing. **Order matters:** the live v39 function checks the exact old name `Confidential Enrollment Records`; rename only after the new function version is live, or enrollment archiving pauses until it is.
 
 **Database requirement (documented before applying).** Migration `20261206220000_child_records.sql` (additive; no existing row is changed):
 - Why: Drive cannot safely hold the child↔folder association. The stable child ID, its Drive folder ID, the keyed match value, the application links, retry state and Director exceptions must survive retries and concurrent sweeps — the same pattern as the existing `enrollment_drive_items` reservations.
 - Adds tables `child_records`, `child_record_applications`, `child_record_exceptions` (RLS on, service role only, no PII in clear — names stay inside the encrypted application payload); flag `child_records` (OFF); columns `child_record`, `filed_category`, `reconciled_by/at` on `supplemental_submissions` and routes `child_record`/`reconciled`; service-role RPCs `child_record_*_p1` with an advisory lock so two sweeps can never create two records for one child.
 - Rollback: flag OFF stops all linking; tables are left in place.
 
-**Go-live steps (need approval):** (1) apply the migration; (2) deploy `submit-enrollment` v40 pinned to the release commit, JWT on; (3) `child_record_register_p1('H2H-20261204-5E4C1FEB','pending_enrollment',false,'management-2026-12-06')` — Love, Elle'Grace, Pending Enrollment, shortcut to her enrollment folder `1Fm84yUNF3s8g7q2oRu9AShiwcvQ4XA8d`; (4) turn `child_records` ON; (5) verify in Drive; (6) management renames the two root folders.
+**Go-live steps (done 2026-12-06, see §11):** (1) apply the migration; (2) deploy `submit-enrollment` v40 pinned to the release commit, JWT on; (3) `child_record_register_p1('H2H-20261204-5E4C1FEB','pending_enrollment',false,'management-2026-12-06')` — Love, Elle'Grace, Pending Enrollment, shortcut to her enrollment folder `1Fm84yUNF3s8g7q2oRu9AShiwcvQ4XA8d`; (4) turn `child_records` ON; (5) verify in Drive; (6) management renames the two root folders.
 
 **Known risk.** The archive credential is a `drive.file` grant, which normally cannot see folders created by hand in Drive. If provisioning reports the root as not found, management must grant the app access to that one folder (open it with the app via the Google Picker, or re-authorize). Sharing will not be broadened and no duplicate root will be created.
 
 **Local acceptance (synthetic data, mocked Drive/Resend):** `supplemental-e2e.mjs` 13/13 (single child, repeat enrollment reuse + second shortcut, siblings, same name/different DOB, synthetic isolation, 8 categories, shortcut targets, no PDF duplication, Drive outage → retry → recovery, idempotent re-runs, Pending → Active move with same ID, filing into 02/04/08, retries without duplicates, Director email fields, RECONCILE for wrong DOB / missing reference / another child's reference, move-not-copy reconciliation, restricted test path); `sibling-e2e.mjs` 14/14 (every website enrollment incl. siblings and twins gets its own record, shortcut and email line — run with the old folder names, proving the switchover); `drive-archive.test` 6/6 (approved and previous root names accepted for the same ID, any other name refused); `supplemental-pdf` 80/80; `deno check` PASS.
+
+## 11. Codex handoff — production implementation (2026-12-06, 15:57–16:25 ET authorizations)
+
+### 11.1 Production evidence
+
+| Item | Evidence |
+| --- | --- |
+| Baseline | v39 = stub pinned to `0e00d93`; migrations through `20261206202639_supplemental_submissions`; 36 applications, 203 Drive reservations; 0 supplemental rows |
+| Migration | `child_records` applied, version **`20261206205901`** (repo file `20261206220000_child_records.sql`, sha256 `56ff2149…6fdde`). Additive: 3 tables (RLS on; grants only `service_role`/`postgres`), 4 nullable columns, route check widened (0 rows existed), 11 RPCs with fixed `search_path`, execute granted only to `service_role` |
+| Edge Function | v40 (20:59:27 UTC, pinned `e1c6dd4`) → **v41** (21:20 UTC, pinned **`8889110`**, JWT on). Raw GitHub files verified byte-identical to the commit before each deploy |
+| Smoke (v41) | GET 405 · no JWT 401 · foreign origin 403 · public supplemental 503 (flag off) · old test header with the real token 503 · old `/supplemental/test-file` falls through to enrollment intake (409) · admin without secret 401 · stale intake 409 · financial status 200 |
+| Enrollment continuity | `H2H-20261206-0C98DA43` (submitted 20:55 UTC during the transition) archived by the first v40 sweep at 21:00: child folder `1p3Xtsur…` + both PDFs, private, owner-only; staff notice Resend `01a24d24-…` **delivered**; family and access emails delivered. No archive failures recorded |
+| Folder names | Read back from Drive after management's rename: `1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M` = **Enrollment Records - Confidential**; `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0` = **Child Records - Confidential**; both PRIVATE, owner tohearts25@gmail.com, IDs unchanged. `Supplemental Records - Confidential` is created on first unmatched submission (none yet). Code verifies roots by ID and accepts the approved name and the previous name |
+| Genuine applicants | All 36 applications are archived. Classified by Drive folder name/location (not by date): genuine = **Love, Elle'Grace** (`H2H-20261204-5E4C1FEB`) and **Love, Mason** (`H2H-20261206-0C98DA43`); the rest carry test names (ZZTEST, SmokeTest, QA-…, Synthetic…), except `Gold, Morgan` (`H2H-20261124-D061E293`) and `Smith, Justin` (`H2H-20261124-86AC81A9`), treated as tests per management's 15:40 statement — confirmation requested |
+| Master records | Created 21:20:35 UTC in one transaction with the flag: Elle'Grace **`H2H-C-320FB499`**, Mason **`H2H-C-F796369F`**, both Pending Enrollment, approved by `management-2026-12-06`; separate records (siblings). Drive folders, categories and shortcuts are built by the sweep once §11.3 is done |
+| Automatic creation | Flag `child_records` = ON since 2026-12-06 21:20:35 UTC (start time for automatic linking). No application arrived between Mason's and the flag time |
+| Supplemental | Flag `supplemental_submissions` = OFF until the Parent Portal website release is published. When on, verified submissions file into the child's category folder; unmatched ones into `Supplemental Records - Confidential/YYYY/Month` (RECONCILE) |
+| Test mechanism | Removed in v41 (`x-h2h-supplemental-test`, `H2H_SUPPLEMENTAL_TEST_TOKEN`/`_RECIPIENTS`, `/supplemental/test-file`). The secret was never saved in Supabase (probe at 21:04 UTC). Local token copy destroyed. Three synthetic child records created during the brief live check (no Drive folders, no reservations) were deleted |
+| Live Resend for supplemental forms | Not exercised: synthetic testing was closed by management before the test secret existed. Verified locally with mocked Resend (§6, §10) and by production enrollment notices above |
+
+### 11.2 Known issue — folder access (blocking Drive provisioning only)
+The archive credential is a `drive.file` grant; production provisioning returned `Drive request failed (404)` for `Child Records - Confidential` because the folder was created by hand. Enrollment archiving is unaffected. Records retry automatically (2 min → 12 h back-off, 12 attempts, then a Director notice).
+
+### 11.3 Folder-specific authorization (management, ~10 minutes)
+1. Google Cloud console, the project that owns the website's Drive OAuth client → APIs & Services → Library → enable **Google Picker API**.
+2. Credentials → Create credentials → **API key**. Restrict it: Websites `http://localhost:8080/*`; API restriction **Google Picker API** only.
+3. Credentials → the existing web OAuth client (redirect `http://localhost:8080/oauth2callback`) → Authorized JavaScript origins → add **`http://localhost:8080`** → Save.
+4. IAM & Admin → Settings → copy the **Project number**.
+5. On a computer with Node and the repository, using the same credential folder as `tools/authorize-enrollment-drive.mjs`:
+   `node tools/grant-child-records-folder.mjs <credential-folder> <API key> <project number>` → open `http://localhost:8080/` → **Choose folder** → sign in as **tohearts25@gmail.com** → allow → select **Child Records - Confidential** → **Select** → wait for "Done" → Ctrl+C.
+6. Optional afterwards: delete the API key and the JavaScript origin. The grant stays.
+This hands one folder to the app; it does not widen the scope, change sharing, or replace the stored credential.
+
+### 11.4 Rollback (updated for the renamed folders)
+- Stop automatic records: `update website_private.feature_flags set enabled=false where key='child_records';` (records and Drive folders stay).
+- Function: redeploy the stub pinned to `e1c6dd4` (v40). **Do not** redeploy `0e00d93` (v39) or `fcdac33` (v38) while the enrollment folder is named `Enrollment Records - Confidential`: they require the old name and archiving would pause. If a pre-v40 rollback is ever needed, rename the folder back to `Confidential Enrollment Records` first.
+- Migrations are additive and stay.
+
+### 11.5 Staff procedure
+See §10 (status changes with `child_record_set_status_p1`, same ID and folder; ambiguous matches by Director via the admin actions).
