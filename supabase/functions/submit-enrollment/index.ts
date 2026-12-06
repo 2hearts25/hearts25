@@ -368,7 +368,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const hasReceiptEvidence = payload.agreements?.some((record: any) => record.kind === "document-receipts");
       const captured = payload.dualLanguage || hasReceiptEvidence ? await capturedAgreements(keys, payload) : null;
       const meta = {
-        applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
+        applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, dcy01234Spa: payload.dcy01234Spa, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
@@ -432,10 +432,15 @@ async function processApplication(reference: string, opts: { force?: boolean } =
           received: Object.entries(counts).map(([c, n]) => `${CAT_LABEL[c] ?? c}: ${n} file${n === 1 ? "" : "s"}`),
           ohioDescription: payload.dcy01234
             ? payload.dualLanguage
-              ? "Supporting enrollment information in the family’s language. The official English DCY 01234 follows through the translation workflow."
+              ? payload.dcy01234Spa === true && payload.lang === "es"
+                ? "Official Spanish DCY 01234-SPA (Rev. 7/2025), included as a supplemental record. The primary July 2026 English DCY 01234 follows through the translation workflow."
+                : "Supporting enrollment information in the family’s language. The official English DCY 01234 follows through the translation workflow."
               : "Official English DCY 01234 (Rev. 7/2026). Complete and review it before care begins."
             : undefined,
           outstanding: [...outstandingFor(a, docs),
+            ...(payload.dcy01234Spa === true && payload.lang === "es" ? [
+              "Review the Spanish supplemental state form with the family. Confirm the actual first day, any open health, diet or diaper-care answers, and the handbook response. Obtain the parent’s signature and date on the applicable transportation alternative only and complete the parent and administrator acknowledgment sections separately. See the Spanish Heart to Heart report for full original answers and emergency-contact release decisions.",
+            ] : []),
             ...(payload.dcy01234 ? [
               "Complete the official DCY 01234 before care. Confirm the actual first day of attendance, any unclear health or developmental answers, and whether specialized services will be provided at the program. If applicable, record providers and frequency.",
               "Confirm receipt and review of the Parent Handbook. Obtain the parent’s signature and actual signature date on the official form, then complete the administrator review and signature.",
@@ -766,7 +771,7 @@ async function submit(req: Request, origin: string | null) {
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
     ...(dualLanguage ? { dualLanguage: true } : {}),
-    ...(current ? { dcy01234: true, contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
+    ...(current ? { dcy01234: true, ...(body.lang === "es" ? { dcy01234Spa: true } : {}), contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
   const contactKey = primaryEmail(answers) || "tel:" + digits(answers["p1.cell"] || answers["p1.home"]);

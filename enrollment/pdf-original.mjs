@@ -1,3 +1,4 @@
+import { buildSpanishDcyPdf } from './pdf-dcy-01234-spa.mjs';
 import { printDcySupplement } from './pdf-dcy-supplement.mjs';
 import { createKit } from './pdf-kit.mjs';
 import { stepShown, fieldShown } from './core.mjs';
@@ -110,5 +111,6 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
     if (kind === "h2h" && meta.dcy01234 === true) printDcySupplement(k, { schema, en: dictionary, meta, signedLines });
     return k.finish();
   };
-  return { ohio: await render('ohio'), h2h: await render('h2h') };
+  const officialSpanish = meta.language === 'es' && meta.dcy01234Spa === true;
+  return { ohio: officialSpanish ? await buildSpanishDcyPdf(args) : await render('ohio'), h2h: await render('h2h') };
 }

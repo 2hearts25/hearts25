@@ -791,6 +791,24 @@ async function runSiblingTests() {
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
       assert.ok(!official.includes(other['c.first']));
     }
+    const spanishFile = driveFiles.find(file => /Ohio-Enrollment-Health-es\.pdf$/.test(file.metadata.name));
+    const spanishPages = await pdfText(spanishFile.bytes, true);
+    assert.equal(spanishPages.length, 5);
+    assert.ok(spanishPages.every(page => /DCY01234-SPA\(Rev\.7\/2025\)/.test(page.replace(/\s+/g, ''))));
+    const spanishPdf = await getDocument({ data: new Uint8Array(spanishFile.bytes) }).promise;
+    try {
+      const child = (await (await spanishPdf.getPage(1)).getAnnotations())
+        .find(field => field.fieldName === 'Nombre delde la niñoa');
+      assert.equal(child.fieldValue, fixture['c.first'] + ' ' + fixture['c.last']);
+      if (fixture === first) {
+        const transport = await (await spanishPdf.getPage(4)).getAnnotations();
+        const refusalField = transport.find(field => field.fieldName?.startsWith('no tiene permiso para obtener transporte'));
+        assert.equal(refusalField.fieldValue, 'Ver el informe de Heart to Heart');
+      }
+    } finally {
+      await spanishPdf.destroy();
+    }
+    assert.ok(spanishFile.metadata.shared === false && spanishFile.metadata.ownedByMe === true);
     const words = pdfContents.join(' ');
     const centerIndexes = driveFiles.flatMap((file, i) => file.metadata.name.includes('Center-Enrollment') ? [i] : []);
     assert.equal(centerIndexes.length, 2);
@@ -827,6 +845,9 @@ async function runSiblingTests() {
       const body = (await pdfText(bytes)).replace(/\s+/gu, ' ');
       assert.equal(body.includes(refusal), fixture === first);
     }
+    const spanishAttachment = staffMail.flatMap(mail => mail.body.attachments).find(file => file.filename === spanishFile.metadata.name);
+    assert.ok(Buffer.from(spanishAttachment.content, 'base64').equals(Buffer.from(spanishFile.bytes)));
+    assert.ok(staffMail.some(mail => mail.body.text.includes('Official Spanish DCY 01234-SPA (Rev. 7/2025)')));
     assert.ok(staffMail.some(mail => mail.body.text.includes('Translation verification is required')));
     const parentMail = mock.emails.filter(mail => mail.body.to.includes(email) && (mail.body.subject.includes(ref) || mail.body.html.includes(ref)));
     assert.ok(parentMail.length > 0);
@@ -849,6 +870,11 @@ async function runSiblingTests() {
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.equal(createHash('sha256').update(bytes).digest('hex'), row.pdf_sha256);
     assert.equal((await pdfText(bytes)).includes('CHILD ENROLLMENT FORM FOR EARLY CARE'), official);
+    if (!official) {
+      const pages = await pdfText(bytes, true);
+      assert.equal(pages.length, 5);
+      assert.match(pages[0].replace(/\s+/g, ''), /DCY01234-SPA\(Rev\.7\/2025\)/);
+    }
   }
   pass('parent retrieval verifies DOB, private download headers, original document routing and exact stored hash');
   assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
