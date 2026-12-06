@@ -378,6 +378,7 @@ try {
     await db.exec((await load('supabase/migrations/' + file)).replace(/create extension if not exists pg_(net|cron)[^;]*;/gi, ''));
   }
   await db.exec("update website_private.feature_flags set enabled = true where key in ('enrollment_v130','enrollment_uploads','parent_document_access','comms_capture')");
+  await db.exec("update website_private.feature_flags set enabled = true, updated_at = now() - interval '1 minute' where key = 'child_records'");
   const rpc = (name, args) => db.transaction(async tx => {
     assert.match(name, /^[a-z0-9_]+$/);
     const entries = Object.entries(args);
@@ -389,6 +390,7 @@ try {
   });
   mock = await startMockV130(9494, { rpc });
   drive = await startDriveMock();
+  drive.files.set('mock-child-root', { metadata: { id: 'mock-child-root', name: 'Confidential Child Records', mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
   drive.files.set('mock-root', { metadata: {
     id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder',
     shared: false, ownedByMe: true, trashed: false,
@@ -403,7 +405,7 @@ try {
     H2H_GOOGLE_TRANSLATION_ENABLED: 'false', H2H_LOCAL_TRANSLATION_FIXTURES: '{}', H2H_DRIVE_TEST_MODE: 'mock',
     H2H_DRIVE_ARCHIVE_ENABLED: 'true', H2H_DRIVE_ARCHIVE_ROOT_ID: 'mock-root', H2H_DRIVE_ARCHIVE_SINCE: '2020-01-01T00:00:00Z',
     H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
-    H2H_ENROLLMENT_R5_ENABLED: 'true',
+    H2H_ENROLLMENT_R5_ENABLED: 'true', H2H_CHILD_RECORDS_ROOT_ID: 'mock-child-root',
   };
   backend = launch(process.env.DENO || 'deno', edgeArgs, edgeEnvironment);
   server = launch(process.execPath, ['enrollment/test/serve.mjs', '8899'], { H2H_TEST_ENDPOINT: edge + '/' });
@@ -887,5 +889,28 @@ async function runSiblingTests() {
   pass('parent retrieval verifies DOB, private download headers, original document routing and exact stored hash');
   assert.ok(!mock.rpcLog.includes('enrollment_translation_correct_p1'));
   pass('four PDFs for each Spanish sibling, two English PDFs, per-child text separation, independent parent and Director messages, independent Drive folders and no translation approval');
+  {
+    // Master child records for real website enrollments (2026-12-06): one record per child, Pending Enrollment, shortcut to the
+    // child's own original enrollment folder, line in the Director email; siblings never share a record.
+    const linked = await until(async () => {
+      await db.exec("update website_private.child_records set retry_at = now() where provision_status = 'pending'");
+      await fetch(edge + '/sweep', { method: 'POST', body: '{}' }); await delay(800);
+      const rows = (await db.query(`select a.reference, c.child_id, c.status, c.is_test, c.provision_status, c.drive_folder_id from website_private.enrollment_applications a
+        left join website_private.child_record_applications l on l.application_id = a.id left join website_private.child_records c on c.id = l.child_record`)).rows;
+      return rows.length && rows.every(r => r.provision_status === 'provisioned') ? rows : null;
+    }, 'master child records for every accepted application', 120000);
+    const childIds = new Set(linked.map(r => r.child_id));
+    assert.equal(childIds.size, linked.length, 'every accepted child has an independent master record (siblings included)');
+    assert.ok(linked.every(r => r.status === 'pending_enrollment' && r.is_test === false));
+    for (const r of linked) {
+      const enrollmentFolder = (await db.query("select drive_id from website_private.enrollment_drive_items where item_key = $1", ['folder:application:' + r.reference])).rows[0]?.drive_id;
+      const cat01 = [...drive.files.values()].find(f => f.metadata.name === '01 - Enrollment Documents' && f.metadata.parents?.includes(r.drive_folder_id));
+      const shortcuts = [...drive.files.values()].filter(f => f.metadata.parents?.includes(cat01.metadata.id));
+      assert.deepEqual(shortcuts.map(f => f.metadata.shortcutDetails?.targetId), [enrollmentFolder], r.reference + ' shortcut targets its own enrollment folder');
+      const staffMail = mock.emails.filter(mail => mail.body.to.includes('director@example.com') && mail.body.subject.includes(r.reference));
+      assert.ok(staffMail.some(mail => new RegExp('Master child record: ' + r.child_id).test(mail.body.text)), r.reference + ' Director email names the master record');
+    }
+    pass(`every website enrollment (${linked.length}, including siblings and twins) got its own master child record in Pending Enrollment, a shortcut to its own original enrollment folder, and a "Master child record" line in the Director email`);
+  }
   await checkSupportingArchive({ db, drive, mock, edge, until, pass, supportFixtures, pdfReceipts: archiveReceipts });
 }

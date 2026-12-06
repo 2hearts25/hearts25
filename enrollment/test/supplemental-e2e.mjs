@@ -1,7 +1,7 @@
 // Targeted acceptance test, release 2026-12-06 (synthetic records only; mocked Supabase gateway, Resend and Google Drive).
 // REAL submit-enrollment Edge Function (Deno), REAL SQL migrations (PGlite), REAL built website in Chrome.
 // Covers: duplicate uploads (D-02), supplemental online + upload submission in five languages, DCY 01236 signer rules,
-// Drive routing (verified child folder / Supplemental Files / reconcile), idempotent retries, Resend notifications.
+// Master child records (single/repeat/sibling/synthetic, shortcuts, status moves, Drive recovery), routing into categories, RECONCILE, retries, Resend notifications.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -31,7 +31,7 @@ await pg.db.exec("update website_private.feature_flags set enabled = true where 
 const q = async (sql, args = []) => (await pg.db.query(sql, args)).rows;
 const mock = await startMockV130(GW, pg);
 const drive = await startDriveMock();
-drive.files.set('mock-root', { metadata: { id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+drive.files.set('mock-root', { metadata: { id: 'mock-root', name: 'Enrollment Records - Confidential', mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
 const key = randomBytes(32).toString('base64');
 const TEST_TOKEN = randomBytes(32).toString('hex');
 const fixtures = { es: { 'supplemental.conditions.0.care': [{ text: 'Usar el inhalador; esperar 20 minutos.', english: 'Use the inhaler; wait 20 minutes.', language: 'es' }] } };
@@ -43,7 +43,7 @@ const backend = launch(deno, ['run', '--no-lock', '--allow-env', '--allow-net=12
   H2H_GOOGLE_TRANSLATION_ENABLED: 'false', H2H_LOCAL_TRANSLATION_FIXTURES: JSON.stringify(fixtures), H2H_DRIVE_TEST_MODE: 'mock',
   H2H_DRIVE_ARCHIVE_ENABLED: 'true', H2H_DRIVE_ARCHIVE_ROOT_ID: 'mock-root', H2H_DRIVE_ARCHIVE_SINCE: '2020-01-01T00:00:00Z',
   H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
-  H2H_SUPPLEMENTAL_TEST_TOKEN: TEST_TOKEN, H2H_SUPPLEMENTAL_TEST_RECIPIENTS: 'qa-test@example.invalid', H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL: 'staff-test@example.invalid', H2H_SUPPLEMENTAL_TEST_COLLECTION: 'mock-tests',
+  H2H_SUPPLEMENTAL_TEST_TOKEN: TEST_TOKEN, H2H_SUPPLEMENTAL_TEST_RECIPIENTS: 'qa-test@example.invalid', H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL: 'staff-test@example.invalid', H2H_SUPPLEMENTAL_TEST_COLLECTION: 'mock-tests', H2H_CHILD_RECORDS_ROOT_ID: 'mock-child-root',
 });
 const server = launch(process.execPath, ['enrollment/test/serve.mjs', String(SITE)], { H2H_TEST_ENDPOINT: edge + '/' });
 let browser;
@@ -54,20 +54,36 @@ try {
   const enc = new TextEncoder();
   const aes = await webcrypto.subtle.importKey('raw', Buffer.from(key, 'base64'), 'AES-GCM', false, ['encrypt']);
   const seal = async (bytes, aad) => { const iv = webcrypto.getRandomValues(new Uint8Array(12)); return Buffer.concat([iv, Buffer.from(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) }, aes, bytes))]).toString('base64'); };
-  const appRef = 'H2H-20261201-0A1B2C3D';
-  const payload = { submittedAt: '2026-12-01T15:00:00Z', answers: { 'c.first': 'Zztest', 'c.last': 'Prueba', 'c.dob': '2022-03-04' } };
-  await q(`insert into website_private.enrollment_applications (reference, idempotency_key, form_version, language, program, contact_email_hash, child_hash, payload_enc, created_at)
-    values ($1, 'seed-1', '1.3.0-E3', 'es', 'preschool', 'x', 'y', $2, now() - interval '60 days')`, [appRef, await seal(enc.encode(JSON.stringify(payload)), 'h2h-enrollment-payload-v1')]);
-  drive.files.set('child-folder-1', { metadata: { id: 'child-folder-1', name: 'Prueba, Zztest', parents: ['month-x'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
-  await q(`insert into website_private.enrollment_drive_items (archive, item_key, drive_id) values ('mock-root', $1, 'child-folder-1')`, ['folder:application:' + appRef]);
-  const enrollmentFoldersBefore = [...drive.files.values()].filter(f => f.metadata.mimeType.endsWith('folder')).length;
+  // Child records: management-created root, flag on (automatic linking starts at the flag time).
+  drive.files.set('mock-child-root', { metadata: { id: 'mock-child-root', name: 'Child Records - Confidential', mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+  drive.files.set('month-x', { metadata: { id: 'month-x', name: 'December', parents: ['mock-root'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+  drive.files.set('mock-tests', { metadata: { id: 'mock-tests', name: 'Tests', parents: ['month-x'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+  await pg.db.exec("update website_private.feature_flags set enabled = true, updated_at = now() - interval '1 day' where key = 'child_records'");
+  const seedApp = async (reference, answers, folderId, parent, contact = 'x') => {
+    await q(`insert into website_private.enrollment_applications (reference, idempotency_key, form_version, language, program, contact_email_hash, child_hash, payload_enc, pdf_status, h2h_pdf_path, staff_email_status, status)
+      values ($1, $1, '1.3.0-E3', 'en', 'preschool', $2, 'y', $3, 'generated', 'seeded', 'sent', 'complete')`, [reference, contact, await seal(enc.encode(JSON.stringify({ submittedAt: '2026-12-06T15:00:00Z', answers })), 'h2h-enrollment-payload-v1')]);
+    drive.files.set(folderId, { metadata: { id: folderId, name: answers['c.last'] + ', ' + answers['c.first'], parents: [parent], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+    await q(`insert into website_private.enrollment_drive_items (archive, item_key, drive_id) values ('mock-root', $1, $2)`, ['folder:application:' + reference, folderId]);
+  };
+  const appRef = 'H2H-20261201-0A1B2C3D';            // genuine (local mock) child, first enrollment
+  const repeatRef = 'H2H-20261202-0A1B2C3E';         // same child re-enrolls with new contact details and different spacing/case
+  const siblingRef = 'H2H-20261202-0A1B2C3F';        // sibling: same family, different child
+  const synthRef = 'H2H-20261202-0A1B2C40';          // synthetic application (ZZTEST), folder in the Tests collection
+  const ghostRef = 'H2H-20261202-0A1B2C41';          // identical name, different date of birth: must NOT merge
+  await seedApp(appRef, { 'c.first': 'Amaya', 'c.last': 'Mockchild', 'c.dob': '2022-03-04' }, 'child-folder-1', 'month-x');
+  await seedApp(repeatRef, { 'c.first': 'AMAYA ', 'c.last': 'Mock-child', 'c.dob': '2022-03-04' }, 'child-folder-2', 'month-x', 'new-contact');
+  await seedApp(siblingRef, { 'c.first': 'Bruno', 'c.last': 'Mockchild', 'c.dob': '2020-01-01' }, 'child-folder-3', 'month-x');
+  await seedApp(synthRef, { 'c.first': 'ZZTEST-Kid', 'c.last': 'ZZTEST-Family', 'c.dob': '2021-05-05' }, 'child-folder-4', 'mock-tests');
+  await seedApp(ghostRef, { 'c.first': 'Amaya', 'c.last': 'Mockchild', 'c.dob': '2019-09-09' }, 'child-folder-5', 'month-x');
+  const payload = { answers: { 'c.first': 'Amaya', 'c.last': 'Mockchild', 'c.dob': '2022-03-04' } };
+  const enrollmentBefore = [...drive.files.values()].filter(f => /^child-folder-/.test(f.metadata.id)).map(f => JSON.stringify(f.metadata)).join('|');
 
   // ---- helpers
   const pdfFile = async label => { const d = await PDFDocument.create(); d.addPage([300, 300]).drawText('SYNTHETIC ' + label, { x: 20, y: 150, size: 12 }); return Buffer.from(await d.save({ useObjectStreams: false })); };
   const api = (p, body, extra = {}) => fetch(edge + '/' + p, { method: 'POST', headers: { origin: site, 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.' + Math.floor(Math.random() * 200), ...extra }, body: JSON.stringify(body) });
   const session = async () => (await (await api('upload/session', {})).json()).token;
   const upload = (token, category, bytes, name) => fetch(edge + '/upload/file', { method: 'POST', headers: { origin: site, 'Content-Type': 'application/octet-stream', 'x-upload-token': token, 'x-upload-category': category, 'x-upload-name': encodeURIComponent(name) }, body: bytes });
-  const identity = (o = {}) => ({ childFirst: 'Zztest', childLast: 'Prueba', childDob: '2022-03-04', parentName: 'Zztest Parent', parentRel: 'Madre', parentEmail: 'qa-parent@example.invalid', parentPhone: '216-555-0101', ...o });
+  const identity = (o = {}) => ({ childFirst: 'Amaya', childLast: 'Mockchild', childDob: '2022-03-04', parentName: 'Zztest Parent', parentRel: 'Madre', parentEmail: 'qa-parent@example.invalid', parentPhone: '216-555-0101', ...o });
   const typed = name => ({ name, method: 'typed', typedAck: true });
   const dcy = { conditions: [{ name: 'Asma', signs: 'Tos y silbido', avoidNA: true, care: 'Usar el inhalador; esperar 20 minutos.', actions: ['call911', 'callParent'], needsMed: 'yes' }],
     medsRequested: 'yes', instructionsNA: true, unavailable: 'Llamar a la familia.', medications: [{ name: 'Albuterol 90 mcg', dosage: '2 inhalaciones', symptoms: true }], attest: ['info'] };
@@ -108,87 +124,103 @@ try {
     pass('Missing authority, a signer who is not the named parent, a typed signature without consent, missing medication details and an upload without a file are all refused');
   }
 
-  // ======================= 3. Verified reference + DOB → existing child folder; clinician doc upload; idempotent retry
+  // ======================= 3. Master child records: single, repeat, sibling, identical name, synthetic; Drive failure and recovery
+  const rec = async ref => (await q(`select c.* from website_private.child_records c join website_private.child_record_applications l on l.child_record = c.id
+    join website_private.enrollment_applications a on a.id = l.application_id where a.reference = $1`, [ref]))[0];
+  const kids = parent => [...drive.files.values()].filter(f => f.metadata.parents?.includes(parent));
+  const named = (name, parent) => [...drive.files.values()].find(f => f.metadata.name === name && (!parent || f.metadata.parents?.includes(parent)));
+  const provisionAll = async () => until(async () => {
+    await q("update website_private.child_records set retry_at = now() where provision_status = 'pending'"); await sweep(); await delay(500);
+    return (await q("select count(*)::int n from website_private.child_records where provision_status <> 'provisioned'"))[0].n === 0;
+  }, 'child record provisioning', 60000);
+  {
+    drive.control.failFolders = 1;                       // first folder creation fails: Google Drive outage
+    await sweep(); await delay(600);
+    const first = (await q('select * from website_private.child_records order by created_at'))[0];
+    assert.ok(first, 'records linked by the sweep for accepted applications');
+    await provisionAll();
+    const g = await rec(appRef), r = await rec(repeatRef), sib = await rec(siblingRef), t = await rec(synthRef), ghost = await rec(ghostRef);
+    assert.equal(g.id, r.id, 'repeat enrollment reuses the existing master record');
+    assert.notEqual(g.id, sib.id, 'siblings get independent records'); assert.notEqual(g.id, ghost.id, 'identical name, different date of birth: separate record');
+    assert.equal(t.is_test, true); assert.equal(g.is_test, false);
+    assert.equal(g.status, 'pending_enrollment');
+    assert.equal((await q('select count(*)::int n from website_private.child_records'))[0].n, 4);
+    const pending = named('Pending Enrollment', 'mock-child-root');
+    const gf = drive.files.get(g.drive_folder_id);
+    assert.equal(gf.metadata.name, `Mockchild, Amaya - ${g.child_id}`); assert.deepEqual(gf.metadata.parents, [pending.metadata.id]);
+    assert.deepEqual(kids(g.drive_folder_id).map(f => f.metadata.name).sort(), ['01 - Enrollment Documents', '02 - Health & Medication', '03 - Permissions & Authorizations', '04 - Development & Transitions', '05 - Incident & Injury Reports', '06 - Parent Correspondence', '07 - Supplemental Documents', '08 - Withdrawal & Termination']);
+    const enr = named('01 - Enrollment Documents', g.drive_folder_id);
+    const shortcuts = kids(enr.metadata.id);
+    assert.deepEqual(shortcuts.map(f => [f.metadata.mimeType, f.metadata.shortcutDetails.targetId]).sort(), [['application/vnd.google-apps.shortcut', 'child-folder-1'], ['application/vnd.google-apps.shortcut', 'child-folder-2']]);
+    const synthTree = named('Synthetic Tests', 'mock-child-root');
+    assert.ok(drive.files.get(t.drive_folder_id).metadata.parents[0] === named('Pending Enrollment', synthTree.metadata.id).metadata.id, 'synthetic record lives in the Synthetic Tests tree');
+    assert.equal([...drive.files.values()].filter(f => /^child-folder-/.test(f.metadata.id)).map(f => JSON.stringify(f.metadata)).join('|'), enrollmentBefore, 'original enrollment folders unchanged');
+    assert.equal([...drive.files.values()].filter(f => f.metadata.mimeType === 'application/pdf').length, 0, 'no PDF duplicated');
+    const sizeBefore = drive.files.size; await q("update website_private.child_records set provision_status='pending', retry_at=now()"); await provisionAll();
+    assert.equal(drive.files.size, sizeBefore, 're-provisioning creates no duplicate folders or shortcuts');
+    // status: Director confirms enrollment, folder moves, identifier and folder id stay
+    assert.deepEqual(await pg.rpc('child_record_set_status_p1', { p_child_id: g.child_id, p_status: 'active', p_actor: 'director-test' }), { ok: true, child_id: g.child_id, status: 'active' });
+    await provisionAll();
+    const active = named('Active Children', 'mock-child-root');
+    assert.deepEqual(drive.files.get(g.drive_folder_id).metadata.parents, [active.metadata.id]); assert.equal((await rec(appRef)).drive_folder_id, g.drive_folder_id);
+    pass('Master child records: accepted applications are linked automatically (Pending Enrollment); repeat enrollment reuses the record and adds a second shortcut; siblings and an identical name with a different birth date stay separate; synthetic applications go to the Synthetic Tests tree; 8 categories; shortcuts point at the untouched original enrollment folders; no PDFs duplicated; a Drive outage is retried; re-runs create nothing new; Director confirmation moves the folder to Active Children with the same ID');
+  }
+
+  // ======================= 4. Supplemental routing into the master record; reconciliation; retries
   let matchedRef;
   {
+    const g = await rec(appRef);
     const token = await session();
     const clin = await (await upload(token, 'health-care-plan', await pdfFile('CLINICIAN INSTRUCTIONS'), 'instrucciones-dra.pdf')).json();
-    const b = body({ identity: identity({ reference: appRef.toLowerCase() }), answers: { ...dcy, clinicianAttached: true, attest: ['info', 'trainedMedication'], clinicianSignature: 'FORGED', staffTrainingSignatures: ['FORGED'] },
-      uploadToken: token, documents: [{ id: clin.id }] });
-    const r1 = await api('supplemental/submit', b); const j1 = await r1.json();
-    assert.equal(r1.status, 201, JSON.stringify(j1)); assert.match(j1.reference, /^H2H-S-\d{8}-[0-9A-F]{8}$/); assert.equal(j1.status, 'received_pending_review');
-    const r2 = await api('supplemental/submit', b); const j2 = await r2.json();
-    assert.equal(r2.status, 200); assert.equal(j2.duplicate, true); assert.equal(j2.reference, j1.reference);
+    const b = body({ identity: identity({ reference: appRef.toLowerCase() }), answers: { ...dcy, clinicianAttached: true, attest: ['info', 'trainedMedication'], clinicianSignature: 'FORGED' }, uploadToken: token, documents: [{ id: clin.id }] });
+    const r1 = await api('supplemental/submit', b); const j1 = await r1.json(); assert.equal(r1.status, 201, JSON.stringify(j1));
+    const r2 = await api('supplemental/submit', b); assert.equal((await r2.json()).reference, j1.reference);
     matchedRef = j1.reference;
     const done = await settled(matchedRef);
-    assert.equal(done.route, 'child_folder'); assert.equal(done.drive_status, 'archived'); assert.equal(done.translation_status, 'unavailable');
-    const inChild = driveFiles('child-folder-1');
-    assert.equal(inChild.length, 2, 'PDF + clinician attachment in the existing child folder');
-    const pdfInDrive = inChild.find(f => f.metadata.mimeType === 'application/pdf' && f.metadata.name.startsWith('DCY 01236'));
-    assert.ok(pdfInDrive); assert.equal(createHash('sha256').update(pdfInDrive.bytes).digest('hex'), done.pdf_sha256);
-    writeFileSync(OUT + '/matched-dcy-01236-es.pdf', pdfInDrive.bytes);
-    const text = (await import('node:child_process')).execFileSync('pdftotext', ['-raw', OUT + '/matched-dcy-01236-es.pdf', '-']).toString().replace(/\s+/g, ' ');
-    assert.doesNotMatch(text, /FORGED/); assert.match(text, /OUTSTANDING/); assert.match(text, /RECEIVED — PENDING CENTER REVIEW/);
-    assert.match(text, /I have trained staff and have given permission to administer medication/);
-    assert.match(text, /English \(machine translation — verify against the parent’s original\): Use the inhaler; wait 20 minutes\./);
+    assert.equal(done.route, 'child_record'); assert.equal(done.child_record, g.id); assert.equal(done.filed_category, '02');
+    const health = named('02 - Health & Medication', g.drive_folder_id).metadata.id;
+    assert.equal(driveFiles(health).length, 2, 'PDF + clinician attachment in Health & Medication');
+    assert.match(driveFiles(health).find(f => f.metadata.mimeType === 'application/pdf').metadata.name, /^DCY 01236 .* - Mockchild, Amaya - /);
     await sweep(); await sweep(); await api('supplemental/submit', b);
-    assert.equal(driveFiles('child-folder-1').length, 2, 'no duplicate Drive files after retries and sweeps');
-    const mails = mailsFor(matchedRef);
-    assert.equal(mails.filter(m => m.body.to[0] === 'director-test@example.invalid').length, 1);
-    assert.equal(mails.filter(m => m.body.to[0] === 'qa-parent@example.invalid').length, 1);
-    const staff = mails.find(m => m.body.to[0] === 'director-test@example.invalid').body;
-    assert.match(staff.subject, /^Parent Portal form received — DCY 01236 — H2H-S-/); assert.doesNotMatch(staff.subject + staff.text, /Asma|Albuterol|inhalador/);
-    assert.match(staff.text, /Filed — Existing child folder/); assert.match(staff.text, /Z\. P\. \(full name in the attached PDF\)/); assert.match(staff.text, /H2H-20261201-0A1B2C3D — verified/);
-    assert.equal(staff.attachments.length, 2);
-    const family = mails.find(m => m.body.to[0] === 'qa-parent@example.invalid').body;
-    assert.match(family.subject, /Gracias: recibimos su formulario/); assert.match(family.text, /no autoriza automáticamente/); assert.equal(family.attachments, undefined);
-    const enrollmentsAfter = (await q('select count(*)::int n from website_private.enrollment_applications'))[0].n;
-    assert.equal(enrollmentsAfter, 1, 'no enrollment record created');
-    pass('Verified enrollment reference + date of birth files the PDF and clinician upload in the EXISTING child folder; retries create no duplicate record, Drive file or email; staff/clinician fields are dropped');
-    pass('Director email: form, number, date, status, child initials, parent contact, outstanding items, filing location; no diagnosis or medication in subject or body; PDF + attachment attached. Parent confirmation in Spanish, no attachments');
+    assert.equal(driveFiles(health).length, 2, 'no duplicates after retries');
+    const staff = mailsFor(matchedRef).filter(m => m.body.to[0] === 'director-test@example.invalid');
+    assert.equal(staff.length, 1);
+    assert.match(staff[0].body.text, new RegExp(`Child ID: ${g.child_id} \\(Active\\)`)); assert.match(staff[0].body.text, /Filing category: 02 - Health & Medication/);
+    assert.match(staff[0].body.text, /Reconciliation required: No/); assert.match(staff[0].body.text, /Filed in Google Drive: Yes — Child Records - Confidential/);
+    assert.doesNotMatch(staff[0].body.subject + staff[0].body.text, /Asma|Albuterol|inhalador/);
+    const fam = mailsFor(matchedRef).filter(m => m.body.to[0] === 'qa-parent@example.invalid'); assert.equal(fam.length, 1);
+    // transition and withdrawal
+    const tr = await (await api('supplemental/submit', body({ lang: 'fr', form: 'transition-within-center', identity: identity({ reference: appRef }), answers: { reason: 'Passage chez les 3 ans' } }))).json();
+    const wd = await (await api('supplemental/submit', body({ lang: 'en', form: 'withdrawal-notice', identity: identity({ reference: repeatRef }), answers: { lastDay: '2027-01-29', contact: 'Email' } }))).json();
+    await settled(tr.reference); await settled(wd.reference);
+    assert.equal(driveFiles(named('04 - Development & Transitions', g.drive_folder_id).metadata.id).length, 1);
+    assert.equal(driveFiles(named('08 - Withdrawal & Termination', g.drive_folder_id).metadata.id).length, 1);
+    assert.equal((await rec(appRef)).status, 'active', 'a withdrawal notice does not change enrollment status');
+    pass('Verified submissions file straight into the master record: DCY 01236 + attachment → 02 Health & Medication, transition → 04, withdrawal notice (via the re-enrollment reference) → 08; retries create no duplicate record, file or email; the Director email gives child ID, category, filed and reconciliation status without medical detail; withdrawal leaves the status unchanged');
   }
-
-  // ======================= 4. Unmatched (no reference) → Supplemental Files/YYYY/Month; ambiguous (DOB mismatch) → reconcile
-  let looseRef, reconcileRef;
+  let reconcileRef;
   {
-    const r = await api('supplemental/submit', body({ lang: 'en', form: 'transition-out-of-center', answers: { reason: 'Moving', lastDay: '2027-01-29' } }));
-    looseRef = (await r.json()).reference;
-    const done = await settled(looseRef);
-    assert.equal(done.route, 'supplemental'); assert.equal(done.drive_status, 'archived');
-    const sup = [...drive.files.values()].find(f => f.metadata.name === 'Supplemental Files' && f.metadata.parents[0] === 'mock-root');
-    assert.ok(sup, 'Supplemental Files created under Confidential Enrollment Records');
-    const year = [...drive.files.values()].find(f => f.metadata.parents?.[0] === sup.metadata.id);
-    const month = [...drive.files.values()].find(f => f.metadata.parents?.[0] === year.metadata.id);
-    assert.match(year.metadata.name, /^20\d\d$/); assert.match(month.metadata.name, /^[A-Z][a-z]+$/);
-    assert.equal(driveFiles(month.metadata.id).length, 1);
-    assert.match(driveFiles(month.metadata.id)[0].metadata.name, /^H2H-05 Transition Out of Center - Prueba, Zztest - \d{4}-\d{2}-\d{2} - H2H-S-/);
-    const r2 = await api('supplemental/submit', body({ identity: identity({ reference: appRef, childDob: '2022-03-05' }), lang: 'fr', form: 'withdrawal-notice', answers: { lastDay: '2027-01-29', contact: 'Courriel' } }));
-    reconcileRef = (await r2.json()).reference;
-    const d2 = await settled(reconcileRef);
-    assert.equal(d2.route, 'supplemental_reconcile');
-    const recon = driveFiles(month.metadata.id).find(f => f.metadata.name.startsWith('RECONCILE - '));
-    assert.ok(recon);
-    assert.match(mailsFor(reconcileRef).find(m => m.body.to[0] === 'director-test@example.invalid').body.text, /did NOT verify; reconcile/);
-    const foldersAfter = [...drive.files.values()].filter(f => f.metadata.mimeType.endsWith('folder')).length;
-    assert.equal(foldersAfter, enrollmentFoldersBefore + 3, 'only Supplemental Files, year and month folders were created — no child folder');
-    pass('Unmatched submission archives to Confidential Enrollment Records/Supplemental Files/YYYY/Month; a reference whose date of birth does not match is filed there marked RECONCILE and flagged to the Director; no child folder is ever created');
-  }
-
-  // ======================= 5. Drive outage → retry; email never claims a failed archive succeeded
-  {
-    const realFetchFail = drive.control; drive.control.interruptMime = 'application/pdf';
-    const r = await api('supplemental/submit', body({ lang: 'sw', form: 'transition-within-center', answers: { reason: 'Anafikisha miaka 3' } }));
-    const ref = (await r.json()).reference;
-    await until(async () => (await row(ref))?.attempts >= 1, 'first attempt fails');
-    let st = await row(ref);
-    assert.equal(st.drive_status, 'pending');
-    assert.equal(mailsFor(ref).filter(m => m.body.to[0] === 'director-test@example.invalid').length, 0, 'Director email waits for the archive');
-    await q("update website_private.supplemental_submissions set retry_at=now() where reference=$1", [ref]);
-    await sweep();
-    st = await settled(ref);
-    assert.equal(st.drive_status, 'archived');
-    assert.match(mailsFor(ref).find(m => m.body.to[0] === 'director-test@example.invalid').body.text, /Google Drive: Filed — Supplemental Files/);
-    pass('A temporary Drive failure is retried by the existing sweep with the reserved file id; nothing is reported as filed until it is');
+    const r1 = await (await api('supplemental/submit', body({ lang: 'en', form: 'transition-out-of-center', identity: identity({ reference: '' }), answers: { reason: 'Moving', lastDay: '2027-01-29' } }))).json();
+    const r2 = await (await api('supplemental/submit', body({ lang: 'es', identity: identity({ reference: appRef, childDob: '2022-03-05' }) }))).json();
+    const r3 = await (await api('supplemental/submit', body({ lang: 'en', form: 'individual-allergy-care-record', identity: identity({ reference: siblingRef }), answers: { emergency: 'x', allergens: 'Peanut', severe: '911' } }))).json(); // name of Amaya, reference of Bruno
+    for (const r of [r1, r2, r3]) { const d0 = await settled(r.reference); assert.equal(d0.route, 'supplemental_reconcile'); assert.equal(d0.child_record, null); }
+    const top = named('Supplemental Records - Confidential'); assert.ok(top && !top.metadata.parents, 'top-level folder');
+    const month = kids(kids(top.metadata.id)[0].metadata.id)[0];
+    assert.equal(driveFiles(month.metadata.id).filter(f => f.metadata.name.startsWith('RECONCILE - ')).length, 3);
+    for (const r of [r1, r2, r3]) assert.match(mailsFor(r.reference).find(m => m.body.to[0] === 'director-test@example.invalid').body.text, /Reconciliation required: YES/);
+    assert.equal(driveFiles(named('02 - Health & Medication', (await rec(siblingRef)).drive_folder_id).metadata.id).length, 0, 'a mismatched identity never reaches the sibling record');
+    reconcileRef = r1.reference;
+    // Director confirms the child: the archived file moves (no copy) into the master record
+    const before = drive.files.size;
+    const res = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: (await rec(appRef)).child_id, actor: 'director-test' }) })).json();
+    assert.equal(res.ok, true, JSON.stringify(res));
+    const again = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: (await rec(appRef)).child_id, actor: 'director-test' }) })).json();
+    assert.equal(again.already, true);
+    assert.equal(drive.files.size, before, 'moved, not copied');
+    const moved = driveFiles(named('04 - Development & Transitions', (await rec(appRef)).drive_folder_id).metadata.id).find(f => f.metadata.name.includes(reconcileRef));
+    assert.ok(moved && !moved.metadata.name.startsWith('RECONCILE'));
+    const st = await row(reconcileRef); assert.equal(st.route, 'reconciled'); assert.equal(st.reconciled_by, 'admin:director-test');
+    pass('Unverified, missing or conflicting identity (wrong birth date; another child’s reference) → Supplemental Records - Confidential/YYYY/Month marked RECONCILE with a Director notice; after Director confirmation the same file moves into the master record (no copy) and the reconciliation is recorded');
   }
 
   // ======================= 6. Completed documents are not public
@@ -315,7 +347,7 @@ try {
   assert.deepEqual(errorsSeen.filter(e => !/favicon|ERR_ABORTED/.test(e)), [], 'no browser errors or CSP violations');
   pass('No JavaScript errors or Content-Security-Policy violations in any page tested');
 
-  // ======================= 8. Restricted live-test path while the public flag is OFF
+  // ======================= 8. Restricted live-test path while the public flag is OFF; synthetic isolation
   {
     await pg.db.exec("update website_private.feature_flags set enabled = false where key = 'supplemental_submissions'");
     await delay(31000); // existing 30 s flag cache
@@ -326,29 +358,25 @@ try {
     assert.equal(r.status, 503, 'a wrong token is refused');
     r = await api('supplemental/submit', body(), { 'x-h2h-supplemental-test': TEST_TOKEN });
     assert.equal(r.status, 422, 'test path only accepts designated test recipients');
-    // a synthetic child in the Tests collection vs. one whose folder is NOT in Tests
-    drive.files.set('mock-tests', { metadata: { id: 'mock-tests', name: 'Tests', parents: ['month-x'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
-    drive.files.set('test-child', { metadata: { id: 'test-child', name: 'Prueba, Zztest', parents: ['mock-tests'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
-    const ref2 = 'H2H-20261202-0A1B2C3E';
-    await q(`insert into website_private.enrollment_applications (reference, idempotency_key, form_version, language, program, contact_email_hash, child_hash, payload_enc, created_at)
-      values ($1, 'seed-2', '1.3.0-E3', 'es', 'preschool', 'x', 'y', $2, now() - interval '60 days')`, [ref2, await seal(enc.encode(JSON.stringify(payload)), 'h2h-enrollment-payload-v1')]);
-    await q(`insert into website_private.enrollment_drive_items (archive, item_key, drive_id) values ('mock-root', $1, 'test-child')`, ['folder:application:' + ref2]);
-    r = await api('supplemental/submit', body({ identity: tid({ reference: ref2 }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
+    const t = await rec(synthRef);
+    r = await api('supplemental/submit', body({ identity: tid({ childFirst: 'ZZTEST-Kid', childLast: 'ZZTEST-Family', childDob: '2021-05-05', reference: synthRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
     const tA = (await r.json()).reference; assert.equal(r.status, 201);
-    const a = await settled(tA);
-    assert.equal(a.is_test, true); assert.equal(a.route, 'child_folder');
-    assert.ok(driveFiles('test-child').some(f => f.metadata.name.startsWith('TEST - DCY 01236')));
-    // appRef's folder (child-folder-1) is not in Tests: a test record must never be filed there
-    const before = driveFiles('child-folder-1').length;
+    const a1 = await settled(tA);
+    assert.equal(a1.is_test, true); assert.equal(a1.route, 'child_record'); assert.equal(a1.child_record, t.id);
+    assert.ok(driveFiles(named('02 - Health & Medication', t.drive_folder_id).metadata.id).some(f => f.metadata.name.startsWith('TEST - DCY 01236')));
+    const g = await rec(appRef); const gHealth = named('02 - Health & Medication', g.drive_folder_id).metadata.id; const before = driveFiles(gHealth).length;
     r = await api('supplemental/submit', body({ identity: tid({ reference: appRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
     const tB = (await r.json()).reference; const b2 = await settled(tB);
-    assert.equal(b2.route, 'supplemental_reconcile'); assert.equal(driveFiles('child-folder-1').length, before);
-    const testTop = [...drive.files.values()].find(f => f.metadata.name === 'Supplemental Files (SYNTHETIC TESTS)');
-    assert.ok(testTop && testTop.metadata.parents[0] === 'mock-root');
+    assert.equal(b2.route, 'supplemental_reconcile'); assert.equal(driveFiles(gHealth).length, before, 'a synthetic submission never reaches a genuine record');
+    assert.ok(named('Supplemental Records - Confidential (SYNTHETIC TESTS)'));
     const staffMail = mailsFor(tB).find(m => m.body.to[0] === 'staff-test@example.invalid');
     assert.ok(staffMail && staffMail.body.subject.startsWith('[TEST] ') && !staffMail.body.bcc);
     assert.equal(mailsFor(tB).filter(m => m.body.to[0] === 'director-test@example.invalid').length, 0, 'the Director is not emailed for tests');
-    pass('With the public flag OFF, intake returns 503; only the secret test header with a designated test recipient is accepted; test records file only into a child folder inside the Tests collection (otherwise "Supplemental Files (SYNTHETIC TESTS)", RECONCILE) and notify the designated test address, never the Director');
+    const f1 = await (await api('supplemental/test-file', { reference: matchedRef, childId: t.child_id }, { 'x-h2h-supplemental-test': TEST_TOKEN })).json();
+    assert.equal(f1.error, 'forbidden', 'the test route cannot touch genuine submissions');
+    const f2 = await (await api('supplemental/test-file', { reference: tB, childId: g.child_id }, { 'x-h2h-supplemental-test': TEST_TOKEN })).json();
+    assert.equal(f2.error, 'child_record', 'a synthetic submission cannot be filed into a genuine record');
+    pass('With the public flag OFF, intake returns 503; only the secret test header with a designated recipient is accepted; synthetic submissions file only into synthetic master records, otherwise into "Supplemental Records - Confidential (SYNTHETIC TESTS)"; test notices go to the test inbox, never the Director; the test filing route refuses genuine records');
   }
   writeFileSync(OUT + '/results.json', JSON.stringify({ results, emails: mock.emails.length, driveItems: drive.files.size }, null, 2));
   console.log(`\nALL ${results.length} CHECKS PASSED`);

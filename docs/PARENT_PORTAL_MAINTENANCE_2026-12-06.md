@@ -49,10 +49,10 @@ Branch: `maint/parent-portal-2026-12-06`. All commits carry `[skip netlify]`.
 
 Every document with a parent signature, acknowledgment, permission, request or completed form has an electronic form; no applicable document was omitted. Not created (no existing approved source document in the portal): emergency-contact update form, standalone allergy action plan, tuition schedule acknowledgment.
 
-## 4. Google Drive routing (actual capability)
+## 4. Google Drive routing (superseded by §10 — master child records)
 
-- **Existing child folder** — only when the parent enters the enrollment reference and the server decrypts that application and finds the same date of birth and the same child name, and the existing archive has reserved that application's child folder (`folder:application:<reference>`). The folder is re-verified as owner-only, unshared and untrashed before use. Name alone is never used.
-- **Fallback** — `Confidential Enrollment Records/Supplemental Files/<YYYY>/<Month>` (Eastern Time), created once, reused, never a child folder. Filename carries form, child last/first name, date and submission number. If the reference does not verify (wrong DOB, different name, unknown reference) the file is prefixed `RECONCILE - ` and the Director email says so.
+- **Verified** — the parent's enrollment reference decrypts to an application with the same date of birth and the same child name, and that application is linked to a master child record → the PDF and attachments go straight into that record's category folder (§10). Name alone is never used.
+- **Unverified, missing or conflicting identity** → `Supplemental Records - Confidential/<YYYY>/<Month>` (Eastern Time; top level of the archive account's Drive), filename prefixed `RECONCILE - `, Director emailed. After the Director confirms the child, the admin action `supplemental-file` **moves** the same files (no copy) into the record and logs who reconciled it.
 - Retries reuse reserved Drive file IDs, so an interrupted upload never makes a second copy. Folder IDs and match results are never returned to the browser.
 
 ## 5. Email
@@ -65,8 +65,8 @@ Director (existing recipients, BCC unchanged): subject `Parent Portal form recei
 | --- | --- |
 | `supplemental-e2e.mjs` (real Edge Function under Deno, real migrations in PGlite, mocked Resend/Drive/Storage, built site in Chrome) | **13/13 PASS** |
 | `supplemental-pdf.test.mjs` (8 forms × 5 languages × online/upload, mixed scripts, no missing glyphs, forged staff/clinician fields refused) | **80/80 PASS** |
-| `sibling-e2e.mjs` (enrollment, sibling, uploads, PDFs, Drive, parent access) incl. new D-02 check | **13/13 PASS**; the D-02 check fails against the pre-fix `app.js` (control run) |
-| `check-i18n`, `core.test` (36), `dcy-01234-spa`, `check-server-parity`, `translation.test`, `drive-archive.test` (5) | PASS |
+| `sibling-e2e.mjs` (enrollment, sibling, uploads, PDFs, Drive, parent access) incl. new D-02 check and master child records | **14/14 PASS**; the D-02 check fails against the pre-fix `app.js` (control run) |
+| `check-i18n`, `core.test` (36), `dcy-01234-spa`, `check-server-parity`, `translation.test`, `drive-archive.test` (6) | PASS |
 | `pdf-coverage.mjs`, `dcy-01234.mjs` | Fail identically on the untouched baseline (inherited, environment page-count/font) |
 | `e2e-v130.mjs` | Fails at test 10 (`409 !== 422`) identically on the untouched baseline (inherited legacy fixture) |
 | `deno check index.ts` | PASS |
@@ -89,14 +89,50 @@ Acceptance items 1–18: 1, 2, 4 (PDF text), 5–11, 12, 13, 14 (mocked Resend),
 - Pre-existing, not in scope: Spanish/other handbook card metadata shows v2.6 while the edition is v2.7 (audit D-01).
 - Retention for supplemental records follows the existing enrollment retention policy (no new repository); confirm the 12-month / 1-year schedules are configured in the existing process.
 
-## 9. Production backend authorization — status (2026-12-06, 15:12 ET directive)
+## 9. Production backend status (updated 2026-12-06, 15:55 ET)
 
-**Baseline confirmed (read-only):**
-- `submit-enrollment` production **v38** (`ezbr_sha256 2953d9fa…5e90`, JWT on) is byte-identical to `fcdac33` (42/42 files). Rollback source = `fcdac33:supabase/functions/submit-enrollment`.
-- Published website `assets/enrollment/app.js` = `fcdac33`; `/parent-portal/forms/` returns 404 (new portal not published).
-- Production migration history matches the repository through `enrollment_drive_supporting_documents` (`20261205031042`). The only pending migration is `20261206150000_supplemental_submissions` (additive; flag created OFF).
-- Synthetic test child for Test A: `H2H-20261204-AB94A63D` (ZZTEST-Joaquín, Spanish), child folder `1lspromd…` inside the verified December `Tests` collection `1LUScZWk…`. Designated test recipient `justin.landes+zztest@gmail.com`.
+- Migration `20261206150000_supplemental_submissions` **applied** (production version `20261206202639`); flag `supplemental_submissions` = **OFF**.
+- `submit-enrollment` **v39** live (stub pinned to `0e00d93`, JWT on). Smoke: GET 405, stale intake 409, financial status 200, public supplemental 503, wrong test token 503, foreign origin 403, no JWT 401.
+- Secret `H2H_SUPPLEMENTAL_TEST_TOKEN`: the MCP tool refused to store it ("Storing keys is paused"); waiting for management to save it in the Supabase dashboard. Live Tests A–D wait on that. Rotate the token after acceptance (it was shown in chat).
+- Rollback: redeploy the stub pinned to `fcdac33` (= v38). Migrations are additive and stay.
 
-**Candidate change for restricted live testing (commit after `a532b00`):** with the public flag OFF, intake returns 503. A request carrying `x-h2h-supplemental-test` equal to the Supabase secret `H2H_SUPPLEMENTAL_TEST_TOKEN` (≥32 chars) is accepted only for addresses in `H2H_SUPPLEMENTAL_TEST_RECIPIENTS` (default the designated test address). Test records (`is_test`) may use a child folder only if it sits inside the Tests collection; otherwise they go to `Supplemental Files (SYNTHETIC TESTS)/YYYY/Month` marked RECONCILE, filenames start `TEST - `, and the admin notice goes to `H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL` (default `tohearts25@gmail.com`) with a `[TEST]` subject — never the Director. Local: supplemental e2e 14/14, enrollment/sibling e2e 13/13.
+## 10. Confidential master child records (management directive 2026-12-06, 15:40 ET) — built and tested locally, NOT yet in production
 
-**Not yet done:** applying the migration to production was refused by this session's permission control, so no production change has been made. Edge Function deployment, the test secret and live Tests A–D wait on that approval.
+**Drive structure** (root `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0`, management-created, owner-only):
+
+```
+Child Records - Confidential/
+  Pending Enrollment/ | Active Children/ | Former Children/
+    <Last>, <First> - H2H-C-XXXXXXXX/
+      01 - Enrollment Documents        ← Drive shortcut(s) "Original enrollment record - <reference>" → original enrollment folder
+      02 - Health & Medication         ← DCY 01236, Individual Allergy Care Record
+      03 - Permissions & Authorizations← Parent Handbook acknowledgment
+      04 - Development & Transitions   ← H2H transition forms (into / within / out of center)
+      05 - Incident & Injury Reports
+      06 - Parent Correspondence
+      07 - Supplemental Documents      ← any parent form without a specific category
+      08 - Withdrawal & Termination    ← withdrawal notice, review request
+  Synthetic Tests/  (same layout; synthetic records only)
+```
+
+**Identity.** Child ID `H2H-C-` + 8 hex, never reused or changed. A child is matched by a keyed HMAC of normalized first name, last name (case, spaces, hyphens and apostrophes ignored) and exact date of birth. One match → reuse the record (returning child: a second enrollment shortcut is added); siblings and children who share a name but not a birth date get their own records; more than one possible match, or missing identity data → **no record**, the Director is emailed to decide (`child_record_exceptions`). Synthetic applications (child first or last name beginning `ZZTEST`) can only create records in `Synthetic Tests`; a synthetic submission can never be filed into a genuine record.
+
+**New enrollments.** Every accepted genuine application submitted after the `child_records` flag is turned on gets or reuses a record in **Pending Enrollment** automatically (at submit time, with the 10-minute sweep as the safety net). An application never makes a child Active. The existing Director enrollment email carries a `Master child record` line (ID, status, Drive folder state). Drive problems never block or lose an enrollment: provisioning retries with back-off (2 min → 12 h, 12 attempts) and emails the Director if it still fails. Applications submitted before the flag time are not linked (they are test records) — except Love, Elle'Grace, registered explicitly (below). Original enrollment folders and PDFs are never moved, copied, renamed or re-shared; only a shortcut is added.
+
+**Staff procedure — status change** (same child ID, same folder; the folder is moved between status folders):
+- Director confirms enrollment: `select public.child_record_set_status_p1('H2H-C-XXXXXXXX','active','director:<name>');`
+- Child leaves: same call with `'former'`. Or the admin action `child-record-status` (`{action, childId, status, actor}`).
+- Ambiguous match email → link explicitly with admin action `child-record-register` (`{reference, status, actor}`); misfiled supplemental → `supplemental-file` (`{reference, childId, actor}`).
+
+**Folder names (management convention, 15:50 ET).** Approved names: `Enrollment Records - Confidential` (ID `1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M`), `Child Records - Confidential` (ID `1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0`), `Supplemental Records - Confidential` and `Supplemental Records - Confidential (SYNTHETIC TESTS)` (not yet created; created on first use with the new names). The code identifies each root by **ID** and accepts the approved name and, during the switchover, the previous name. The folders are renamed in place in the Drive web UI by the owner (the Drive connector is refused: `canEdit: false`), which keeps IDs, contents, shortcuts and sharing. **Order matters:** the live v39 function checks the exact old name `Confidential Enrollment Records`; rename only after the new function version is live, or enrollment archiving pauses until it is.
+
+**Database requirement (documented before applying).** Migration `20261206220000_child_records.sql` (additive; no existing row is changed):
+- Why: Drive cannot safely hold the child↔folder association. The stable child ID, its Drive folder ID, the keyed match value, the application links, retry state and Director exceptions must survive retries and concurrent sweeps — the same pattern as the existing `enrollment_drive_items` reservations.
+- Adds tables `child_records`, `child_record_applications`, `child_record_exceptions` (RLS on, service role only, no PII in clear — names stay inside the encrypted application payload); flag `child_records` (OFF); columns `child_record`, `filed_category`, `reconciled_by/at` on `supplemental_submissions` and routes `child_record`/`reconciled`; service-role RPCs `child_record_*_p1` with an advisory lock so two sweeps can never create two records for one child.
+- Rollback: flag OFF stops all linking; tables are left in place.
+
+**Go-live steps (need approval):** (1) apply the migration; (2) deploy `submit-enrollment` v40 pinned to the release commit, JWT on; (3) `child_record_register_p1('H2H-20261204-5E4C1FEB','pending_enrollment',false,'management-2026-12-06')` — Love, Elle'Grace, Pending Enrollment, shortcut to her enrollment folder `1Fm84yUNF3s8g7q2oRu9AShiwcvQ4XA8d`; (4) turn `child_records` ON; (5) verify in Drive; (6) management renames the two root folders.
+
+**Known risk.** The archive credential is a `drive.file` grant, which normally cannot see folders created by hand in Drive. If provisioning reports the root as not found, management must grant the app access to that one folder (open it with the app via the Google Picker, or re-authorize). Sharing will not be broadened and no duplicate root will be created.
+
+**Local acceptance (synthetic data, mocked Drive/Resend):** `supplemental-e2e.mjs` 13/13 (single child, repeat enrollment reuse + second shortcut, siblings, same name/different DOB, synthetic isolation, 8 categories, shortcut targets, no PDF duplication, Drive outage → retry → recovery, idempotent re-runs, Pending → Active move with same ID, filing into 02/04/08, retries without duplicates, Director email fields, RECONCILE for wrong DOB / missing reference / another child's reference, move-not-copy reconciliation, restricted test path); `sibling-e2e.mjs` 14/14 (every website enrollment incl. siblings and twins gets its own record, shortcut and email line — run with the old folder names, proving the switchover); `drive-archive.test` 6/6 (approved and previous root names accepted for the same ID, any other name refused); `supplemental-pdf` 80/80; `deno check` PASS.

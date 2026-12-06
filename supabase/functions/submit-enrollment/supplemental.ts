@@ -5,6 +5,7 @@ import * as SF from "./supplemental-forms.mjs";
 import { buildSupplementalPdf, supplementalFilename } from "./supplemental-pdf.mjs";
 import { validateTranslation } from "./translation.mjs";
 import { TYPES } from "./file-check.mjs";
+import { CATEGORIES, FORM_CATEGORY, STATUS_LABEL } from "./child-records.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -26,6 +27,7 @@ export type SupplementalDeps = {
   // child folders only inside the verified Tests collection, and a separately named fallback folder.
   testToken: () => string; testRecipients: () => string[]; testStaffEmail: () => string; testCollection: () => string | null;
   safeEqual: (a: string, b: string) => boolean;
+  child: { categoryFolder: (record: Any, category: string) => Promise<string> }; reconcileRoot: () => string | null;
 };
 
 const AAD = "h2h-supplemental-payload-v1";
@@ -111,27 +113,20 @@ export function createSupplemental(d: SupplementalDeps) {
     const set = async (o: Record<string, unknown>) => { Object.assign(patch, o); Object.assign(row, o); await d.rpc("supplemental_update_p1", { p_id: row.id, p_patch: o }); };
     let failed = false;
     try {
-      // 1. Routing: an existing child folder only through a server-verified enrollment reference AND matching date of birth.
+      // 1. Routing: a master child record only through a server-verified enrollment reference + legal name + date of birth,
+      //    a provisioned record in the same partition (synthetic tests never reach genuine records and vice versa).
       if (row.route === "pending") {
-        let route = "supplemental", matched: string | null = null;
+        let route = "supplemental_reconcile", matched: string | null = null, child: string | null = null;
         if (p.identity.reference) {
           const app = await d.enrollmentPayload(p.identity.reference);
-          if (!app || app.answers?.["c.dob"] !== p.identity.childDob) route = "supplemental_reconcile";
-          else if (norm(app.answers?.["c.last"]) !== norm(p.identity.childLast) || norm(app.answers?.["c.first"]) !== norm(p.identity.childFirst)) { route = "supplemental_reconcile"; matched = app.id; }
-          else {
+          if (app && app.answers?.["c.dob"] === p.identity.childDob) {
             matched = app.id;
-            const root = d.driveRoot();
-            const folder = root ? await d.rpc("supplemental_child_folder_p1", { p_archive: root, p_application_reference: p.identity.reference }) : null;
-            route = folder ? "child_folder" : "supplemental";
-            if (folder && row.is_test) {
-              const collection = d.testCollection();
-              let inTests = false;
-              try { inTests = Boolean(collection) && (await d.drive().folderParents(folder)).includes(collection); } catch { inTests = false; }
-              if (!inTests) route = "supplemental_reconcile"; // a synthetic record never enters a real child's folder
-            }
+            const sameName = norm(app.answers?.["c.last"]) === norm(p.identity.childLast) && norm(app.answers?.["c.first"]) === norm(p.identity.childFirst);
+            const rec = sameName ? await d.rpc("child_record_get_p1", { p_application: app.id }) : null;
+            if (rec?.id && rec.is_test === Boolean(row.is_test)) { route = "child_record"; child = rec.id; }
           }
         }
-        await set({ route, ...(matched ? { matched_application: matched } : {}) });
+        await set({ route, ...(matched ? { matched_application: matched } : {}), ...(child ? { child_record: child, filed_category: FORM_CATEGORY[p.formId] ?? "07" } : {}) });
       }
       // 2. English machine translation of free text (non-English online submissions), through the configured adapter only.
       const translations: Record<string, string> = {};
@@ -158,7 +153,10 @@ export function createSupplemental(d: SupplementalDeps) {
         try { name = d.safeName(new TextDecoder().decode(await d.unseal(keys, d.unb64(doc.filename_enc), "h2h-doc-name-v1"))); } catch { /* keep generic */ }
         attachments.push({ ...doc, name });
       }
-      const routeLabel: string = ({ child_folder: "Existing child folder (verified enrollment reference and date of birth)", supplemental: "Supplemental Files", supplemental_reconcile: "Supplemental Files — flagged for Director reconciliation" } as Record<string, string>)[row.route as string] ?? "Pending";
+      const childRec = row.child_record ? await d.rpc("child_record_get_p1", { p_application: row.matched_application }) : null;
+      const category = CATEGORIES[row.filed_category ?? FORM_CATEGORY[p.formId] ?? "07"];
+      const routeLabel: string = row.route === "child_record" && childRec ? `Child Records - Confidential — ${childRec.child_id} (${STATUS_LABEL[childRec.status]}) / ${category}`
+        : "Supplemental Records - Confidential — RECONCILE (Director review required)";
       let pdf: Uint8Array | null = null;
       if (row.pdf_status !== "generated") {
         const fonts = await d.pdfFonts([p.identity, p.answers, translations]);
@@ -181,15 +179,15 @@ export function createSupplemental(d: SupplementalDeps) {
         if (bytes.length !== doc.bytes || await d.sha256Hex(bytes) !== doc.sha256) throw new Error("Supplemental attachment integrity");
         return bytes;
       };
-      const filename = (row.is_test ? "TEST - " : "") + supplementalFilename({ form, reference: row.reference, childLast: p.identity.childLast, childFirst: p.identity.childFirst, submittedAt: p.submittedAt, reconcile: row.route === "supplemental_reconcile" });
+      const filename = (row.is_test ? "TEST - " : "") + supplementalFilename({ form, reference: row.reference, childLast: p.identity.childLast, childFirst: p.identity.childFirst, submittedAt: p.submittedAt, reconcile: row.route !== "child_record" });
       const docName = (doc: Any, i: number) => `${row.reference} - ${form.code} - attachment ${i + 1} (${doc.id}).${TYPES[doc.mime as keyof typeof TYPES][0]}`;
-      // 4. Google Drive: existing child folder, or the centralized Supplemental Files/YYYY/Month folder. Never a new child folder.
+      // 4. Google Drive: the child's category folder, or Supplemental Records - Confidential/YYYY/Month (RECONCILE). Never a new child record.
       if (row.drive_status === "pending") {
         const root = d.driveRoot();
         if (!root) await set({ drive_status: "disabled" });
         else {
           try {
-            await archive(row, p, root, filename, docName, loadPdf, loadDoc, set);
+            await archive(row, p, root, filename, docName, loadPdf, loadDoc, childRec);
             await set({ drive_status: "archived" });
           } catch (e) { failed = true; console.error("Supplemental Drive archive retry:", e instanceof Error ? e.message.slice(0, 120) : "error"); }
         }
@@ -204,7 +202,7 @@ export function createSupplemental(d: SupplementalDeps) {
           if (size > budget) { withheld.push(docName(doc, i)); continue; }
           files.push({ filename: docName(doc, i), content: d.b64(await loadDoc(doc)) }); budget -= size;
         }
-        const msg = staffMessage(form, row, p, routeLabel, attachments.length, withheld);
+        const msg = staffMessage(form, row, p, routeLabel, attachments.length, withheld, childRec);
         const to = row.is_test ? { to: [d.testStaffEmail()] } : { to: [cfg.director], bcc: cfg.bcc ? [cfg.bcc] : undefined };
         const r = await d.sendResend(cfg, { from: cfg.from, ...to, reply_to: p.identity.parentEmail, subject: (row.is_test ? "[TEST] " : "") + msg.subject, text: (row.is_test ? "SYNTHETIC ACCEPTANCE TEST — not a real family.\n\n" : "") + msg.text, html: msg.html, attachments: files }, "supp-staff-" + row.reference);
         if (r.ok) await set({ staff_email_status: "sent", staff_email_id: r.id }); else { failed = true; if (row.attempts + 1 >= MAX_ATTEMPTS) await set({ staff_email_status: "failed" }); }
@@ -228,54 +226,71 @@ export function createSupplemental(d: SupplementalDeps) {
     }
   }
 
-  async function archive(row: Any, p: Any, root: string, filename: string, docName: (doc: Any, i: number) => string, loadPdf: () => Promise<Uint8Array>, loadDoc: (doc: Any) => Promise<Uint8Array>, set: (o: Record<string, unknown>) => Promise<void>) {
+  // Supplemental items are reserved in the enrollment archive namespace (stable IDs across retries and reconciliation).
+  async function archive(row: Any, p: Any, root: string, filename: string, docName: (doc: Any, i: number) => string, loadPdf: () => Promise<Uint8Array>, loadDoc: (doc: Any) => Promise<Uint8Array>, childRec: Any) {
     const drive = d.drive();
     const reserve = (key: string, id: string | null) => d.rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: key, p_id: id });
     const stable = async (key: string) => await reserve(key, null) ?? await reserve(key, await drive.generateId());
-    let destination: string | null = null;
-    if (row.route === "child_folder") {
-      const child = await d.rpc("supplemental_child_folder_p1", { p_archive: root, p_application_reference: p.identity.reference });
-      try {
-        if (child) {
-          await drive.verifyFolder({ id: child });
-          if (row.is_test && !(await drive.folderParents(child)).includes(d.testCollection())) throw new Error("not a test folder");
-          destination = child;
-        }
-      } catch { destination = null; }
-      if (!destination) await set({ route: "supplemental" }); // folder gone, shared or not owner-only: fall back, never create a child folder
-    }
-    if (!destination) {
-      await drive.verifyFolder({ id: root });
-      const folder = async (path: string, name: string, parent: string) => {
-        const key = "folder:supplemental:" + path;
-        let id = await reserve(key, null);
-        if (!id) { const existing = await drive.findFolder(name, parent); id = await reserve(key, existing ?? await drive.generateId()); if (id === existing) return id; }
-        await drive.ensure({ id, name, parent });
-        return id;
-      };
-      const { year, month } = monthParts(p.submittedAt);
-      const top = row.is_test ? await folder("test-root", "Supplemental Files (SYNTHETIC TESTS)", root) : await folder("root", "Supplemental Files", root);
-      const ns = row.is_test ? "test/" : "";
-      const yf = await folder(ns + year, year, top);
-      destination = await folder(ns + year + "/" + month, month, yf);
-    }
+    const destination = row.route === "child_record" ? await d.child.categoryFolder(childRec, row.filed_category ?? FORM_CATEGORY[p.formId] ?? "07") : await reconcileFolder(root, row.is_test, p.submittedAt);
     const pdf = await loadPdf();
     await drive.ensure({ id: await stable("supplemental:" + row.reference + ":pdf"), name: filename, parent: destination, bytes: pdf, sha256: row.pdf_sha256, mime: "application/pdf" });
     for (const [i, doc] of (row.documents ?? []).entries()) {
       await drive.ensure({ id: await stable("supplemental:" + row.reference + ":doc:" + doc.id), name: docName(doc, i), parent: destination, bytes: await loadDoc(doc), sha256: doc.sha256, mime: doc.mime });
     }
   }
+  // Supplemental Records - Confidential/YYYY/Month (top level of the archive account's Drive), or its synthetic-test twin.
+  async function reconcileFolder(root: string, test: boolean, submittedAt: string) {
+    const drive = d.drive();
+    const reserve = (key: string, id: string | null) => d.rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: key, p_id: id });
+    const folder = async (key: string, name: string, parent?: string) => {
+      let id = await reserve(key, null);
+      if (!id) { const existing = parent ? await drive.findFolder(name, parent) : undefined; id = await reserve(key, existing ?? await drive.generateId()); if (id === existing) return id; }
+      await drive.ensure({ id, name, ...(parent ? { parent } : {}) });
+      return id;
+    };
+    const { year, month } = monthParts(submittedAt);
+    const ns = test ? "folder:reconcile-test:" : "folder:reconcile:";
+    const top = d.reconcileRoot() ?? await folder(ns + "root", test ? "Supplemental Records - Confidential (SYNTHETIC TESTS)" : "Supplemental Records - Confidential");
+    const yf = await folder(ns + year, year, top);
+    return folder(ns + year + "/" + month, month, yf);
+  }
 
-  function staffMessage(form: Any, row: Any, p: Any, routeLabel: string, files: number, withheld: string[]) {
+  // Director-confirmed association: moves the already archived files from the RECONCILE folder into the child's category.
+  // Nothing is copied; reserved IDs make a repeated request a no-op.
+  async function fileToChild(reference: string, childId: string, actor: string, testOnly: boolean) {
+    const row = await d.rpc("supplemental_get_p1", { p_reference: reference });
+    if (!row?.id) return { ok: false, error: "not_found" };
+    if (testOnly && !row.is_test) return { ok: false, error: "forbidden" };
+    const rec = await d.rpc("child_record_get_p1", { p_child_id: childId });
+    if (!rec?.id || rec.is_test !== Boolean(row.is_test)) return { ok: false, error: "child_record" };
+    if (row.route === "child_record" || row.route === "reconciled") return { ok: true, already: true };
+    if (row.drive_status !== "archived") return { ok: false, error: "not_archived" };
+    const keys = await d.getKeys();
+    const p = JSON.parse(new TextDecoder().decode(await d.unseal(keys, d.unb64(row.payload_enc), AAD)));
+    const category = FORM_CATEGORY[p.formId] ?? "07";
+    const to = await d.child.categoryFolder(rec, category);
+    const root = d.driveRoot()!; const drive = d.drive(); const form = SUPPLEMENTAL_FORMS[p.formId];
+    const reserve = (key: string) => d.rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: key, p_id: null });
+    const pdfId = await reserve("supplemental:" + row.reference + ":pdf");
+    await drive.move({ id: pdfId, to, name: (row.is_test ? "TEST - " : "") + supplementalFilename({ form, reference: row.reference, childLast: p.identity.childLast, childFirst: p.identity.childFirst, submittedAt: p.submittedAt, reconcile: false }) });
+    for (const doc of row.documents ?? []) { const id = await reserve("supplemental:" + row.reference + ":doc:" + doc.id); if (id) await drive.move({ id, to }); }
+    await d.rpc("supplemental_update_p1", { p_id: row.id, p_patch: { route: "reconciled", child_record: rec.id, filed_category: category, reconciled_at: new Date().toISOString(), reconciled_by: actor } });
+    return { ok: true, child_id: rec.child_id, category: CATEGORIES[category] };
+  }
+
+  function staffMessage(form: Any, row: Any, p: Any, routeLabel: string, files: number, withheld: string[], childRec: Any) {
     const id = p.identity;
     const lines: [string, string][] = [
       ["Form", `${form.code} — ${text(form.title, "en")}`], ["Submission number", row.reference], ["Submitted", eastern(p.submittedAt)],
       ["Status", "Received — pending center review" + (form.clarification ? " (not an authorization to begin administering medication)" : "")],
       ["Method", p.mode === "upload" ? "Completed form uploaded" : "Completed online"], ["Child", `${initials(id.childFirst, id.childLast)} (full name in the attached PDF)`],
-      ["Enrollment reference", id.reference ? `${id.reference}${row.route === "child_folder" ? " — verified" : row.route === "supplemental_reconcile" ? " — did NOT verify; reconcile" : ""}` : "Not provided"],
+      ["Child ID", childRec?.child_id ? `${childRec.child_id} (${STATUS_LABEL[childRec.status]})` : "Not identified"],
+      ["Enrollment reference", id.reference ? `${id.reference}${row.route === "child_record" ? " — verified" : " — did NOT verify a child record"}` : "Not provided"],
+      ["Filing category", row.route === "child_record" ? CATEGORIES[row.filed_category ?? "07"] : "None until reconciled"],
+      ["Reconciliation required", row.route === "child_record" ? "No" : "YES — confirm the child and file it in the master record"],
       ["Parent/guardian", `${id.parentName} (${id.parentRel})`], ["Parent email", id.parentEmail], ["Parent phone", id.parentPhone || "—"],
       ["Language", new Intl.DisplayNames(["en"], { type: "language" }).of(p.language) ?? p.language], ["Uploaded files", String(files)],
-      ["Google Drive", row.drive_status === "archived" ? `Filed — ${routeLabel}` : row.drive_status === "disabled" ? "Drive archiving is not enabled — record kept encrypted in Supabase" : "NOT yet filed — the system is retrying"],
+      ["Filed in Google Drive", row.drive_status === "archived" ? `Yes — ${routeLabel}` : row.drive_status === "disabled" ? "Drive archiving is not enabled — record kept encrypted in Supabase" : "NOT yet filed — the system is retrying"],
     ];
     const outstanding = outstandingItems(form, p.mode, p.answers, files);
     const textBody = ["A Parent Portal form was submitted on hearts25.com.", "", ...lines.map(([k, v]) => `${k}: ${v}`), "", "Outstanding:", ...outstanding.map((x: string) => "- " + x),
@@ -303,5 +318,5 @@ export function createSupplemental(d: SupplementalDeps) {
     for (const r of refs) await process(r).catch(() => console.error("Supplemental sweep stage failed"));
     return refs.length;
   }
-  return { submit, process, sweep };
+  return { submit, process, sweep, fileToChild };
 }

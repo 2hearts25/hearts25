@@ -188,3 +188,17 @@ test('support files reuse the reserved child folder in the private Tests collect
   await assert.rejects(drive.verifyExistingChildFolder({ ...chosen, verifiedCollection: 'different' }));
   assert.equal(await drive.verifyExistingChildFolder({ ...chosen, verifiedCollection: 'tests' }), true);
 });
+
+test('renamed root folders (2026-12-06): the approved and the previous name are accepted for the same ID; any other name is refused', async () => {
+  const names = ['Enrollment Records - Confidential', 'Confidential Enrollment Records'];
+  let current;
+  const drive = createEnrollmentDrive('{"client_id":"test","client_secret":"test","refresh_token":"test"}', async url => {
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test', expires_in: 3600 });
+    return Response.json({ id: 'root-id', name: current, mimeType: 'application/vnd.google-apps.folder', trashed: false, shared: false, ownedByMe: true });
+  });
+  for (current of names) await drive.verifyFolder({ id: 'root-id', name: names });
+  current = 'Enrollment Records';
+  await assert.rejects(drive.verifyFolder({ id: 'root-id', name: names }), /integrity or privacy/);
+  current = 'Confidential Enrollment Records';
+  await assert.rejects(drive.verifyFolder({ id: 'root-id', name: 'Enrollment Records - Confidential' }), /integrity or privacy/, 'a single required name stays exact');
+});

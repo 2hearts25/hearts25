@@ -34,6 +34,7 @@ import { familyEnrollmentMessage } from "./family-mail.ts";
 import { familyConfirmationWithDocuments, familyDocumentLinkMessage } from "./family-docs-mail.ts";
 import { packetMessage, packetParts, supportingFiles, type PacketFile } from "./staff-packet.ts";
 import { createSupplemental } from "./supplemental.ts";
+import { createChildRecords, STATUS_LABEL } from "./child-records.ts";
 import { withPaymentNote } from "./family-payment-note.ts";
 
 const LEGACY_VERSION = "1.2.0-E1";
@@ -118,13 +119,13 @@ function mailCfg(): Cfg {
     replyTo: env("H2H_REPLY_TO", "hearttoheart3095@yahoo.com"),
   };
 }
-type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean; supplemental_submissions: boolean };
+type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean; supplemental_submissions: boolean; child_records: boolean };
 let flagCache: { at: number; v: Flags } | null = null;
 // Server-side switches live in the database (website_private.feature_flags). If the 1.3.0 migration is not applied yet, or the
 // lookup fails, every new capability is OFF: the 1.2.0-E1 workflow never depends on them.
 async function flags(): Promise<Flags> {
   if (flagCache && Date.now() - flagCache.at < Number(env("H2H_FLAG_TTL_MS", "30000"))) return flagCache.v;
-  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false, supplemental_submissions: false };
+  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false, supplemental_submissions: false, child_records: false };
   try { const f = await rpc("enrollment_flags_p2", {}); v = { ...v, ...Object.fromEntries(Object.keys(v).map((k) => [k, f?.[k] === true])) } as Flags; } catch { /* stay off */ }
   flagCache = { at: Date.now(), v };
   return v;
@@ -340,6 +341,14 @@ async function getPdfFonts(formVersion: string, answers: Record<string, any>, dc
   return { ...fonts, ...Object.fromEntries(picked) };
 }
 
+async function childRecordLine(applicationId: string) {
+  try {
+    if (!(await flags()).child_records) return "Not enabled";
+    const rec = await rpc("child_record_get_p1", { p_application: applicationId });
+    if (!rec?.child_id) return "Not yet linked — the system retries automatically; staff are emailed if reconciliation is required";
+    return `${rec.child_id} — ${STATUS_LABEL[rec.status]}${rec.is_test ? " (synthetic test tree)" : ""}; Google Drive folder ${rec.provision_status === "provisioned" ? "created with enrollment shortcut" : "being created (retried automatically)"}`;
+  } catch { return "Status unavailable"; }
+}
 async function processApplication(reference: string, opts: { force?: boolean } = {}) {
   const row = await rpc("enrollment_get_p1", { p_reference: reference });
   if (!row) return { ok: false, error: "not found" };
@@ -424,7 +433,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         const policy = withdrawalEdition(payload.lang, payload.contractVersion ?? LIVE_R4_CONTRACT);
         const counts: Record<string, number> = {}; for (const x of docs) counts[x.category] = (counts[x.category] ?? 0) + 1;
         summary = {
-          lines: [["Parent language", LANGS[payload.lang] ?? payload.lang], ["Form version", row.form_version],
+          lines: [["Parent language", LANGS[payload.lang] ?? payload.lang], ["Form version", row.form_version], ["Master child record", await childRecordLine(row.id)],
             ["Contract", `${payload.contractVersion} — ${pendingSections().length ? "partially in effect (sections pending approval)" : "in effect"}`],
             ["PFCC copayment", { not_pfcc: "Not a PFCC application", unknown: "Not yet known — awaiting confirmation", parent_reported: "Parent-reported amount — NOT confirmed", zero_reported: "Parent reports $0 — NOT confirmed", confirmed: "Confirmed" }[copayStatus(a) as string] ?? "—"],
             ["Late pickup schedule", a["lp.ack"] === true ? "Accepted (after center closing at 6:00 PM: $10.00 up to 10 minutes late, then $2.00 per additional minute)" : "NOT accepted"],
@@ -809,12 +818,15 @@ async function submit(req: Request, origin: string | null) {
   }
   // Adult contact capture applies to both accepted application versions, including the live legacy form. No legacy newsletter consent is inferred.
   if (!res.duplicate) await captureContacts(keys, res.id, answers, body.lang);
+  // Master child record (Pending Enrollment). A Drive or database problem never blocks acceptance: the sweep retries.
+  if (!res.duplicate) await childRecords.register(res.id, answers).catch(() => console.error("Child record link deferred to the sweep"));
   if (!res.duplicate) background(processApplication(res.reference));
   return json({ ok: true, reference: res.reference, duplicate: Boolean(res.duplicate) }, 201, origin);
 }
 
 const OPERATIONAL_DRIVE_ROOT = "1kLTJjKVKnAUxdUF6Bu4cTq8H187u5O-M";
-const OPERATIONAL_DRIVE_NAME = "Confidential Enrollment Records";
+// Approved name (2026-12-06) first; the previous name is still accepted so the rename in Drive cannot interrupt archiving.
+const OPERATIONAL_DRIVE_NAME = ["Enrollment Records - Confidential", "Confidential Enrollment Records"];
 // Owner-only collection verified under the reserved December 2026 folder in the operational root.
 const VERIFIED_DECEMBER_TESTS = { month: "1OFtxIWqZIe7KrUrfOKg_IScJPvtoztRd", folder: "1LUScZWk3yB2LdigmWzFq8XEXMwiBs74H" };
 
@@ -924,10 +936,38 @@ async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "12
     }
   }
   await sweepDrive(Math.max(2, limit)).catch(() => console.error("Enrollment Drive sweep failed"));
+  await childRecords.sweep(Math.max(2, limit)).catch(() => console.error("Child records sweep failed"));
   await supplemental.sweep(Math.max(2, limit)).catch(() => console.error("Supplemental sweep failed"));
   if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => console.error("Enrollment translation sweep failed"));
   return refs.length;
 }
+
+// ---------- 2026-12-06: Confidential child master records (see child-records.ts) ----------
+const CHILD_RECORDS_ROOT = "1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0"; // management-created "Child Records - Confidential" (formerly "Confidential Child Records")
+async function enrollmentPayloadFor(reference: string) {
+  if (!REF_RE.test(reference)) return null;
+  const row = await rpc("enrollment_get_p1", { p_reference: reference });
+  if (!row?.id || !row.payload_enc) return null;
+  const payload = JSON.parse(new TextDecoder().decode(await unseal(await getKeys(), unb64(row.payload_enc), PAYLOAD_AAD)));
+  return { id: row.id as string, answers: (payload.answers ?? {}) as Record<string, any> };
+}
+const enrollmentArchiveRoot = () => {
+  if (env("H2H_DRIVE_ARCHIVE_ENABLED") !== "true") return null;
+  const root = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
+  return /^[A-Za-z0-9_-]+$/.test(root) ? root : null;
+};
+const childRecords = createChildRecords({
+  rpc, getKeys, hmacHex, enabled: async () => (await flags()).child_records,
+  drive: () => enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON")),
+  childRoot: () => { if (!enrollmentArchiveRoot()) return null; const id = env("H2H_CHILD_RECORDS_ROOT_ID") || CHILD_RECORDS_ROOT; return /^[A-Za-z0-9_-]+$/.test(id) ? id : null; },
+  enrollmentArchive: enrollmentArchiveRoot, enrollmentPayload: enrollmentPayloadFor,
+  notify: async (subject: string, text: string, test: boolean) => {
+    const cfg = mailCfg();
+    const to = test ? { to: [env("H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL", "tohearts25@gmail.com")] } : { to: [cfg.director], bcc: cfg.bcc ? [cfg.bcc] : undefined };
+    const r = await sendResend(cfg, { from: cfg.from, ...to, subject: (test ? "[TEST] " : "") + subject, text, html: `<p style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c)}</p>` }, "child-record-" + await sha256Hex(utf8(subject)));
+    return r.ok;
+  },
+});
 
 // ---------- 2026-12-06: Parent Portal supplemental submissions (shared ingestion; see supplemental.ts) ----------
 const supplemental = createSupplemental({
@@ -936,19 +976,10 @@ const supplemental = createSupplemental({
   mailCfg, sendResend: (cfg, body, idem) => sendResend(cfg, body, idem), background,
   pdfFonts: (strings) => getPdfFonts(FORM_VERSION, { strings }, true),
   lib: { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator },
-  enrollmentPayload: async (reference: string) => {
-    if (!REF_RE.test(reference)) return null;
-    const row = await rpc("enrollment_get_p1", { p_reference: reference });
-    if (!row?.id || !row.payload_enc) return null;
-    const payload = JSON.parse(new TextDecoder().decode(await unseal(await getKeys(), unb64(row.payload_enc), PAYLOAD_AAD)));
-    return { id: row.id, answers: payload.answers ?? {} };
-  },
+  enrollmentPayload: enrollmentPayloadFor,
   drive: () => enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON")),
-  driveRoot: () => {
-    if (env("H2H_DRIVE_ARCHIVE_ENABLED") !== "true") return null;
-    const root = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
-    return /^[A-Za-z0-9_-]+$/.test(root) ? root : null;
-  },
+  driveRoot: enrollmentArchiveRoot,
+  child: childRecords, reconcileRoot: () => env("H2H_SUPPLEMENTAL_RECORDS_ROOT_ID") || null,
   translator: (lang: string) => { const a = configuredGoogleTranslator() ?? fixtureAdapter(lang, 0); return a ? async (src: any) => await (a as any)(src) : undefined; },
   pngOk: pngInfo, safeName, safeEqual,
   testToken: () => env("H2H_SUPPLEMENTAL_TEST_TOKEN"),
@@ -1151,6 +1182,12 @@ async function admin(req: Request, origin: string | null) {
     const pdf = await unseal(await getKeys(), await storageGet(path), pdfAad(ref, b.document));
     return new Response(pdf as BodyInit, { status: 200, headers: { ...cors(origin), "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${b.document === "ohio" ? ohioFilename(ref) : h2hFilename(ref)}"`, "Cache-Control": "no-store" } });
   }
+  if (b.action === "child-record-status" && typeof b.childId === "string" && typeof b.status === "string" && typeof b.actor === "string")
+    return json(await rpc("child_record_set_status_p1", { p_child_id: b.childId, p_status: b.status, p_actor: "admin:" + b.actor.slice(0, 60) }), 200, origin);
+  if (b.action === "child-record-register" && REF_RE.test(ref) && typeof b.actor === "string")
+    return json(await rpc("child_record_register_p1", { p_application_reference: ref, p_status: b.status ?? "pending_enrollment", p_test: false, p_approved_by: "admin:" + b.actor.slice(0, 60) }), 200, origin);
+  if (b.action === "supplemental-file" && typeof b.reference === "string" && typeof b.childId === "string" && typeof b.actor === "string")
+    return json(await supplemental.fileToChild(b.reference, b.childId, "admin:" + b.actor.slice(0, 60), false), 200, origin);
   if (b.action === "sweep") return json({ ok: true, processed: await sweep(10, Number.isFinite(Number(b.minAge)) ? Number(b.minAge) : undefined) }, 200, origin);
   if (b.action === "cleanup") return json({ ok: true, deleted: await cleanup(50) }, 200, origin);
   return json({ ok: false, error: "action" }, 400, origin);
@@ -1177,6 +1214,12 @@ Deno.serve(async (req) => {
     if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(1).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
     if (path.endsWith("/financial/status")) { await req.body?.cancel(); if (origin !== allowedOrigin()) return json({ ok: false }, 403, origin); return json({ ok: true, enabled: await cardCollectionOn() }, 200, origin); }
     if (path.endsWith("/supplemental/submit")) return await supplemental.submit(req, origin);
+    if (path.endsWith("/supplemental/test-file")) {
+      const token = env("H2H_SUPPLEMENTAL_TEST_TOKEN"), offered = req.headers.get("x-h2h-supplemental-test") ?? "";
+      if (origin !== allowedOrigin() || token.length < 32 || offered.length !== token.length || !safeEqual(offered, token)) { await req.body?.cancel(); return json({ ok: false }, 403, origin); }
+      const b = await req.json().catch(() => ({}));
+      return json(await supplemental.fileToChild(String(b.reference ?? ""), String(b.childId ?? ""), "synthetic-test", true), 200, origin);
+    }
     if (path.endsWith("/upload/session")) return await uploadSession(req, origin);
     if (path.endsWith("/upload/file")) return await uploadFile(req, origin);
     if (path.endsWith("/upload/remove")) return await uploadRemove(req, origin);

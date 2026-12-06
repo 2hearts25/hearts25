@@ -13,8 +13,9 @@ class ArchiveFolderCheckError extends Error {
   }
 }
 
+// `name` may be a list of accepted names: management renamed the root folders (2026-12-06); the folder ID stays the identity.
 function verifyItem(file, { id, name, parent, mimeType, sha256, size }) {
-  if (file.id !== id || (name && file.name !== name) || file.mimeType !== mimeType || file.trashed !== false ||
+  if (file.id !== id || (name && !(Array.isArray(name) ? name.includes(file.name) : file.name === name)) || file.mimeType !== mimeType || file.trashed !== false ||
       file.ownedByMe !== true || file.shared !== false ||
       (parent && (file.parents?.length !== 1 || file.parents[0] !== parent)) ||
       (sha256 && file.sha256Checksum !== sha256) ||
@@ -112,6 +113,27 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       const file = await json(await item(id));
       verifyItem(file, { id, mimeType: folderMime });
       return file.parents ?? [];
+    },
+    // Restricted shortcut (child master record -> original enrollment folder). A shortcut grants no access of its own: the
+    // target keeps its owner-only permissions. Reserved IDs make retries return the same shortcut.
+    async ensureShortcut({ id, name, parent, targetId }) {
+      const metadata = JSON.stringify({ id, name, mimeType: 'application/vnd.google-apps.shortcut', parents: [parent], shortcutDetails: { targetId } });
+      const query = '?fields=' + encodeURIComponent(fields + ',shortcutDetails');
+      const response = await call('/drive/v3/files' + query, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: metadata });
+      let file;
+      if (response.status === 409) { await response.body?.cancel(); file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + query)); }
+      else file = await json(response);
+      verifyItem(file, { id, name, parent, mimeType: 'application/vnd.google-apps.shortcut' });
+      if (file.shortcutDetails?.targetId !== targetId) throw new Error('Drive shortcut target mismatch');
+    },
+    // Moves an app-created item to a new parent (status changes, reconciliation), optionally renaming it. Never copies.
+    async move({ id, from, to, name }) {
+      const current = await json(await item(id));
+      if (current.parents?.length === 1 && current.parents[0] === to && (!name || current.name === name)) return;
+      const params = new URLSearchParams({ fields });
+      if (current.parents?.[0] !== to) { params.set('addParents', to); if (from ?? current.parents?.[0]) params.set('removeParents', from ?? current.parents[0]); }
+      const file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + '?' + params, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name ? { name } : {}) }));
+      verifyItem(file, { id, parent: to, mimeType: file.mimeType, ...(name ? { name } : {}) });
     },
     async findFolder(name, parent) {
       const quote = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";

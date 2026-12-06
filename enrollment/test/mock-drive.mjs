@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 export async function startDriveMock() {
   let sequence = 0;
   const files = new Map();
-  const control = { interruptMime: null, invalidSizeMime: null };
+  const control = { interruptMime: null, invalidSizeMime: null, failPatch: false, failFolders: 0 };
   const server = createServer(async (req, res) => {
     const send = (status, body) => {
       res.writeHead(status, { 'Content-Type': Buffer.isBuffer(body) ? 'application/pdf' : 'application/json' });
@@ -21,6 +21,17 @@ export async function startDriveMock() {
       const [name, parent] = match.slice(1).map(value => value.replace(/\\(.)/g, '$1'));
       return send(200, { files: [...files.values()].map(file => file.metadata).filter(file =>
         file.mimeType === 'application/vnd.google-apps.folder' && file.trashed === false && file.name === name && file.parents?.includes(parent)) });
+    }
+    if (req.method === 'PATCH') {
+      const file = files.get(url.pathname.split('/').at(-1));
+      if (!file) return send(404, {});
+      if (control.failPatch) { control.failPatch = false; return send(503, {}); }
+      const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      const patch = chunks.length ? JSON.parse(Buffer.concat(chunks)) : {};
+      const add = url.searchParams.get('addParents'), remove = url.searchParams.get('removeParents');
+      if (add || remove) file.metadata.parents = [...(file.metadata.parents ?? []).filter(id => id !== remove), ...(add ? [add] : [])];
+      if (patch.name) file.metadata.name = patch.name;
+      return send(200, file.metadata);
     }
     if (req.method === 'GET') {
       const file = files.get(url.pathname.split('/').at(-1));
@@ -49,6 +60,7 @@ export async function startDriveMock() {
     } else {
       metadata = JSON.parse(body);
     }
+    if (!bytes && metadata.mimeType === 'application/vnd.google-apps.folder' && control.failFolders > 0) { control.failFolders--; return send(503, {}); }
     if (files.has(metadata.id)) return send(409, {});
     Object.assign(metadata, { ownedByMe: true, shared: false, trashed: false,
       ...(bytes ? { sha256Checksum: createHash('sha256').update(bytes).digest('hex'), size: String(bytes.length) } : {}) });
