@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="h2h-approval-endpoint" content="https://zebeclcvrdmisnxkwode.supabase.co/functions/v1/submit-enrollment/">
+  <title>Confirm Enrollment | Heart to Heart Enrichment Center</title>
+  <link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/enrollment/approval.css">
+  <script src="/assets/enrollment/approval.js" defer></script>
+</head>
+<body>
+  <header class="brand">
+    <img src="/assets/logo-512.png" alt="" width="52" height="52">
+    <span>Heart to Heart<br><small>Enrichment Center</small></span>
+  </header>
+  <main class="panel">
+    <h1 id="title">Confirm Enrollment</h1>
+    <p id="message" tabindex="-1" role="status">Checking this approval link…</p>
+    <noscript><p>This approval page requires JavaScript. Enable it and reopen the original email link.</p></noscript>
+    <dl id="child" class="details" hidden></dl>
+    <form id="approval" hidden>
+      <div class="field">
+        <label for="start">Enrollment Start Date</label>
+        <p id="date-help">Please enter the confirmed date on which the child is scheduled to begin attending Heart to Heart Enrichment Center.</p>
+        <input type="date" id="start" required min="1900-01-01" max="9999-12-31" aria-describedby="date-help" autocomplete="off">
+      </div>
+      <fieldset>
+        <legend>Enrollment Approval</legend>
+        <label class="check" for="confirm"><input id="confirm" type="checkbox" required autocomplete="off">
+          <span>I confirm that I have reviewed this child's enrollment application, completed the applicable enrollment review requirements and approve this child's enrollment at Heart to Heart Enrichment Center.</span>
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button id="approve" type="submit" disabled>Approve Enrollment</button>
+        <button id="cancel" type="button">Cancel</button>
+      </div>
+    </form>
+    <p id="sync" hidden></p>
+  </main>
+</body>
+</html>

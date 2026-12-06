@@ -91,11 +91,11 @@ export function createChildRecords(d: ChildDeps) {
   }
 
   // Creates or repairs the Drive structure, moves the folder when the status changed, and links every enrollment folder.
-  async function provision(limit: number) {
+  async function provision(limit: number, requested?: Record<string, unknown>) {
     if (!await d.enabled()) return;
     const enrollmentArchive = d.enrollmentArchive();
     if (!enrollmentArchive) return;
-    const due: Any[] = (await d.rpc("child_record_due_p1", { p_limit: limit })) ?? [];
+    const due: Any[] = requested ? [requested] : (await d.rpc("child_record_due_p1", { p_limit: limit })) ?? [];
     if (!due.length) return;
     const drive = d.drive();
     const root = d.childRoot() || await d.bootstrapRoot?.(drive, enrollmentArchive);
@@ -104,6 +104,8 @@ export function createChildRecords(d: ChildDeps) {
     let rootOk = false;
     for (const rec of due) {
       try {
+        const current = await d.rpc("child_record_get_p1", { p_child_id: rec.child_id });
+        if (!current || current.status !== rec.status || current.provision_status !== "pending") continue;
         if (!rootOk) { await drive.verifyFolder({ id: root, name: CHILD_ROOT_NAME }); rootOk = true; }
         const apps: { id: string; reference: string }[] = rec.applications ?? [];
         if (!apps.length) throw new Error("No linked application");

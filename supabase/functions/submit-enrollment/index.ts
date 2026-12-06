@@ -10,6 +10,8 @@ import * as fontkit from "npm:fontkit@2.0.4"; // upstream build: the @pdf-lib/fo
 import { buildEnglishCounterpartPdfs, buildEnrollmentPdfs, h2hFilename, ohioFilename } from "./pdf.mjs";
 import { buildLocalizedOriginalPdfs, enrollmentDocumentName } from "./pdf-original.mjs";
 import { archiveEnrollmentDocuments, createEnrollmentDrive } from "./drive-archive.mjs";
+import { createEnrollmentApproval } from "./enrollment-approval.ts";
+import { appendEnrollmentApproval } from "./approval-mail.mjs";
 import { createGoogleTranslator } from "./google-translation.mjs";
 import { createLocalFixtureTranslator } from "./local-translation-fixture.ts";
 import { processTranslationFields, translationSources, validateTranslation } from "./translation.mjs";
@@ -35,7 +37,7 @@ import { familyEnrollmentMessage } from "./family-mail.ts";
 import { familyConfirmationWithDocuments, familyDocumentLinkMessage } from "./family-docs-mail.ts";
 import { packetMessage, packetParts, supportingFiles, type PacketFile } from "./staff-packet.ts";
 import { createSupplemental } from "./supplemental.ts";
-import { CHILD_ROOT_NAME, createChildRecords, STATUS_LABEL } from "./child-records.ts";
+import { CHILD_ROOT_NAME, createChildRecords, STATUS_FOLDER, STATUS_LABEL } from "./child-records.ts";
 import { withPaymentNote } from "./family-payment-note.ts";
 
 const LEGACY_VERSION = "1.2.0-E1";
@@ -120,13 +122,13 @@ function mailCfg(): Cfg {
     replyTo: env("H2H_REPLY_TO", "hearttoheart3095@yahoo.com"),
   };
 }
-type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean; supplemental_submissions: boolean; child_records: boolean };
+type Flags = { enrollment_v130: boolean; enrollment_uploads: boolean; parent_document_access: boolean; staff_document_access: boolean; financial_card_collection: boolean; supplemental_submissions: boolean; child_records: boolean; enrollment_approval: boolean };
 let flagCache: { at: number; v: Flags } | null = null;
 // Server-side switches live in the database (website_private.feature_flags). If the 1.3.0 migration is not applied yet, or the
 // lookup fails, every new capability is OFF: the 1.2.0-E1 workflow never depends on them.
 async function flags(): Promise<Flags> {
   if (flagCache && Date.now() - flagCache.at < Number(env("H2H_FLAG_TTL_MS", "30000"))) return flagCache.v;
-  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false, supplemental_submissions: false, child_records: false };
+  let v: Flags = { enrollment_v130: false, enrollment_uploads: false, parent_document_access: false, staff_document_access: false, financial_card_collection: false, supplemental_submissions: false, child_records: false, enrollment_approval: false };
   try { const f = await rpc("enrollment_flags_p2", {}); v = { ...v, ...Object.fromEntries(Object.keys(v).map((k) => [k, f?.[k] === true])) } as Flags; } catch { /* stay off */ }
   flagCache = { at: Date.now(), v };
   return v;
@@ -469,6 +471,16 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const ohioAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "ohio", payload.lang) : ohioFilename(row.reference), bytes: ohio! };
       const h2hAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "h2h", payload.lang) : h2hFilename(row.reference), bytes: h2h! };
       const recipients = { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo };
+      const approvalLink = await enrollmentApproval.issue(row.id).catch(() => null);
+      const sendStaffNotice = async (msg: ReturnType<typeof staffMessage>, idem: string, primary: boolean) => {
+        if (!approvalLink || !primary) return sendResend(cfg, { ...recipients, ...msg }, idem);
+        const director = { from: cfg.from, to: [cfg.director], reply_to: cfg.replyTo };
+        const sent = await sendResend(cfg, { ...director, ...appendEnrollmentApproval(msg, approvalLink) }, idem + "/director-approval");
+        if (!sent.ok || !sent.id || !cfg.bcc || cfg.bcc.trim().toLowerCase() === cfg.director.trim().toLowerCase()) return sent;
+        // Existing archive recipient receives the original notification and attachments with the bearer link omitted.
+        const copy = await sendResend(cfg, { ...director, to: [cfg.bcc], ...msg }, idem + "/archive-copy");
+        return copy.ok && copy.id ? sent : { ...copy, ok: false };
+      };
       let res: { ok: boolean; id: string; error: string };
       if (hasUploads) {
         const wanted = [...new Set<string>(payload.documents.map((d: { id: string }) => d.id))];
@@ -492,7 +504,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
           if (!ledger.retry_open) throw new Error("packet receipt requires reconciliation");
           const primary = i === 0 ? staffMessage(info, ohioAttachment, h2hAttachment, summary) : null;
           const msg = await packetMessage(row.reference, parts, i, withheld, primary, loadDocument);
-          const sent = await sendResend(cfg, { ...recipients, ...msg }, "heart-to-heart/enrollment-packet/" + row.reference + "/" + (i + 1));
+          const sent = await sendStaffNotice(msg, "heart-to-heart/enrollment-packet/" + row.reference + "/" + (i + 1), i === 0);
           if (!sent.ok || !sent.id) throw new Error("packet delivery needs retry");
           ledger = await receipt(i + 1, sent.id);
         }
@@ -500,7 +512,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       } else {
         const msg = staffMessage(info, ohioAttachment, h2hAttachment, summary);
         const idem = "heart-to-heart/enrollment-staff-v121/" + row.reference + (opts.force ? "/" + row.staff_email_attempts : "");
-        res = await sendResend(cfg, { ...recipients, ...msg }, idem);
+        res = await sendStaffNotice(msg, idem, true);
       }
       await mark(res.ok ? { staff_email_status: "sent", staff_email_id: res.id, staff_email_attempts_inc: 1, staff_email_error: "" } : { staff_email_status: "failed", staff_email_attempts_inc: 1, staff_email_error: res.error });
       if (res.ok) {
@@ -947,6 +959,7 @@ async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "12
   }
   await sweepDrive(Math.max(2, limit)).catch(() => console.error("Enrollment Drive sweep failed"));
   await childRecords.sweep(Math.max(2, limit)).catch((error) => console.error("Child records sweep failed:", error instanceof Error ? error.message : "error"));
+  await enrollmentApproval.sweep(Math.max(2, limit)).catch(() => console.error("Enrollment approval sweep deferred"));
   await supplemental.sweep(Math.max(2, limit)).catch(() => console.error("Supplemental sweep failed"));
   if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => console.error("Enrollment translation sweep failed"));
   return refs.length;
@@ -1001,6 +1014,19 @@ const childRecords = createChildRecords({
     const to = test ? { to: [env("H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL", "tohearts25@gmail.com")] } : { to: [cfg.director], bcc: cfg.bcc ? [cfg.bcc] : undefined };
     const r = await sendResend(cfg, { from: cfg.from, ...to, subject: (test ? "[TEST] " : "") + subject, text, html: `<p style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c)}</p>` }, "child-record-" + await sha256Hex(utf8(subject)));
     return r.ok;
+  },
+});
+const enrollmentApproval = createEnrollmentApproval({
+  env, rpc, keys: getKeys, mail: mailCfg, send: sendResend, origin: allowedOrigin, site: siteBase, json,
+  enabled: async () => configured() && (await flags()).child_records && (await flags()).enrollment_approval,
+  application: enrollmentPayloadFor, provision: job => childRecords.provision(1, job), background,
+  verifyActive: async (root, child) => {
+    const active = await rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: "child-tree:active", p_id: null });
+    if (!active) return false;
+    const drive = enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON"));
+    if (!await drive.verifyFolder({ id: active, name: STATUS_FOLDER.active, parent: root, allowMissing: true })) return false;
+    const parents = await drive.folderParents(child);
+    return parents.length === 1 && parents[0] === active;
   },
 });
 
@@ -1221,6 +1247,10 @@ async function admin(req: Request, origin: string | null) {
     return json(await rpc("child_record_register_p1", { p_application_reference: ref, p_status: b.status ?? "pending_enrollment", p_test: false, p_approved_by: "admin:" + b.actor.slice(0, 60) }), 200, origin);
   if (b.action === "supplemental-file" && typeof b.reference === "string" && typeof b.childId === "string" && typeof b.actor === "string")
     return json(await supplemental.fileToChild(b.reference, b.childId, "admin:" + b.actor.slice(0, 60), false), 200, origin);
+  if (b.action === "reissue-enrollment-approval") {
+    const result = await enrollmentApproval.reissue(b);
+    return json(result, result.ok ? 200 : 409, origin, { "Cache-Control": "no-store" });
+  }
   if (b.action === "sweep") return json({ ok: true, processed: await sweep(10, Number.isFinite(Number(b.minAge)) ? Number(b.minAge) : undefined) }, 200, origin);
   if (b.action === "cleanup") return json({ ok: true, deleted: await cleanup(50) }, 200, origin);
   return json({ ok: false, error: "action" }, 400, origin);
@@ -1247,6 +1277,8 @@ Deno.serve(async (req) => {
     if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(1).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
     if (path.endsWith("/financial/status")) { await req.body?.cancel(); if (origin !== allowedOrigin()) return json({ ok: false }, 403, origin); return json({ ok: true, enabled: await cardCollectionOn() }, 200, origin); }
     if (path.endsWith("/supplemental/submit")) return await supplemental.submit(req, origin);
+    if (path.endsWith("/approval/preview")) return await enrollmentApproval.handle(req, origin, false);
+    if (path.endsWith("/approval/confirm")) return await enrollmentApproval.handle(req, origin, true);
     if (path.endsWith("/upload/session")) return await uploadSession(req, origin);
     if (path.endsWith("/upload/file")) return await uploadFile(req, origin);
     if (path.endsWith("/upload/remove")) return await uploadRemove(req, origin);

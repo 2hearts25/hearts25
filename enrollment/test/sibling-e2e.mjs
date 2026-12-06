@@ -732,7 +732,7 @@ async function runSiblingTests() {
     for (const row of record.answers.pu) assert.equal(row.authorizationFor, pickupAuthorizationScope(row, record.answers));
     assert.ok(record.acks.includes('authority'));
     const evidence = record.evidence.find(item => item.kind === 'acknowledgments');
-    assert.match(evidence.version, /wording R3/);
+    assert.match(evidence.version, /wording R4/);
     const signedAck = JSON.parse(new TextDecoder().decode(await unseal(keys, unb64(evidence.payload_enc), 'h2h-agreement-v1:acknowledgments')));
     assert.ok(signedAck.text.includes((await import('../i18n/es.mjs')).default.acks.authority));
     assert.ok(record.agreements.some(item => item.kind === 'media-consent' && item.version === 'MEDIA-R2'));
@@ -805,18 +805,18 @@ async function runSiblingTests() {
     const spanishPages = await pdfText(spanishFile.bytes, true);
     assert.equal(spanishPages.length, 5);
     assert.ok(spanishPages.every(page => /DCY01234-SPA\(Rev\.7\/2025\)/.test(page.replace(/\s+/g, ''))));
-    const spanishPdf = await getDocument({ data: new Uint8Array(spanishFile.bytes) }).promise;
+    // The accepted administrator-fillable release flattens parent answers into the existing page artwork.
+    assert.ok(spanishPages[0].replace(/\s+/g, ' ').includes(fixture['c.first'] + ' ' + fixture['c.last']));
+    if (fixture === first) assert.ok(spanishPages[3].replace(/\s+/g, ' ').includes('Ver el informe de Heart to Heart'));
+    const spanishTask = getDocument({ data: new Uint8Array(spanishFile.bytes) });
     try {
-      const child = (await (await spanishPdf.getPage(1)).getAnnotations())
-        .find(field => field.fieldName === 'Nombre delde la niñoa');
-      assert.equal(child.fieldValue, fixture['c.first'] + ' ' + fixture['c.last']);
-      if (fixture === first) {
-        const transport = await (await spanishPdf.getPage(4)).getAnnotations();
-        const refusalField = transport.find(field => field.fieldName?.startsWith('no tiene permiso para obtener transporte'));
-        assert.equal(refusalField.fieldValue, 'Ver el informe de Heart to Heart');
-      }
+      const spanishPdf = await spanishTask.promise;
+      const parentFields = await (await spanishPdf.getPage(1)).getAnnotations();
+      const adminFields = await (await spanishPdf.getPage(5)).getAnnotations();
+      assert.ok(!parentFields.some(field => field.fieldName === 'Nombre delde la niñoa'));
+      assert.ok(adminFields.some(field => field.fieldName === 'Firma de administradordesignadoa'));
     } finally {
-      await spanishPdf.destroy();
+      await spanishTask.destroy();
     }
     assert.ok(spanishFile.metadata.shared === false && spanishFile.metadata.ownedByMe === true);
     const words = pdfContents.join(' ');

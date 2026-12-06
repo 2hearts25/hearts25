@@ -544,7 +544,7 @@ await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.strin
 await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
 await writeFile(new URL('assets/enrollment/supplemental-forms.js',dist),await readFile(new URL('./enrollment/supplemental-forms.mjs',import.meta.url),'utf8'),'utf8');
-for (const name of ['app.js','documents.js','staff.js','supplemental.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
+for (const name of ['app.js','documents.js','staff.js','supplemental.js','approval.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }
 // Search title/description overrides (p1.json) for pages that are not built by pageContent.
 function withSeo(language, slug, page) {
   const entry = p1[language].seo.meta[slug];
