@@ -18,6 +18,7 @@ import schema from "./schema.gen.ts";
 import schemaE2 from "./schema-e2.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
+import { ACK_WORDING_R4, ackDictionary, wordingOf } from "./ack-wording.mjs";
 import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, PRIOR_FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
 import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, pickupAuthorizationEvidence, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
@@ -378,7 +379,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const hasReceiptEvidence = payload.agreements?.some((record: any) => record.kind === "document-receipts");
       const captured = payload.dualLanguage || hasReceiptEvidence ? await capturedAgreements(keys, payload) : null;
       const meta = {
-        applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, dcy01234Spa: payload.dcy01234Spa, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
+        applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, dcy01234Spa: payload.dcy01234Spa, ackWording: payload.ackWording, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
@@ -390,8 +391,8 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const built = legacy
         ? await buildLegacyPdfs({ lib, fonts: await getFonts(), schema: schemaLegacy, en: enLegacy, data: payload.answers, meta })
         : payload.dualLanguage
-        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en: I18N[payload.lang], data: payload.answers, meta }, captured!)
-        : await buildEnrollmentPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en, data: payload.answers, meta });
+        ? await buildLocalizedOriginalPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en: ackDictionary(I18N[payload.lang], payload.lang, wordingOf(payload.ackWording) ?? undefined), data: payload.answers, meta }, captured!)
+        : await buildEnrollmentPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true), schema: modernSchema(row.form_version), en: ackDictionary(en, "en", wordingOf(payload.ackWording) ?? undefined), data: payload.answers, meta });
       ohio = built.ohio.bytes; h2h = built.h2h.bytes;
       const d = new Date(payload.submittedAt), dir = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${row.reference}`;
       const attemptTag = payload.dualLanguage ? "." + crypto.randomUUID() : "";
@@ -621,12 +622,12 @@ async function sweepTranslations(limit: number) {
         } else if (job.stage === "render") {
           const agreementEvidence = await capturedAgreements(keys, payload);
           const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
-          const meta = { applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, language: payload.lang, languageName: LANGS[payload.lang],
+          const meta = { applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, ackWording: payload.ackWording, language: payload.lang, languageName: LANGS[payload.lang],
             formVersion: row.form_version, acks: payload.acks, parent2Mode: payload.parent2Mode,
-            signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
+            signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
             v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
               consentVersions: payload.consentVersions, terms: payload.terms, fin: financialForPdf(row, payload) } };
-          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true, previous.map((result: { english?: string }) => result.english ?? "")), schema: modernSchema(row.form_version), en, data: payload.answers, meta },
+          const pair = await buildEnglishCounterpartPdfs({ lib, fonts: await getPdfFonts(row.form_version, payload.answers, payload.dcy01234 === true, previous.map((result: { english?: string }) => result.english ?? "")), schema: modernSchema(row.form_version), en: ackDictionary(en, "en", wordingOf(payload.ackWording) ?? undefined), data: payload.answers, meta },
             { translations: previous, agreementEvidence, generatedAt: new Date().toISOString() });
           const documents = [];
           for (const kind of ["ohio", "h2h"] as const) {
@@ -701,6 +702,10 @@ async function submit(req: Request, origin: string | null) {
       && !(body.lang === "en" && documentReceiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION)) {
     return json({ ok: false, error: "version" }, 409, origin);
   }
+  // Ack wording: the published site declares nothing (R3, recorded exactly as it showed it). A site that shows the R4 wording declares "R4".
+  // Neither is required, so deploying this function before the website changes nothing for the published site.
+  const ackWording = wordingOf(body.ackWording);
+  if (current && ackWording === null) return json({ ok: false, error: "version" }, 409, origin);
   const allowedR5 = contractVersion === CONTRACT.version && env("H2H_ENROLLMENT_R5_ENABLED") === "true";
   if (current && contractVersion !== LIVE_R4_CONTRACT && !allowedR5) return json({ ok: false, error: "version" }, 409, origin);
   if (pickupForm && (!allowedR5 || (body.lang !== "en" && env("H2H_DUAL_LANGUAGE_PDFS") !== "true"))) return json({ ok: false, error: "version" }, 409, origin);
@@ -756,19 +761,20 @@ async function submit(req: Request, origin: string | null) {
   // 1.3.0: the exact agreement text shown to the family (their language + English), hashed; stored encrypted, append-only.
   let agreements: any[] = [], evidenceRows: any[] = [], agreementSha = "";
   if (current) {
-    const recs = agreementTexts({ L: (I18N as any)[body.lang], EN: (I18N as any).en, data: { ...answers, __formVersion: formVersion }, acks: acksKept as any, lang: body.lang, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
+    const recs = agreementTexts({ L: ackDictionary((I18N as any)[body.lang], body.lang, ackWording!), EN: ackDictionary((I18N as any).en, "en", ackWording!), data: { ...answers, __formVersion: formVersion }, acks: acksKept as any, lang: body.lang, ackWording: ackWording!, mediaVersion: body.mediaVersion, captureCommunications: dualLanguage,
       cardProvided: Boolean(cardIn), contractVersion });
-    const receipts = documentReceiptEvidence({ L: (I18N as any)[body.lang], EN: (I18N as any).en,
-      data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now, version: documentReceiptVersion });
+    const receipts = documentReceiptEvidence({ L: ackDictionary((I18N as any)[body.lang], body.lang, ackWording!), EN: ackDictionary((I18N as any).en, "en", ackWording!),
+      data: answers, acks: acksKept, lang: body.lang, acknowledgedAt: now, version: documentReceiptVersion, ackWording: ackWording! });
     const pickup = pickupForm ? { none: answers["pu.none"] === true, persons: answers.pu.map(({ authorizationFor: _scope, ...person }: any) => person) } : null;
     const authorizedPickup = pickup ? pickupAuthorizationEvidence({ L: I18N[body.lang], EN: en, data: answers, lang: body.lang,
       listSha256: await sha256Hex(utf8(JSON.stringify(pickup))) }) : null;
     for (const r of [...recs, receipts, ...(authorizedPickup ? [authorizedPickup] : [])]) {
       const sha = await sha256Hex(utf8(r.text));
-      agreements.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, sha256: sha, enSha256: await sha256Hex(utf8(r.textEn)) });
+      agreements.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, sha256: sha, enSha256: await sha256Hex(utf8(r.textEn)), ...(ackWording === ACK_WORDING_R4 && (r.kind === "acknowledgments" || r.kind === "document-receipts") ? { ackWording } : {}) });
       evidenceRows.push({ kind: r.kind, version: r.version, language: r.language, status: r.status, text_sha256: sha, accepted_at: now,
         payload_enc: b64(await seal(keys, utf8(JSON.stringify({ text: r.text, textEn: r.textEn,
           ...("receipts" in r ? { receipts: r.receipts } : {}),
+          ...(ackWording === ACK_WORDING_R4 && (r.kind === "acknowledgments" || r.kind === "document-receipts") ? { ackWording } : {}),
           ...("document" in r ? { document: r.document } : {}),
           ...(r.kind === "pickup-authorization" ? { pickup } : {}),
           signers: signatures.map((s: any) => ({ role: s.role, name: s.name, method: s.method })), submittedAt: now })), "h2h-agreement-v1:" + r.kind)) });
@@ -781,6 +787,7 @@ async function submit(req: Request, origin: string | null) {
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
     ...(dualLanguage ? { dualLanguage: true } : {}),
+    ...(current && ackWording === ACK_WORDING_R4 ? { ackWording } : {}),
     ...(current ? { dcy01234: true, ...(body.lang === "es" ? { dcy01234Spa: true } : {}), contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();

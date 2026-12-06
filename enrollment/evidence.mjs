@@ -1,6 +1,7 @@
 // Builds the exact agreement text presented to a family (in their language AND in English) for the versioned enrollment form.
 // The SAME function renders the contract on screen (app.js) and builds the signed evidence on the server, so the stored text
 // is the text the parent saw. The server stores it encrypted with a SHA-256 hash; it is never regenerated for an old application.
+import { ACK_WORDING_R4 } from './ack-wording.mjs';
 import { ACKNOWLEDGMENT_WORDING, CONSENT_WORDING, CONTRACT, documentReceipts, DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, PICKUP_AUTHORIZATION_VERSION, POLICIES, withdrawalEdition } from './agreements.mjs';
 
 // Structured view of the contract for one language: used by the browser to render and by the server to record.
@@ -28,7 +29,7 @@ export function contractView(L, data, version = CONTRACT.version) {
 const lines = v => [`${v.title} — ${v.version}`, ...v.sections.flatMap(s => [`## ${s.title} [${s.label}]`, ...(s.note ? [s.note] : []), ...s.paragraphs])].join('\n');
 const choice = (L, id, v) => (v === undefined ? '' : `${L.f[id]}: ${typeof v === 'boolean' ? (v ? L.ui.yes : L.ui.no) : (L.o[id]?.[v] ?? L.o._?.[v] ?? v)}`);
 
-export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt, version = DOCUMENT_RECEIPT_VERSION }) {
+export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt, version = DOCUMENT_RECEIPT_VERSION, ackWording }) {
   const receipts = documentReceipts(version).map(({ field, documentId, revision, effectiveDate, sha256 }) => {
     const received = data[field] === 'received' && acks.includes('receipts');
     return {
@@ -40,7 +41,7 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
   });
   const render = X => [X.ui.receiptEdition, ...receipts.map(r =>
     `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`)].join('\n');
-  return { kind: 'document-receipts', version, language: lang,
+  return { kind: 'document-receipts', version, language: lang, ...(ackWording === ACK_WORDING_R4 ? { ackWording } : {}),
     status: receipts.some(r => r.status === 'pending') ? 'follow_up_required' : 'parent_reported_received',
     text: render(L), textEn: render(EN), receipts };
 }
@@ -52,7 +53,7 @@ export function pickupAuthorizationEvidence({ L, EN, data, lang, listSha256 }) {
 }
 
 // Returns one record per agreement. `text` = family language, `textEn` = English source of the same agreement.
-export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, contractVersion = CONTRACT.version, captureCommunications = false, cardProvided = false }) {
+export function agreementTexts({ L, EN, data, acks = [], lang, ackWording, mediaVersion, contractVersion = CONTRACT.version, captureCommunications = false, cardProvided = false }) {
   const both = fn => ({ text: fn(L), textEn: fn(EN) });
   const pfcc = data['c.payment'] === 'pfcc';
   const contract = both(X => [lines(contractView(X, data, contractVersion)),
@@ -96,7 +97,7 @@ export function agreementTexts({ L, EN, data, acks = [], lang, mediaVersion, con
       ? [{ kind: 'media-consent', version: MEDIA_CONSENT_VERSION, language: lang, status: 'choices_recorded', ...media }] : []),
     ...(captureCommunications ? [{ kind: 'communications', version: Object.values(CONSENT_WORDING).join('/'),
       language: lang, status: 'choices_recorded', ...communications() }] : []),
-    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + (acks.includes('authority') ? 'R3' : ACKNOWLEDGMENT_WORDING) + ')', language: lang, status: 'accepted', ...ack },
+    { kind: 'acknowledgments', version: 'form ' + (data.__formVersion || '') + ' (wording ' + (ackWording === ACK_WORDING_R4 ? ACK_WORDING_R4 : acks.includes('authority') ? 'R3' : ACKNOWLEDGMENT_WORDING) + ')', language: lang, status: 'accepted', ...ack },
   ];
 }
 

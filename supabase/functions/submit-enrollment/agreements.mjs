@@ -18,6 +18,8 @@ export const MEDIA_CONSENT_VERSIONS = ['MEDIA-R1', MEDIA_CONSENT_VERSION];
 // December 1, 2026: translated (es/fr/ar/sw) consent and agreement wording changed, so each affected identifier moved on.
 // Stored evidence keeps the identifier, hash and exact text it was signed under and is never rewritten.
 export const ACKNOWLEDGMENT_WORDING = 'R2';
+// Wording R4 (management decision 2026-12-06): handbook "received and reviewed" + e-signature certification/authorization. See ack-wording.mjs.
+// The server records R4 only for submissions that declare it; the published R3 site keeps working unchanged.
 export const CONSENT_WORDING = { comms: 'COMMS-1.1', emergency: 'EM-1.1', newsletter: 'NL-1.1' };
 // Applications stored before consent identifiers were saved with the application were signed under these.
 export const PRIOR_CONSENT_WORDING = { comms: 'COMMS-1.0', emergency: 'EM-1.0', newsletter: 'NL-1.0' };

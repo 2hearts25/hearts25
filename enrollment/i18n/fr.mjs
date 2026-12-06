@@ -310,6 +310,8 @@ const base = {
   },
   o: {
     _: { yes: "Oui", no: "Non", na: "Sans objet", mon: "Lun", tue: "Mar", wed: "Mer", thu: "Jeu", fri: "Ven", sat: "Sam", sun: "Dim", received: "J’ai reçu ce document", pending: "Pas encore. Veuillez me remettre ce document.", available: "Je l’ai", other: "Autre" },
+    // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
+    'ag.handbook': { received: "Je reconnais avoir reçu et examiné le Guide des parents de Heart to Heart Enrichment Center, y compris les politiques et procédures du centre.", pending: "Pas encore. Je ne l’ai pas reçu, ou je ne l’ai pas encore examiné. Veuillez me recontacter." },
     "c.program": { "infant-toddler": "Bébés et tout-petits", preschool: "Programme préscolaire", "school-age": "Enfants d’âge scolaire" },
     "c.schedule": { full: "Temps plein", part: "Temps partiel" },
     "c.payment": { pfcc: "PFCC (garde d’enfants financée par des fonds publics)", private: "Paiement privé", assist: "Autre aide", unsure: "Pas encore sûr(e)" },
@@ -337,7 +339,7 @@ const base = {
   acks: {
     authority: "Je confirme que je suis autorisé à inscrire cet enfant.",
     accuracy: "Je confirme que les informations de cette demande sont exactes et complètes à ma connaissance, et que j’informerai rapidement Heart to Heart de tout changement.",
-    esign: "J’accepte que mon nom saisi ou ma signature dessinée constitue ma signature électronique légale, avec le même effet qu’une signature manuscrite.",
+    esign: "J’accepte que mon nom saisi ou ma signature dessinée constitue ma signature électronique légale, avec le même effet qu’une signature manuscrite. En signant électroniquement, je certifie que les informations fournies dans cette demande d’inscription sont exactes et j’autorise l’utilisation de ma signature électronique sur cette demande et sur le formulaire d’inscription de l’enfant DCY 01234 de l’Ohio correspondant, y compris les reconnaissances que j’ai faites au cours de ce processus d’inscription.",
     emtrans: "Je confirme mon choix ci-dessus concernant le transport d’urgence.",
     pickup: "Je comprends que seules les personnes que j’ai indiquées peuvent récupérer mon enfant, et qu’elles doivent présenter une pièce d’identité avec photo.",
     school: "Je demande le transport entre l’école de mon enfant et le centre comme décrit, j’autorise Heart to Heart à transporter mon enfant dès que la direction confirme qu’il est disponible, et je confirme que les renseignements fournis sont exacts.",

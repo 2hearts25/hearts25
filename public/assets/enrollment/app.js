@@ -1,6 +1,7 @@
 // Child enrollment application (form 1.3.0-E3). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
 import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone, pickupAuthorizationScope, pickupChildFields } from './core.js';
+import { ACK_WORDING_R4 } from './ack-wording.js';
 import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, documentReceipts, withdrawalEdition } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
@@ -900,7 +901,7 @@ async function submit() {
     v: FORM_VERSION, key: S.key, lang, data: settle(S.data, schema), acks: acks.map(a => a.id).filter(id => S.acks[id]), parent2Mode: hasP2 ? S.parent2Mode : 'na',
     signatures: ['parent1', ...(hasP2 && S.parent2Mode === 'now' ? ['parent2'] : [])].map(role => { const s = S.sig[role]; return s.mode === 'draw' ? { role, name: s.name.trim(), relation: s.relation.trim(), method: 'drawn', png: s.png } : { role, name: s.name.trim(), relation: s.relation.trim(), method: 'typed', typedAck: true }; }),
     hp: document.getElementById('hp')?.value || '',
-    contractVersion: CONTRACT.version, documentReceiptVersion: receiptVersion(), mediaVersion: MEDIA_CONSENT_VERSION, uploadToken: S.uploadToken || undefined,
+    contractVersion: CONTRACT.version, ackWording: ACK_WORDING_R4, documentReceiptVersion: receiptVersion(), mediaVersion: MEDIA_CONSENT_VERSION, uploadToken: S.uploadToken || undefined,
     ...(S.data['fin.choice'] === 'provide' && S.cardEnabled === true ? { card: { name: S.card.name.trim(), number: normalizePan(S.card.number), expM: S.card.expM, expY: S.card.expY, addr: S.card.addr.trim(), city: S.card.city.trim(), state: S.card.state, zip: S.card.zip.trim() } } : {}),
   };
   S.retry = {

@@ -310,6 +310,8 @@ const base = {
   },
   o: {
     _: { yes: "Yes", no: "No", na: "Not applicable", mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun", received: "I received it", pending: "Not yet — please provide it", available: "I have it", other: "Other" },
+    // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
+    'ag.handbook': { received: "I acknowledge that I have received and reviewed the Heart to Heart Enrichment Center Parent Handbook, including the center's policies and procedures.", pending: "Not yet — I have not received it, or I have not reviewed it yet. Please follow up with me." },
     "c.program": { "infant-toddler": "Infant and toddler", preschool: "Preschool", "school-age": "School-age" },
     "c.schedule": { full: "Full time", part: "Part time" },
     "c.payment": { pfcc: "PFCC (Publicly Funded Child Care)", private: "Private pay", assist: "Other assistance", unsure: "Not sure yet" },
@@ -337,7 +339,7 @@ const base = {
   acks: {
     authority: "I confirm that I am authorized to enroll this child.",
     accuracy: "I confirm the information in this application is accurate and complete to the best of my knowledge, and I will tell Heart to Heart promptly if it changes.",
-    esign: "I agree that my typed name or drawn signature is my legal electronic signature and has the same effect as a handwritten signature.",
+    esign: "I agree that my typed name or drawn signature is my legal electronic signature and has the same effect as a handwritten signature. By signing electronically, I certify that the information provided in this enrollment application is accurate and authorize the use of my electronic signature on this application and the corresponding Ohio DCY 01234 Child Enrollment Form, including the acknowledgments I have made during this enrollment process.",
     emtrans: "I confirm my emergency transportation choice above.",
     pickup: "I understand only the people I listed may pick up my child, and they must show photo ID.",
     school: "I request transportation between my child’s school and the center as described, authorize Heart to Heart to transport my child once the Director confirms it is available, and confirm the details I gave are correct.",

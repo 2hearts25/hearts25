@@ -1,5 +1,6 @@
 import { settle } from './core.mjs';
-import { fmtDate } from './pdf-kit.mjs';
+import { createKit, fmtDate } from './pdf-kit.mjs';
+import { dcySignatureCoverage, placeParentSignature, SPANISH_CELL } from './pdf-dcy-01234.mjs';
 import { DCY_01234_SPA } from './dcy-01234-spa-template.mjs';
 
 const supplemental = 'Ver el informe de Heart to Heart';
@@ -57,7 +58,7 @@ function wrap(text, font, size, width) {
   return lines;
 }
 
-export async function buildSpanishDcyPdf({ lib, schema, en: es, data, meta }) {
+export async function buildSpanishDcyPdf({ lib, fonts, schema, en: es, data, meta, signatureOptions }) {
   // Ohio distributes a public AcroForm that opens using its empty document password.
   const doc = await lib.PDFDocument.load(Uint8Array.from(atob(DCY_01234_SPA), c => c.charCodeAt(0)), { password: '' });
   const form = doc.getForm();
@@ -196,8 +197,23 @@ export async function buildSpanishDcyPdf({ lib, schema, en: es, data, meta }) {
     put('no tiene permiso para obtener transporte de emergencia para mi hijoa en caso de una enfermedad o lesión que requiera tratamiento de emergencia  Deseo que se tome la siguiente medida', d['et.denyAction'], true);
   }
 
-  // The recorded signature covers online statements, not execution of either state-form block.
-  // Keep transport signatures/dates, all page 5 acknowledgments, and staff/review fields blank.
+  // Page 5 parent acknowledgment ("He revisado y recibido una copia de las políticas y procedimientos/manual"), signature and date.
+  // Same rules as the English form (see dcySignatureCoverage): only when this application's signed evidence is ack wording R4 and the
+  // parent answered that the handbook was received and reviewed. The Sí box, the signature and the date are filled together or not at all.
+  // Still blank by design: the No box, the page 4 emergency-transportation signature/date blocks (a separate execution block the
+  // recorded signature does not cover), the administrator signature/date, and every annual review row.
+  const reviewAck = signatureOptions?.reviewAck;
+  let signature = { status: 'withheld', reasons: dcySignatureCoverage(meta, d, reviewAck === undefined ? undefined : { reviewAck }).missing.map(item => 'evidence-' + item) };
+  if (!signature.reasons.length) {
+    // Fonts are embedded only when something is drawn, so unsigned output is unchanged.
+    const k = await createKit({ lib, fonts, schema, en: es, data, meta, doc: 'ohio', template: doc,
+      title: 'DCY 01234-SPA (Rev. 7/2025)', subtitle: 'DCY 01234-SPA (Rev. 7/2025)' });
+    signature = await placeParentSignature({ k, doc, page: doc.getPage(4), meta, data: d, reviewAck, cell: SPANISH_CELL });
+    doc.setTitle('DCY 01234-SPA (Rev. 7/2025) — ' + meta.applicationId);
+    doc.setSubject('Registro complementario en español. Formulario principal: DCY 01234 (Rev. 7/2026) en inglés.');
+    doc.setLanguage('es');
+    if (signature.status === 'signed') tick('Sí_3', true);
+  }
   form.updateFieldAppearances(font);
-  return { bytes: await doc.save({ updateFieldAppearances: false }), pageCount: doc.getPageCount() };
+  return { bytes: await doc.save({ updateFieldAppearances: false }), pageCount: doc.getPageCount(), signature };
 }
