@@ -18,6 +18,7 @@ const { getDocument } = await import(pathToFileURL('/home/claude/h2h-tools/node_
 const out = process.argv[2];
 if (out) await mkdir(out, { recursive: true });
 const LANGS = ['en', 'es', 'fr', 'ar', 'sw'];
+const R3_UI = {};
 const dict = Object.fromEntries(await Promise.all(LANGS.map(async l => [l, (await import(`../i18n/${l}.mjs`)).default])));
 let checks = 0;
 const ok = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -28,6 +29,8 @@ const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
 const HANDBOOK_EN = "I acknowledge that I have received and reviewed the Heart to Heart Enrichment Center Parent Handbook, including the center's policies and procedures.";
 const ESIGN_ADD_EN = ' By signing electronically, I certify that the information provided in this enrollment application is accurate and authorize the use of my electronic signature on this application and the corresponding Ohio DCY 01234 Child Enrollment Form, including the acknowledgments I have made during this enrollment process.';
 eq(dict.en.o['ag.handbook'].received, HANDBOOK_EN, 'approved English handbook acknowledgment is the translation master, verbatim');
+eq(dict.en.o['ag.handbook'].pending, 'I have not yet received or reviewed the Parent Handbook. Please follow up with me.', 'approved English "not yet" option, verbatim');
+eq(dict.en.ui.handbookHelp, 'Please indicate whether you have received and reviewed the Parent Handbook. If you have not yet received or reviewed it, select the second option so our staff can follow up with you.', 'approved English helper text, verbatim');
 eq(dict.en.acks.esign, R3_ESIGN.en + ESIGN_ADD_EN, 'approved English e-signature language is incorporated into the existing acknowledgment, verbatim');
 ok(ACK_WORDINGS.join() === 'R3,R4' && wordingOf(undefined) === 'R3' && wordingOf('R3') === 'R3' && wordingOf('R4') === 'R4' && wordingOf('R5') === null && wordingOf('') === null, 'wording versions: absent = R3, R4 known, anything else refused');
 for (const lang of LANGS) {
@@ -37,7 +40,24 @@ for (const lang of LANGS) {
   ok(L.o['ag.handbook'].pending && L.o['ag.handbook'].pending !== L.o._.pending && L.o['ag.handbook'].pending !== L.o['ag.handbook'].received, `${lang}: parent can still disclose not received / not reviewed`);
   ok(legacy.acks.esign === R3_ESIGN[lang] && legacy.o['ag.handbook'] === undefined && legacy.o._.received === L.o._.received, `${lang}: R3 dictionary reproduces the published wording (handbook falls back to the shared option)`);
   ok(current === L, `${lang}: R4 dictionary is the shipped dictionary`);
+  ok(typeof L.ui.handbookHelp === 'string' && L.ui.handbookHelp.length > 80 && legacy.ui.handbookHelp === undefined, `${lang}: handbook helper text exists in R4 and is absent from the R3 view`);
+  ok(L.ui.receiptEdition === legacy.ui.receiptEdition, `${lang}: edition note for the other documents unchanged`);
   for (const other of ['received', 'pending', 'available']) ok(L.o._[other], `${lang}: shared option ${other} untouched for the other documents`);
+}
+
+// Published-site compatibility: the R3 view of today's dictionaries must equal, key for key, the dictionaries the published site was built from.
+{
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync } = await import('node:fs');
+  const tmp = mkdtempSync('/tmp/baseline-i18n-');
+  const root = new URL('../..', import.meta.url).pathname;
+  execFileSync('sh', ['-c', `git archive a56041a enrollment/i18n | tar -x -C ${tmp}`], { cwd: root });
+  for (const lang of LANGS) {
+    const published = (await import(`${tmp}/enrollment/i18n/${lang}.mjs`)).default;
+    eq(ackDictionary(dict[lang], lang, ACK_WORDING_R3), published, `${lang}: R3 view is identical to the dictionary the published website was built from (a56041a)`);
+    R3_UI[lang] = published.ui;
+  }
+  eq(JSON.parse(readFileSync(new URL('../schema.json', import.meta.url))), JSON.parse(execFileSync('git', ['show', 'a56041a:enrollment/schema.json'], { cwd: new URL('../..', import.meta.url).pathname, maxBuffer: 1 << 26 })), 'schema unchanged: the published site and the updated server validate the same fields');
 }
 
 // Evidence: what the server stores for each declared wording.
@@ -60,6 +80,8 @@ for (const lang of LANGS) {
   ok(!r3.receipts.textEn.includes('reviewed the Heart to Heart') && r3.receipts.textEn.includes('I received it') && r3.receipts.ackWording === undefined, `${lang}: R3 document-receipts evidence still reads "I received it"`);
   const appendix = r4.receipts.textEn.split('\n').find(line => line.includes('Appendix C')) ?? '';
   ok(!appendix.includes('reviewed'), `${lang}: other documents are not turned into review statements`);
+  ok(r4.receipts.text.split('\n')[0] === dict[lang].ui.handbookHelp && r4.receipts.textEn.split('\n')[0] === dict.en.ui.handbookHelp, `${lang}: R4 receipts evidence records the helper text the parent saw above the handbook answer`);
+  ok(r3.receipts.text.split('\n')[0] === R3_UI[lang].receiptEdition && !r3.receipts.text.includes(dict[lang].ui.handbookHelp), `${lang}: R3 receipts evidence unchanged (edition note first, no helper)`);
   const pending = evidenceRows(lang, 'R4', { 'ag.handbook': 'pending' }).receipts;
   ok(pending.textEn.includes(dict.en.o['ag.handbook'].pending) && !pending.textEn.includes(HANDBOOK_EN) && pending.status === 'follow_up_required', `${lang}: declining/pending is recorded as the parent's own disclosure`);
 }

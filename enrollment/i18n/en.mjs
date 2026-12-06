@@ -65,6 +65,8 @@ const base = {
     idle: "For your privacy this form will clear in {s} seconds because there has been no activity. Tap anywhere to keep working.",
     idleCleared: "The form was cleared after a period of inactivity. Please start again.",
     receiptEdition: "Choose Received only if you received the English edition identified here. If you have not received this edition or could not open it, choose Pending and the center will follow up.",
+    // R4 only (ack wording R4): approved helper above the Parent Handbook answer.
+    handbookHelp: "Please indicate whether you have received and reviewed the Parent Handbook. If you have not yet received or reviewed it, select the second option so our staff can follow up with you.",
     doneTitle: "Thank You — Your Application Was Received",
     doneBody: "Heart to Heart Enrichment Center has received your child’s enrollment application. A member of our team will contact you about availability, any documents still needed, and your next steps. Online registration does not guarantee enrollment.",
     doneRef: "Your reference number",
@@ -311,7 +313,7 @@ const base = {
   o: {
     _: { yes: "Yes", no: "No", na: "Not applicable", mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun", received: "I received it", pending: "Not yet — please provide it", available: "I have it", other: "Other" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "I acknowledge that I have received and reviewed the Heart to Heart Enrichment Center Parent Handbook, including the center's policies and procedures.", pending: "Not yet — I have not received it, or I have not reviewed it yet. Please follow up with me." },
+    'ag.handbook': { received: "I acknowledge that I have received and reviewed the Heart to Heart Enrichment Center Parent Handbook, including the center's policies and procedures.", pending: "I have not yet received or reviewed the Parent Handbook. Please follow up with me." },
     "c.program": { "infant-toddler": "Infant and toddler", preschool: "Preschool", "school-age": "School-age" },
     "c.schedule": { full: "Full time", part: "Part time" },
     "c.payment": { pfcc: "PFCC (Publicly Funded Child Care)", private: "Private pay", assist: "Other assistance", unsure: "Not sure yet" },

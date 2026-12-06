@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-12-06 by `DCY_01234_SIGNATURE_FINAL_HANDOFF_2026-12-06.md`.** The round 1 finding (no review evidence, gate closed, decision needed) was resolved by management's Option 1. Kept for history only.
+
 # DCY 01234 (Rev. 7/2026): Parent Signature and Date mapping (2026-12-06)
 
 Targeted backend correction authorized by management. Rendering verification only; not deployed (no Netlify, no Edge Function deploy).

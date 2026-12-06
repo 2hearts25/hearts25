@@ -65,6 +65,8 @@ const base = {
     idle: "Pour protéger votre vie privée, ce formulaire sera effacé dans {s} secondes faute d’activité. Touchez l’écran ou cliquez n’importe où pour continuer.",
     idleCleared: "Le formulaire a été effacé après une période d’inactivité. Veuillez recommencer.",
     receiptEdition: "Choisissez Reçu uniquement si vous avez reçu l’édition anglaise indiquée. Si vous ne l’avez pas reçue ou n’avez pas pu l’ouvrir, choisissez En attente pour que le centre assure le suivi.",
+    // R4 only (ack wording R4): approved helper above the Parent Handbook answer.
+    handbookHelp: "Veuillez indiquer si vous avez reçu et examiné le Guide des parents. Si vous ne l’avez pas encore reçu ou examiné, sélectionnez la deuxième option afin que notre personnel puisse vous recontacter.",
     doneTitle: "Merci — Votre demande a été reçue",
     doneBody: "Heart to Heart Enrichment Center a reçu la demande d’inscription de votre enfant. Un membre de notre équipe vous contactera au sujet des places disponibles, des documents qui pourraient manquer et des prochaines étapes. Le dépôt d’une demande en ligne ne garantit pas l’inscription.",
     doneRef: "Votre numéro de référence",
@@ -311,7 +313,7 @@ const base = {
   o: {
     _: { yes: "Oui", no: "Non", na: "Sans objet", mon: "Lun", tue: "Mar", wed: "Mer", thu: "Jeu", fri: "Ven", sat: "Sam", sun: "Dim", received: "J’ai reçu ce document", pending: "Pas encore. Veuillez me remettre ce document.", available: "Je l’ai", other: "Autre" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "Je reconnais avoir reçu et examiné le Guide des parents de Heart to Heart Enrichment Center, y compris les politiques et procédures du centre.", pending: "Pas encore. Je ne l’ai pas reçu, ou je ne l’ai pas encore examiné. Veuillez me recontacter." },
+    'ag.handbook': { received: "Je reconnais avoir reçu et examiné le Guide des parents de Heart to Heart Enrichment Center, y compris les politiques et procédures du centre.", pending: "Je n’ai pas encore reçu ni examiné le Guide des parents. Veuillez me recontacter." },
     "c.program": { "infant-toddler": "Bébés et tout-petits", preschool: "Programme préscolaire", "school-age": "Enfants d’âge scolaire" },
     "c.schedule": { full: "Temps plein", part: "Temps partiel" },
     "c.payment": { pfcc: "PFCC (garde d’enfants financée par des fonds publics)", private: "Paiement privé", assist: "Autre aide", unsure: "Pas encore sûr(e)" },

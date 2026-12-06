@@ -644,7 +644,8 @@ function fieldsFor(step) {
         const url = '/assets/documents/' + receipt.asset;
         out.push(documentReference({ ...document, view: url, download: url, downloadFilename: receipt.asset }));
       }
-      if (receipt) out.push(h('p', { class: 'muted' }, t('receiptEdition')));
+      // R4: the Parent Handbook shows its approved helper; the edition note ("Choose Received...") remains for the other documents.
+      if (receipt) out.push(h('p', { class: 'muted' }, t(f.id === 'ag.handbook' ? 'handbookHelp' : 'receiptEdition')));
     }
   }
   return out;

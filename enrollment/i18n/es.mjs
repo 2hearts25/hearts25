@@ -65,6 +65,8 @@ const base = {
     idle: "Por su privacidad, este formulario se borrará en {s} segundos por inactividad. Toque la pantalla para seguir.",
     idleCleared: "El formulario se borró tras un período de inactividad. Empiece de nuevo.",
     receiptEdition: "Selecciona Recibido solo si recibiste la edición en inglés indicada. Si no la recibiste o no pudiste abrirla, selecciona Pendiente para que el centro haga el seguimiento.",
+    // R4 only (ack wording R4): approved helper above the Parent Handbook answer.
+    handbookHelp: "Indica si has recibido y revisado el Manual para familias. Si aún no lo has recibido o revisado, selecciona la segunda opción para que nuestro personal pueda dar seguimiento.",
     doneTitle: "Gracias — Recibimos su solicitud",
     doneBody: "Heart to Heart Enrichment Center recibió la solicitud de inscripción de su hijo o hija. Un miembro de nuestro equipo se comunicará con usted para hablar sobre la disponibilidad de cupos, los documentos que aún falten y los próximos pasos. Presentar la solicitud en línea no garantiza la inscripción.",
     doneRef: "Su número de referencia",
@@ -311,7 +313,7 @@ const base = {
   o: {
     _: { yes: "Sí", no: "No", na: "No aplica", mon: "Lun", tue: "Mar", wed: "Mié", thu: "Jue", fri: "Vie", sat: "Sáb", sun: "Dom", received: "He recibido este documento", pending: "Todavía no. Por favor, proporcióneme una copia.", available: "Lo tengo", other: "Otro" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "Reconozco que he recibido y revisado el Manual para familias de Heart to Heart Enrichment Center, incluidas las políticas y los procedimientos del centro.", pending: "Todavía no. No lo he recibido o aún no lo he revisado. Por favor, comuníquese conmigo." },
+    'ag.handbook': { received: "Reconozco que he recibido y revisado el Manual para familias de Heart to Heart Enrichment Center, incluidas las políticas y los procedimientos del centro.", pending: "Todavía no he recibido ni revisado el Manual para familias. Por favor, comuníquense conmigo." },
     "c.program": { "infant-toddler": "Bebés y niños pequeños", preschool: "Preescolar", "school-age": "Edad escolar" },
     "c.schedule": { full: "Tiempo completo", part: "Medio tiempo" },
     "c.payment": { pfcc: "PFCC (Cuidado Infantil con Fondos Públicos)", private: "Pago privado", assist: "Otra ayuda", unsure: "Aún no estoy seguro/a" },

@@ -450,11 +450,14 @@ async function processApplication(reference: string, opts: { force?: boolean } =
             : undefined,
           outstanding: [...outstandingFor(a, docs),
             ...(payload.dcy01234Spa === true && payload.lang === "es" ? [
-              "Review the Spanish supplemental state form with the family. Confirm the actual first day, any open health, diet or diaper-care answers, and the handbook response. Obtain the parent’s signature and date on the applicable transportation alternative only and complete the parent and administrator acknowledgment sections separately. See the Spanish Heart to Heart report for full original answers and emergency-contact release decisions.",
+              "Review the Spanish supplemental state form with the family. Confirm the actual first day, any open health, diet or diaper-care answers, and the handbook response. Obtain the parent’s signature and date on the applicable transportation alternative only. "
+                + (payload.ackWording === "R4" ? "The page 5 parent acknowledgment, signature and date carry the family’s electronic signature and original signing date when the handbook was acknowledged as received and reviewed; if they are blank, complete them with the parent. Complete the administrator sections separately. " : "Complete the parent and administrator acknowledgment sections separately. ") + "See the Spanish Heart to Heart report for full original answers and emergency-contact release decisions.",
             ] : []),
             ...(payload.dcy01234 ? [
               "Complete the official DCY 01234 before care. Confirm the actual first day of attendance, any unclear health or developmental answers, and whether specialized services will be provided at the program. If applicable, record providers and frequency.",
-              "Confirm receipt and review of the Parent Handbook. Obtain the parent’s signature and actual signature date on the official form, then complete the administrator review and signature.",
+              payload.ackWording === "R4"
+                ? "Check the Parent Signature and Date on the official form. When the parent acknowledged receiving and reviewing the Parent Handbook, they carry the parent’s electronic signature and original signing date, so no second signature is needed. If they are blank, confirm receipt and review of the Parent Handbook and obtain the signature and date. Then complete the administrator review and signature."
+                : "Confirm receipt and review of the Parent Handbook. Obtain the parent’s signature and actual signature date on the official form, then complete the administrator review and signature.",
               ...(payload.dualLanguage ? ["Review translated responses against the original-language records before relying on the official English form."] : []),
             ] : []),
             ...(row.form_version === FORM_VERSION && (a["pu.restrict"] === "yes" || counts.custody || a["f.arrangements"])
@@ -661,7 +664,7 @@ async function sweepTranslations(limit: number) {
             const sent = await sendResend(cfg, { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo,
               subject: `English enrollment records — ${row.reference}${parts.length > 1 ? ` — ${i + 1}/${parts.length}` : ""}`,
               text: payload.dcy01234
-                ? "Attached are the official English DCY 01234 (Rev. 7/2026) and the English Heart to Heart administrative report. Translation verification is required. Compare translated responses with the original records and resolve pending translations. Before care, confirm attendance and applicable service and health details, obtain the handbook acknowledgment and parent signature, and complete administrator review. Confidential enrollment records."
+                ? "Attached are the official English DCY 01234 (Rev. 7/2026) and the English Heart to Heart administrative report. Translation verification is required. Compare translated responses with the original records and resolve pending translations. Before care, confirm attendance and applicable service and health details, obtain the handbook acknowledgment and parent signature unless the form already carries the parent’s electronic signature and original signing date, and complete administrator review. Confidential enrollment records."
                 : "English administrative counterparts to the original enrollment records already delivered. Confidential enrollment records.",
               attachments }, `heart-to-heart/enrollment-english/${row.reference}/${i + 1}`);
             if (!sent.ok || !sent.id) throw new Error("Counterpart delivery requires retry");

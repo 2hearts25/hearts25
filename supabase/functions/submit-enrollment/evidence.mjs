@@ -39,8 +39,13 @@ export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedA
       acknowledgedAt: received ? acknowledgedAt : null,
     };
   });
-  const render = X => [X.ui.receiptEdition, ...receipts.map(r =>
-    `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`)].join('\n');
+  const row = (X, r) => `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`;
+  // R3 (published wording): one edition note, then every row. R4: the Parent Handbook shows its own approved helper instead of the
+  // edition note ("Choose Received..." no longer fits its answers); the edition note still precedes the other documents.
+  const render = X => ackWording === ACK_WORDING_R4
+    ? [...receipts.filter(r => r.field === 'ag.handbook').flatMap(r => [X.ui.handbookHelp, row(X, r)]),
+       X.ui.receiptEdition, ...receipts.filter(r => r.field !== 'ag.handbook').map(r => row(X, r))].join('\n')
+    : [X.ui.receiptEdition, ...receipts.map(r => row(X, r))].join('\n');
   return { kind: 'document-receipts', version, language: lang, ...(ackWording === ACK_WORDING_R4 ? { ackWording } : {}),
     status: receipts.some(r => r.status === 'pending') ? 'follow_up_required' : 'parent_reported_received',
     text: render(L), textEn: render(EN), receipts };

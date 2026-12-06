@@ -19,7 +19,7 @@ assert.deepEqual(generated('en.gen.ts'), all.en); console.log('ok English source
 
 // Shared modules: the website serves them as .js and the function imports the .mjs copy.
 const norm = s => s.replace(/\r\n/g, '\n').replace(/\.mjs(['"])/g, '.js$1');
-for (const m of ['core', 'agreements', 'evidence', 'file-check', 'financial']) {
+for (const m of ['ack-wording', 'core', 'agreements', 'evidence', 'file-check', 'financial']) {
   assert.equal(norm(read(server + m + '.mjs')), norm(read(site + m + '.js')), 'module differs: ' + m);
   console.log(`ok module ${m}: website and server copies identical`);
 }

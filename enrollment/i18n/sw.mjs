@@ -65,6 +65,8 @@ const base = {
     idle: "Kwa faragha yako fomu hii itafutwa baada ya sekunde {s} kwa kutokuwa na shughuli. Gusa skrini ili kuendelea.",
     idleCleared: "Fomu ilifutwa baada ya muda wa kutokuwa na shughuli. Tafadhali anza upya.",
     receiptEdition: "Chagua Nimepokea ikiwa umepokea toleo la Kiingereza lililotajwa hapa. Ikiwa hujalipokea au hukuweza kulifungua, chagua Inasubiri ili kituo kifuatilie.",
+    // R4 only (ack wording R4): approved helper above the Parent Handbook answer.
+    handbookHelp: "Tafadhali onyesha kama umepokea na kupitia Mwongozo wa Wazazi. Kama bado hujaupokea au kuupitia, chagua chaguo la pili ili wafanyakazi wetu waweze kukufuatilia.",
     doneTitle: "Asante — Ombi Lako Limepokelewa",
     doneBody: "Heart to Heart Enrichment Center imepokea ombi la usajili wa mtoto wako. Mmoja wa timu yetu atawasiliana nawe kuhusu nafasi zinazopatikana, nyaraka zozote ambazo bado zinahitajika na hatua zinazofuata. Kutuma ombi mtandaoni hakuhakikishi usajili.",
     doneRef: "Namba yako ya kumbukumbu",
@@ -311,7 +313,7 @@ const base = {
   o: {
     _: { yes: "Ndiyo", no: "Hapana", na: "Haihusiki", mon: "Jumatatu", tue: "Jumanne", wed: "Jumatano", thu: "Alhamisi", fri: "Ijumaa", sat: "Jumamosi", sun: "Jumapili", received: "Nimepokea", pending: "Bado — tafadhali nipe", available: "Nina nakala", other: "Nyingine" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "Ninakiri kwamba nimepokea na kupitia Mwongozo wa Wazazi wa Heart to Heart Enrichment Center, ikiwa ni pamoja na sera na taratibu za kituo.", pending: "Bado. Sijaupokea, au sijamaliza kuupitia. Tafadhali nifuatilie." },
+    'ag.handbook': { received: "Ninakiri kwamba nimepokea na kupitia Mwongozo wa Wazazi wa Heart to Heart Enrichment Center, ikiwa ni pamoja na sera na taratibu za kituo.", pending: "Bado sijaupokea wala kuupitia Mwongozo wa Wazazi. Tafadhali nifuatilie." },
     "c.program": { "infant-toddler": "Watoto wachanga na wadogo", preschool: "Chekechea", "school-age": "Umri wa shule" },
     "c.schedule": { full: "Muda wote", part: "Muda wa sehemu" },
     "c.payment": { pfcc: "PFCC (Malezi ya watoto yanayofadhiliwa na umma)", private: "Malipo binafsi", assist: "Msaada mwingine", unsure: "Sina uhakika bado" },

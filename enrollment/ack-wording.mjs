@@ -24,6 +24,7 @@ export const ACK_WORDINGS = [ACK_WORDING_R3, ACK_WORDING_R4];
 export function ackDictionary(dictionary, lang, wording = ACK_WORDING_R3) {
   if (wording === ACK_WORDING_R4) return dictionary;
   const { ['ag.handbook']: _handbook, ...options } = dictionary.o ?? {};
-  return { ...dictionary, acks: { ...dictionary.acks, esign: R3_ESIGN[lang] ?? dictionary.acks.esign }, o: options };
+  const { handbookHelp: _help, ...ui } = dictionary.ui ?? {};
+  return { ...dictionary, ui, acks: { ...dictionary.acks, esign: R3_ESIGN[lang] ?? dictionary.acks.esign }, o: options };
 }
 export const wordingOf = value => value === undefined || value === null ? ACK_WORDING_R3 : ACK_WORDINGS.includes(value) ? value : null;
