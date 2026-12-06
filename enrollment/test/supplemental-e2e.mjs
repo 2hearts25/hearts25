@@ -347,36 +347,19 @@ try {
   assert.deepEqual(errorsSeen.filter(e => !/favicon|ERR_ABORTED/.test(e)), [], 'no browser errors or CSP violations');
   pass('No JavaScript errors or Content-Security-Policy violations in any page tested');
 
-  // ======================= 8. Restricted live-test path while the public flag is OFF; synthetic isolation
+  // ======================= 8. Public flag OFF: intake closed; the temporary test header and test filing route are gone
   {
     await pg.db.exec("update website_private.feature_flags set enabled = false where key = 'supplemental_submissions'");
     await delay(31000); // existing 30 s flag cache
-    const tid = o => identity({ parentEmail: 'qa-test@example.invalid', ...o });
-    let r = await api('supplemental/submit', body({ identity: tid() }));
+    let r = await api('supplemental/submit', body({ identity: identity({ reference: appRef }) }));
     assert.equal(r.status, 503, 'public intake is closed while the flag is off');
-    r = await api('supplemental/submit', body({ identity: tid() }), { 'x-h2h-supplemental-test': 'wrong'.padEnd(64, 'x') });
-    assert.equal(r.status, 503, 'a wrong token is refused');
-    r = await api('supplemental/submit', body(), { 'x-h2h-supplemental-test': TEST_TOKEN });
-    assert.equal(r.status, 422, 'test path only accepts designated test recipients');
-    const t = await rec(synthRef);
-    r = await api('supplemental/submit', body({ identity: tid({ childFirst: 'ZZTEST-Kid', childLast: 'ZZTEST-Family', childDob: '2021-05-05', reference: synthRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
-    const tA = (await r.json()).reference; assert.equal(r.status, 201);
-    const a1 = await settled(tA);
-    assert.equal(a1.is_test, true); assert.equal(a1.route, 'child_record'); assert.equal(a1.child_record, t.id);
-    assert.ok(driveFiles(named('02 - Health & Medication', t.drive_folder_id).metadata.id).some(f => f.metadata.name.startsWith('TEST - DCY 01236')));
-    const g = await rec(appRef); const gHealth = named('02 - Health & Medication', g.drive_folder_id).metadata.id; const before = driveFiles(gHealth).length;
-    r = await api('supplemental/submit', body({ identity: tid({ reference: appRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
-    const tB = (await r.json()).reference; const b2 = await settled(tB);
-    assert.equal(b2.route, 'supplemental_reconcile'); assert.equal(driveFiles(gHealth).length, before, 'a synthetic submission never reaches a genuine record');
-    assert.ok(named('Supplemental Records - Confidential (SYNTHETIC TESTS)'));
-    const staffMail = mailsFor(tB).find(m => m.body.to[0] === 'staff-test@example.invalid');
-    assert.ok(staffMail && staffMail.body.subject.startsWith('[TEST] ') && !staffMail.body.bcc);
-    assert.equal(mailsFor(tB).filter(m => m.body.to[0] === 'director-test@example.invalid').length, 0, 'the Director is not emailed for tests');
-    const f1 = await (await api('supplemental/test-file', { reference: matchedRef, childId: t.child_id }, { 'x-h2h-supplemental-test': TEST_TOKEN })).json();
-    assert.equal(f1.error, 'forbidden', 'the test route cannot touch genuine submissions');
-    const f2 = await (await api('supplemental/test-file', { reference: tB, childId: g.child_id }, { 'x-h2h-supplemental-test': TEST_TOKEN })).json();
-    assert.equal(f2.error, 'child_record', 'a synthetic submission cannot be filed into a genuine record');
-    pass('With the public flag OFF, intake returns 503; only the secret test header with a designated recipient is accepted; synthetic submissions file only into synthetic master records, otherwise into "Supplemental Records - Confidential (SYNTHETIC TESTS)"; test notices go to the test inbox, never the Director; the test filing route refuses genuine records');
+    r = await api('supplemental/submit', body({ identity: identity({ reference: appRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
+    assert.equal(r.status, 503, 'the retired test header no longer opens intake');
+    const before = (await q('select count(*)::int n from website_private.supplemental_submissions'))[0].n;
+    r = await api('supplemental/test-file', { reference: matchedRef, childId: 'H2H-C-00000000' }, { 'x-h2h-supplemental-test': TEST_TOKEN });
+    assert.notEqual(r.status, 200, 'the retired test filing route is gone');
+    assert.equal((await q('select count(*)::int n from website_private.supplemental_submissions'))[0].n, before);
+    pass('With the public flag OFF, supplemental intake returns 503 even with the retired test header; the test filing route no longer exists; synthetic master records stay isolated (§3)');
   }
   writeFileSync(OUT + '/results.json', JSON.stringify({ results, emails: mock.emails.length, driveItems: drive.files.size }, null, 2));
   console.log(`\nALL ${results.length} CHECKS PASSED`);

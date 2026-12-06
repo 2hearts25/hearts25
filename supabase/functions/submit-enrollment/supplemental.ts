@@ -25,7 +25,7 @@ export type SupplementalDeps = {
   pngOk: (dataUrl: unknown) => { bytes: Uint8Array } | null; safeName: (s: string) => string;
   // Restricted synthetic acceptance testing while the public flag is off: a secret header, designated recipients only,
   // child folders only inside the verified Tests collection, and a separately named fallback folder.
-  testToken: () => string; testRecipients: () => string[]; testStaffEmail: () => string; testCollection: () => string | null;
+  testStaffEmail: () => string; testCollection: () => string | null;
   safeEqual: (a: string, b: string) => boolean;
   child: { categoryFolder: (record: Any, category: string) => Promise<string> }; reconcileRoot: () => string | null;
 };
@@ -48,9 +48,9 @@ export function createSupplemental(d: SupplementalDeps) {
   // ---------------------------------------------------------------- submit
   async function submit(req: Request, origin: string | null) {
     if (origin !== d.allowedOrigin()) return d.json({ ok: false }, 403, origin);
-    const token = d.testToken(), offered = req.headers.get("x-h2h-supplemental-test") ?? "";
-    const test = token.length >= 32 && offered.length === token.length && d.safeEqual(offered, token);
-    if (!d.configured() || (!test && !await d.enabled())) { await req.body?.cancel(); return d.json({ ok: false, error: "unavailable" }, 503, origin); }
+    // The temporary restricted test path (2026-12-06) was removed when synthetic testing closed: intake depends on the flag only.
+    const test = false;
+    if (!d.configured() || !await d.enabled()) { await req.body?.cancel(); return d.json({ ok: false, error: "unavailable" }, 503, origin); }
     if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) { await req.body?.cancel(); return d.json({ ok: false, error: "size" }, 413, origin); }
     const raw = await req.text(); if (raw.length > MAX_BODY) return d.json({ ok: false, error: "size" }, 413, origin);
     let b: Any; try { b = JSON.parse(raw); } catch { return d.json({ ok: false, error: "bad_request" }, 400, origin); }
@@ -58,7 +58,6 @@ export function createSupplemental(d: SupplementalDeps) {
     if (!form || b.v !== SUPPLEMENTAL_VERSION || typeof b.key !== "string" || !UUID_RE.test(b.key) || !["en", "es", "fr", "ar", "sw"].includes(b.lang)) return d.json({ ok: false, error: "bad_request" }, 400, origin);
     const v = validateSupplemental(form, b.mode, b.identity, b.answers ?? {});
     const errors: Record<string, string> = { ...v.errors };
-    if (test && !d.testRecipients().includes(String(v.identity.parentEmail).toLowerCase())) errors.parentEmail = "email";
     if (b.authority !== true) errors.authority = "required";
     if (b.accuracy !== true) errors.accuracy = "required";
     const s = b.signature ?? {};

@@ -982,8 +982,6 @@ const supplemental = createSupplemental({
   child: childRecords, reconcileRoot: () => env("H2H_SUPPLEMENTAL_RECORDS_ROOT_ID") || null,
   translator: (lang: string) => { const a = configuredGoogleTranslator() ?? fixtureAdapter(lang, 0); return a ? async (src: any) => await (a as any)(src) : undefined; },
   pngOk: pngInfo, safeName, safeEqual,
-  testToken: () => env("H2H_SUPPLEMENTAL_TEST_TOKEN"),
-  testRecipients: () => env("H2H_SUPPLEMENTAL_TEST_RECIPIENTS", "justin.landes+zztest@gmail.com").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
   testStaffEmail: () => env("H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL", "tohearts25@gmail.com"),
   testCollection: () => (env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT) === OPERATIONAL_DRIVE_ROOT ? VERIFIED_DECEMBER_TESTS.folder : env("H2H_SUPPLEMENTAL_TEST_COLLECTION") || null,
 });
@@ -1214,12 +1212,6 @@ Deno.serve(async (req) => {
     if (path.endsWith("/sweep")) { await req.body?.cancel(); background(sweep(1).then(() => cleanup(20))); return json({ ok: true, queued: true }, 202, origin); }
     if (path.endsWith("/financial/status")) { await req.body?.cancel(); if (origin !== allowedOrigin()) return json({ ok: false }, 403, origin); return json({ ok: true, enabled: await cardCollectionOn() }, 200, origin); }
     if (path.endsWith("/supplemental/submit")) return await supplemental.submit(req, origin);
-    if (path.endsWith("/supplemental/test-file")) {
-      const token = env("H2H_SUPPLEMENTAL_TEST_TOKEN"), offered = req.headers.get("x-h2h-supplemental-test") ?? "";
-      if (origin !== allowedOrigin() || token.length < 32 || offered.length !== token.length || !safeEqual(offered, token)) { await req.body?.cancel(); return json({ ok: false }, 403, origin); }
-      const b = await req.json().catch(() => ({}));
-      return json(await supplemental.fileToChild(String(b.reference ?? ""), String(b.childId ?? ""), "synthetic-test", true), 200, origin);
-    }
     if (path.endsWith("/upload/session")) return await uploadSession(req, origin);
     if (path.endsWith("/upload/file")) return await uploadFile(req, origin);
     if (path.endsWith("/upload/remove")) return await uploadRemove(req, origin);
