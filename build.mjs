@@ -538,7 +538,7 @@ await mkdir(new URL('assets/enrollment/i18n/',dist),{recursive:true});
 await copyFile(new URL('./enrollment/core.mjs',import.meta.url),new URL('assets/enrollment/core.js',dist));
 await copyFile(new URL('./enrollment/sibling-copy.mjs',import.meta.url),new URL('assets/enrollment/sibling-copy.js',dist));
 // 1.3.0 shared modules (same files the Edge Function uses), served as .js with their relative imports rewritten
-for (const name of ['agreements','evidence','file-check','financial','sibling']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
+for (const name of ['ack-wording','agreements','evidence','file-check','financial','sibling']) await writeFile(new URL('assets/enrollment/' + name + '.js',dist),(await readFile(new URL('./enrollment/' + name + '.mjs',import.meta.url),'utf8')).replace(/from '\.\/([a-z-]+)\.mjs'/g,"from './$1.js'"),'utf8');
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));
 await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog(false, false)),'utf8');
 await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');

@@ -65,6 +65,8 @@ const base = {
     idle: "For your privacy this form will clear in {s} seconds because there has been no activity. Tap anywhere to keep working.",
     idleCleared: "The form was cleared after a period of inactivity. Please start again.",
     receiptEdition: "Choose Received only if you received the English edition identified here. If you have not received this edition or could not open it, choose Pending and the center will follow up.",
+    // R4 only (ack wording R4): approved helper above the Parent Handbook answer.
+    handbookHelp: "Please indicate whether you have received and reviewed the Parent Handbook. If you have not yet received or reviewed it, select the second option so our staff can follow up with you.",
     doneTitle: "Thank You — Your Application Was Received",
     doneBody: "Heart to Heart Enrichment Center has received your child’s enrollment application. A member of our team will contact you about availability, any documents still needed, and your next steps. Online registration does not guarantee enrollment.",
     doneRef: "Your reference number",
@@ -310,6 +312,8 @@ const base = {
   },
   o: {
     _: { yes: "Yes", no: "No", na: "Not applicable", mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun", received: "I received it", pending: "Not yet — please provide it", available: "I have it", other: "Other" },
+    // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
+    'ag.handbook': { received: "I acknowledge that I have received and reviewed the Heart to Heart Enrichment Center Parent Handbook, including the center's policies and procedures.", pending: "I have not yet received or reviewed the Parent Handbook. Please follow up with me." },
     "c.program": { "infant-toddler": "Infant and toddler", preschool: "Preschool", "school-age": "School-age" },
     "c.schedule": { full: "Full time", part: "Part time" },
     "c.payment": { pfcc: "PFCC (Publicly Funded Child Care)", private: "Private pay", assist: "Other assistance", unsure: "Not sure yet" },
@@ -337,7 +341,7 @@ const base = {
   acks: {
     authority: "I confirm that I am authorized to enroll this child.",
     accuracy: "I confirm the information in this application is accurate and complete to the best of my knowledge, and I will tell Heart to Heart promptly if it changes.",
-    esign: "I agree that my typed name or drawn signature is my legal electronic signature and has the same effect as a handwritten signature.",
+    esign: "I agree that my typed name or drawn signature is my legal electronic signature and has the same effect as a handwritten signature. By signing electronically, I certify that the information provided in this enrollment application is accurate and authorize the use of my electronic signature on this application and the corresponding Ohio DCY 01234 Child Enrollment Form, including the acknowledgments I have made during this enrollment process.",
     emtrans: "I confirm my emergency transportation choice above.",
     pickup: "I understand only the people I listed may pick up my child, and they must show photo ID.",
     school: "I request transportation between my child’s school and the center as described, authorize Heart to Heart to transport my child once the Director confirms it is available, and confirm the details I gave are correct.",
