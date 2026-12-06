@@ -22,6 +22,10 @@ export type SupplementalDeps = {
   enrollmentPayload: (reference: string) => Promise<{ id: string; answers: Record<string, Any> } | null>;
   drive: () => Any; driveRoot: () => string | null; translator: (lang: string) => ((src: Any) => Promise<Any>) | undefined;
   pngOk: (dataUrl: unknown) => { bytes: Uint8Array } | null; safeName: (s: string) => string;
+  // Restricted synthetic acceptance testing while the public flag is off: a secret header, designated recipients only,
+  // child folders only inside the verified Tests collection, and a separately named fallback folder.
+  testToken: () => string; testRecipients: () => string[]; testStaffEmail: () => string; testCollection: () => string | null;
+  safeEqual: (a: string, b: string) => boolean;
 };
 
 const AAD = "h2h-supplemental-payload-v1";
@@ -42,7 +46,9 @@ export function createSupplemental(d: SupplementalDeps) {
   // ---------------------------------------------------------------- submit
   async function submit(req: Request, origin: string | null) {
     if (origin !== d.allowedOrigin()) return d.json({ ok: false }, 403, origin);
-    if (!d.configured() || !await d.enabled()) { await req.body?.cancel(); return d.json({ ok: false, error: "unavailable" }, 503, origin); }
+    const token = d.testToken(), offered = req.headers.get("x-h2h-supplemental-test") ?? "";
+    const test = token.length >= 32 && offered.length === token.length && d.safeEqual(offered, token);
+    if (!d.configured() || (!test && !await d.enabled())) { await req.body?.cancel(); return d.json({ ok: false, error: "unavailable" }, 503, origin); }
     if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) { await req.body?.cancel(); return d.json({ ok: false, error: "size" }, 413, origin); }
     const raw = await req.text(); if (raw.length > MAX_BODY) return d.json({ ok: false, error: "size" }, 413, origin);
     let b: Any; try { b = JSON.parse(raw); } catch { return d.json({ ok: false, error: "bad_request" }, 400, origin); }
@@ -50,6 +56,7 @@ export function createSupplemental(d: SupplementalDeps) {
     if (!form || b.v !== SUPPLEMENTAL_VERSION || typeof b.key !== "string" || !UUID_RE.test(b.key) || !["en", "es", "fr", "ar", "sw"].includes(b.lang)) return d.json({ ok: false, error: "bad_request" }, 400, origin);
     const v = validateSupplemental(form, b.mode, b.identity, b.answers ?? {});
     const errors: Record<string, string> = { ...v.errors };
+    if (test && !d.testRecipients().includes(String(v.identity.parentEmail).toLowerCase())) errors.parentEmail = "email";
     if (b.authority !== true) errors.authority = "required";
     if (b.accuracy !== true) errors.accuracy = "required";
     const s = b.signature ?? {};
@@ -87,7 +94,7 @@ export function createSupplemental(d: SupplementalDeps) {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
     const res = await d.rpc("supplemental_create_p1", { p_idem: idem, p_form: form.id, p_version: payload.formVersion,
       p_mode: b.mode, p_language: b.lang, p_payload: d.b64(await d.seal(keys, bytes, AAD)), p_sha256: await d.sha256Hex(bytes),
-      p_source: ip ? await d.hmacHex(keys, "source", ip) : null, p_token_hash: tokenHash, p_docs: wanted });
+      p_source: ip ? await d.hmacHex(keys, "source", ip) : null, p_token_hash: tokenHash, p_docs: wanted, p_test: test });
     if (!res?.ok) return d.json({ ok: false, error: res?.reason === "rate" ? "rate" : res?.reason ?? "error" }, res?.reason === "rate" ? 429 : 422, origin);
     if (!res.duplicate) d.background(process(res.reference));
     return d.json({ ok: true, reference: res.reference, duplicate: Boolean(res.duplicate), status: "received_pending_review" }, res.duplicate ? 200 : 201, origin);
@@ -116,6 +123,12 @@ export function createSupplemental(d: SupplementalDeps) {
             const root = d.driveRoot();
             const folder = root ? await d.rpc("supplemental_child_folder_p1", { p_archive: root, p_application_reference: p.identity.reference }) : null;
             route = folder ? "child_folder" : "supplemental";
+            if (folder && row.is_test) {
+              const collection = d.testCollection();
+              let inTests = false;
+              try { inTests = Boolean(collection) && (await d.drive().folderParents(folder)).includes(collection); } catch { inTests = false; }
+              if (!inTests) route = "supplemental_reconcile"; // a synthetic record never enters a real child's folder
+            }
           }
         }
         await set({ route, ...(matched ? { matched_application: matched } : {}) });
@@ -168,7 +181,7 @@ export function createSupplemental(d: SupplementalDeps) {
         if (bytes.length !== doc.bytes || await d.sha256Hex(bytes) !== doc.sha256) throw new Error("Supplemental attachment integrity");
         return bytes;
       };
-      const filename = supplementalFilename({ form, reference: row.reference, childLast: p.identity.childLast, childFirst: p.identity.childFirst, submittedAt: p.submittedAt, reconcile: row.route === "supplemental_reconcile" });
+      const filename = (row.is_test ? "TEST - " : "") + supplementalFilename({ form, reference: row.reference, childLast: p.identity.childLast, childFirst: p.identity.childFirst, submittedAt: p.submittedAt, reconcile: row.route === "supplemental_reconcile" });
       const docName = (doc: Any, i: number) => `${row.reference} - ${form.code} - attachment ${i + 1} (${doc.id}).${TYPES[doc.mime as keyof typeof TYPES][0]}`;
       // 4. Google Drive: existing child folder, or the centralized Supplemental Files/YYYY/Month folder. Never a new child folder.
       if (row.drive_status === "pending") {
@@ -192,14 +205,15 @@ export function createSupplemental(d: SupplementalDeps) {
           files.push({ filename: docName(doc, i), content: d.b64(await loadDoc(doc)) }); budget -= size;
         }
         const msg = staffMessage(form, row, p, routeLabel, attachments.length, withheld);
-        const r = await d.sendResend(cfg, { from: cfg.from, to: [cfg.director], bcc: cfg.bcc ? [cfg.bcc] : undefined, reply_to: p.identity.parentEmail, subject: msg.subject, text: msg.text, html: msg.html, attachments: files }, "supp-staff-" + row.reference);
+        const to = row.is_test ? { to: [d.testStaffEmail()] } : { to: [cfg.director], bcc: cfg.bcc ? [cfg.bcc] : undefined };
+        const r = await d.sendResend(cfg, { from: cfg.from, ...to, reply_to: p.identity.parentEmail, subject: (row.is_test ? "[TEST] " : "") + msg.subject, text: (row.is_test ? "SYNTHETIC ACCEPTANCE TEST — not a real family.\n\n" : "") + msg.text, html: msg.html, attachments: files }, "supp-staff-" + row.reference);
         if (r.ok) await set({ staff_email_status: "sent", staff_email_id: r.id }); else { failed = true; if (row.attempts + 1 >= MAX_ATTEMPTS) await set({ staff_email_status: "failed" }); }
       }
       // 6. Parent confirmation in the parent's language (no answers or health details).
       if (row.family_email_status === "pending") {
         const cfg = d.mailCfg();
         const msg = familyMessage(form, row.reference, p);
-        const r = await d.sendResend(cfg, { from: cfg.from, to: [p.identity.parentEmail], reply_to: cfg.replyTo, subject: msg.subject, text: msg.text, html: msg.html }, "supp-family-" + row.reference);
+        const r = await d.sendResend(cfg, { from: cfg.from, to: [p.identity.parentEmail], reply_to: cfg.replyTo, subject: (row.is_test ? "[TEST] " : "") + msg.subject, text: msg.text, html: msg.html }, "supp-family-" + row.reference);
         if (r.ok) await set({ family_email_status: "sent", family_email_id: r.id }); else { failed = true; if (row.attempts + 1 >= MAX_ATTEMPTS) await set({ family_email_status: "failed" }); }
       }
     } catch (e) {
@@ -221,7 +235,13 @@ export function createSupplemental(d: SupplementalDeps) {
     let destination: string | null = null;
     if (row.route === "child_folder") {
       const child = await d.rpc("supplemental_child_folder_p1", { p_archive: root, p_application_reference: p.identity.reference });
-      try { if (child) { await drive.verifyFolder({ id: child }); destination = child; } } catch { destination = null; }
+      try {
+        if (child) {
+          await drive.verifyFolder({ id: child });
+          if (row.is_test && !(await drive.folderParents(child)).includes(d.testCollection())) throw new Error("not a test folder");
+          destination = child;
+        }
+      } catch { destination = null; }
       if (!destination) await set({ route: "supplemental" }); // folder gone, shared or not owner-only: fall back, never create a child folder
     }
     if (!destination) {
@@ -234,9 +254,10 @@ export function createSupplemental(d: SupplementalDeps) {
         return id;
       };
       const { year, month } = monthParts(p.submittedAt);
-      const top = await folder("root", "Supplemental Files", root);
-      const yf = await folder(year, year, top);
-      destination = await folder(year + "/" + month, month, yf);
+      const top = row.is_test ? await folder("test-root", "Supplemental Files (SYNTHETIC TESTS)", root) : await folder("root", "Supplemental Files", root);
+      const ns = row.is_test ? "test/" : "";
+      const yf = await folder(ns + year, year, top);
+      destination = await folder(ns + year + "/" + month, month, yf);
     }
     const pdf = await loadPdf();
     await drive.ensure({ id: await stable("supplemental:" + row.reference + ":pdf"), name: filename, parent: destination, bytes: pdf, sha256: row.pdf_sha256, mime: "application/pdf" });
@@ -277,7 +298,7 @@ export function createSupplemental(d: SupplementalDeps) {
   }
 
   async function sweep(limit: number) {
-    if (!d.configured() || !await d.enabled()) return 0;
+    if (!d.configured()) return 0; // the flag gates new public intake only; accepted submissions always finish
     const refs: string[] = (await d.rpc("supplemental_due_p1", { p_limit: limit })) ?? [];
     for (const r of refs) await process(r).catch(() => console.error("Supplemental sweep stage failed"));
     return refs.length;

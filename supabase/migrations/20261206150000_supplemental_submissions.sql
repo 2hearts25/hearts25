@@ -1,4 +1,4 @@
--- Parent Portal supplemental submissions (release 2026-12-06, development only; NOT applied to production).
+-- Parent Portal supplemental submissions (release 2026-12-06). Applied to production 2026-12-06 under the backend authorization; public intake flag OFF.
 -- A supplemental form never creates an enrollment application or a new child folder. It reuses the existing upload sessions,
 -- encrypted storage, Drive reservation table and Resend delivery. Service-role only, RLS on, no public policies.
 
@@ -13,6 +13,7 @@ create table if not exists website_private.supplemental_submissions (
   payload_enc         text not null,                             -- AES-256-GCM sealed JSON (identity, answers, signature)
   payload_sha256      text not null,
   source_fingerprint  text,
+  is_test             boolean not null default false,       -- restricted synthetic acceptance submission (test token); segregated filing and recipients
   status              text not null default 'received_pending_review' check (status in ('received_pending_review','reviewed','closed')),
   -- Drive routing decision. 'child_folder' only with a server-verified enrollment reference + date of birth and an existing reserved folder.
   route               text not null default 'pending' check (route in ('pending','child_folder','supplemental','supplemental_reconcile')),
@@ -52,7 +53,7 @@ on conflict (key) do nothing;
 -- Create (idempotent). A retried request with the same key returns the stored reference and never creates a second record,
 -- second file association or second email. Files must be stored, structurally checked uploads of THIS session.
 create or replace function public.supplemental_create_p1(p_idem text, p_form text, p_version text, p_mode text, p_language text,
-  p_payload text, p_sha256 text, p_source text, p_token_hash text, p_docs jsonb) returns jsonb
+  p_payload text, p_sha256 text, p_source text, p_token_hash text, p_docs jsonb, p_test boolean default false) returns jsonb
 language plpgsql set search_path to '' as $f$
 declare existing website_private.supplemental_submissions; s website_private.enrollment_upload_sessions; v_id uuid := gen_random_uuid();
   v_ref text; recent integer; want jsonb; d website_private.enrollment_documents; n integer := 0;
@@ -76,9 +77,9 @@ begin
     end loop;
   end if;
   v_ref := 'H2H-S-' || pg_catalog.to_char(now() at time zone 'America/New_York', 'YYYYMMDD') || '-' || pg_catalog.upper(pg_catalog.substr(pg_catalog.md5(v_id::text), 1, 8));
-  insert into website_private.supplemental_submissions (id, reference, idem_hash, form_id, form_version, mode, language, payload_enc, payload_sha256, source_fingerprint,
+  insert into website_private.supplemental_submissions (id, reference, idem_hash, form_id, form_version, mode, language, payload_enc, payload_sha256, source_fingerprint, is_test,
     pdf_status, translation_status)
-  values (v_id, v_ref, p_idem, p_form, p_version, p_mode, p_language, p_payload, p_sha256, p_source,
+  values (v_id, v_ref, p_idem, p_form, p_version, p_mode, p_language, p_payload, p_sha256, p_source, coalesce(p_test, false),
     'pending', case when p_language = 'en' or p_mode = 'upload' then 'not_required' else 'pending' end);
   if n > 0 then
     update website_private.enrollment_documents set supplemental_id = v_id
@@ -147,7 +148,7 @@ language sql stable set search_path to '' as $f$
    where archive = p_archive and item_key = 'folder:application:' || p_application_reference limit 1;
 $f$;
 
-revoke all on function public.supplemental_create_p1(text, text, text, text, text, text, text, text, text, jsonb), public.supplemental_get_p1(text),
+revoke all on function public.supplemental_create_p1(text, text, text, text, text, text, text, text, text, jsonb, boolean), public.supplemental_get_p1(text),
   public.supplemental_update_p1(uuid, jsonb), public.supplemental_due_p1(integer), public.supplemental_child_folder_p1(text, text), public.supplemental_existing_p1(text) from public, anon, authenticated;
-grant execute on function public.supplemental_create_p1(text, text, text, text, text, text, text, text, text, jsonb), public.supplemental_get_p1(text),
+grant execute on function public.supplemental_create_p1(text, text, text, text, text, text, text, text, text, jsonb, boolean), public.supplemental_get_p1(text),
   public.supplemental_update_p1(uuid, jsonb), public.supplemental_due_p1(integer), public.supplemental_child_folder_p1(text, text), public.supplemental_existing_p1(text) to service_role;

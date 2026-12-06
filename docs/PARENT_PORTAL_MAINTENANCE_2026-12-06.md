@@ -88,3 +88,15 @@ Acceptance items 1–18: 1, 2, 4 (PDF text), 5–11, 12, 13, 14 (mocked Resend),
 - Native-speaker review of new French, Arabic and Swahili strings and the new Spanish UI strings (H2H-01/05/07/13 field labels follow the approved editions; DCY 01236 labels are completion guidance only, marked as unofficial).
 - Pre-existing, not in scope: Spanish/other handbook card metadata shows v2.6 while the edition is v2.7 (audit D-01).
 - Retention for supplemental records follows the existing enrollment retention policy (no new repository); confirm the 12-month / 1-year schedules are configured in the existing process.
+
+## 9. Production backend authorization — status (2026-12-06, 15:12 ET directive)
+
+**Baseline confirmed (read-only):**
+- `submit-enrollment` production **v38** (`ezbr_sha256 2953d9fa…5e90`, JWT on) is byte-identical to `fcdac33` (42/42 files). Rollback source = `fcdac33:supabase/functions/submit-enrollment`.
+- Published website `assets/enrollment/app.js` = `fcdac33`; `/parent-portal/forms/` returns 404 (new portal not published).
+- Production migration history matches the repository through `enrollment_drive_supporting_documents` (`20261205031042`). The only pending migration is `20261206150000_supplemental_submissions` (additive; flag created OFF).
+- Synthetic test child for Test A: `H2H-20261204-AB94A63D` (ZZTEST-Joaquín, Spanish), child folder `1lspromd…` inside the verified December `Tests` collection `1LUScZWk…`. Designated test recipient `justin.landes+zztest@gmail.com`.
+
+**Candidate change for restricted live testing (commit after `a532b00`):** with the public flag OFF, intake returns 503. A request carrying `x-h2h-supplemental-test` equal to the Supabase secret `H2H_SUPPLEMENTAL_TEST_TOKEN` (≥32 chars) is accepted only for addresses in `H2H_SUPPLEMENTAL_TEST_RECIPIENTS` (default the designated test address). Test records (`is_test`) may use a child folder only if it sits inside the Tests collection; otherwise they go to `Supplemental Files (SYNTHETIC TESTS)/YYYY/Month` marked RECONCILE, filenames start `TEST - `, and the admin notice goes to `H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL` (default `tohearts25@gmail.com`) with a `[TEST]` subject — never the Director. Local: supplemental e2e 14/14, enrollment/sibling e2e 13/13.
+
+**Not yet done:** applying the migration to production was refused by this session's permission control, so no production change has been made. Edge Function deployment, the test secret and live Tests A–D wait on that approval.

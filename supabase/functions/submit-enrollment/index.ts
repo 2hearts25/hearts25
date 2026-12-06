@@ -950,7 +950,11 @@ const supplemental = createSupplemental({
     return /^[A-Za-z0-9_-]+$/.test(root) ? root : null;
   },
   translator: (lang: string) => { const a = configuredGoogleTranslator() ?? fixtureAdapter(lang, 0); return a ? async (src: any) => await (a as any)(src) : undefined; },
-  pngOk: pngInfo, safeName,
+  pngOk: pngInfo, safeName, safeEqual,
+  testToken: () => env("H2H_SUPPLEMENTAL_TEST_TOKEN"),
+  testRecipients: () => env("H2H_SUPPLEMENTAL_TEST_RECIPIENTS", "justin.landes+zztest@gmail.com").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+  testStaffEmail: () => env("H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL", "tohearts25@gmail.com"),
+  testCollection: () => (env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT) === OPERATIONAL_DRIVE_ROOT ? VERIFIED_DECEMBER_TESTS.folder : env("H2H_SUPPLEMENTAL_TEST_COLLECTION") || null,
 });
 
 // ---------- 1.3.0: supporting-document uploads ----------

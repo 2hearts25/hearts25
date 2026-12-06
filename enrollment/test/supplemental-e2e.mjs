@@ -33,6 +33,7 @@ const mock = await startMockV130(GW, pg);
 const drive = await startDriveMock();
 drive.files.set('mock-root', { metadata: { id: 'mock-root', name: 'Confidential Enrollment Records', mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
 const key = randomBytes(32).toString('base64');
+const TEST_TOKEN = randomBytes(32).toString('hex');
 const fixtures = { es: { 'supplemental.conditions.0.care': [{ text: 'Usar el inhalador; esperar 20 minutos.', english: 'Use the inhaler; wait 20 minutes.', language: 'es' }] } };
 const deno = process.env.DENO || 'deno';
 const backend = launch(deno, ['run', '--no-lock', '--allow-env', '--allow-net=127.0.0.1', '--allow-read', '--preload', 'enrollment/test/drive-test-preload.mjs', 'supabase/functions/submit-enrollment/index.ts'], {
@@ -42,6 +43,7 @@ const backend = launch(deno, ['run', '--no-lock', '--allow-env', '--allow-net=12
   H2H_GOOGLE_TRANSLATION_ENABLED: 'false', H2H_LOCAL_TRANSLATION_FIXTURES: JSON.stringify(fixtures), H2H_DRIVE_TEST_MODE: 'mock',
   H2H_DRIVE_ARCHIVE_ENABLED: 'true', H2H_DRIVE_ARCHIVE_ROOT_ID: 'mock-root', H2H_DRIVE_ARCHIVE_SINCE: '2020-01-01T00:00:00Z',
   H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
+  H2H_SUPPLEMENTAL_TEST_TOKEN: TEST_TOKEN, H2H_SUPPLEMENTAL_TEST_RECIPIENTS: 'qa-test@example.invalid', H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL: 'staff-test@example.invalid', H2H_SUPPLEMENTAL_TEST_COLLECTION: 'mock-tests',
 });
 const server = launch(process.execPath, ['enrollment/test/serve.mjs', String(SITE)], { H2H_TEST_ENDPOINT: edge + '/' });
 let browser;
@@ -312,6 +314,42 @@ try {
   pass('Every browser submission generated its PDF, archived to Drive and produced exactly one Director notification and one parent confirmation');
   assert.deepEqual(errorsSeen.filter(e => !/favicon|ERR_ABORTED/.test(e)), [], 'no browser errors or CSP violations');
   pass('No JavaScript errors or Content-Security-Policy violations in any page tested');
+
+  // ======================= 8. Restricted live-test path while the public flag is OFF
+  {
+    await pg.db.exec("update website_private.feature_flags set enabled = false where key = 'supplemental_submissions'");
+    await delay(31000); // existing 30 s flag cache
+    const tid = o => identity({ parentEmail: 'qa-test@example.invalid', ...o });
+    let r = await api('supplemental/submit', body({ identity: tid() }));
+    assert.equal(r.status, 503, 'public intake is closed while the flag is off');
+    r = await api('supplemental/submit', body({ identity: tid() }), { 'x-h2h-supplemental-test': 'wrong'.padEnd(64, 'x') });
+    assert.equal(r.status, 503, 'a wrong token is refused');
+    r = await api('supplemental/submit', body(), { 'x-h2h-supplemental-test': TEST_TOKEN });
+    assert.equal(r.status, 422, 'test path only accepts designated test recipients');
+    // a synthetic child in the Tests collection vs. one whose folder is NOT in Tests
+    drive.files.set('mock-tests', { metadata: { id: 'mock-tests', name: 'Tests', parents: ['month-x'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+    drive.files.set('test-child', { metadata: { id: 'test-child', name: 'Prueba, Zztest', parents: ['mock-tests'], mimeType: 'application/vnd.google-apps.folder', shared: false, ownedByMe: true, trashed: false } });
+    const ref2 = 'H2H-20261202-0A1B2C3E';
+    await q(`insert into website_private.enrollment_applications (reference, idempotency_key, form_version, language, program, contact_email_hash, child_hash, payload_enc, created_at)
+      values ($1, 'seed-2', '1.3.0-E3', 'es', 'preschool', 'x', 'y', $2, now() - interval '60 days')`, [ref2, await seal(enc.encode(JSON.stringify(payload)), 'h2h-enrollment-payload-v1')]);
+    await q(`insert into website_private.enrollment_drive_items (archive, item_key, drive_id) values ('mock-root', $1, 'test-child')`, ['folder:application:' + ref2]);
+    r = await api('supplemental/submit', body({ identity: tid({ reference: ref2 }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
+    const tA = (await r.json()).reference; assert.equal(r.status, 201);
+    const a = await settled(tA);
+    assert.equal(a.is_test, true); assert.equal(a.route, 'child_folder');
+    assert.ok(driveFiles('test-child').some(f => f.metadata.name.startsWith('TEST - DCY 01236')));
+    // appRef's folder (child-folder-1) is not in Tests: a test record must never be filed there
+    const before = driveFiles('child-folder-1').length;
+    r = await api('supplemental/submit', body({ identity: tid({ reference: appRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
+    const tB = (await r.json()).reference; const b2 = await settled(tB);
+    assert.equal(b2.route, 'supplemental_reconcile'); assert.equal(driveFiles('child-folder-1').length, before);
+    const testTop = [...drive.files.values()].find(f => f.metadata.name === 'Supplemental Files (SYNTHETIC TESTS)');
+    assert.ok(testTop && testTop.metadata.parents[0] === 'mock-root');
+    const staffMail = mailsFor(tB).find(m => m.body.to[0] === 'staff-test@example.invalid');
+    assert.ok(staffMail && staffMail.body.subject.startsWith('[TEST] ') && !staffMail.body.bcc);
+    assert.equal(mailsFor(tB).filter(m => m.body.to[0] === 'director-test@example.invalid').length, 0, 'the Director is not emailed for tests');
+    pass('With the public flag OFF, intake returns 503; only the secret test header with a designated test recipient is accepted; test records file only into a child folder inside the Tests collection (otherwise "Supplemental Files (SYNTHETIC TESTS)", RECONCILE) and notify the designated test address, never the Director');
+  }
   writeFileSync(OUT + '/results.json', JSON.stringify({ results, emails: mock.emails.length, driveItems: drive.files.size }, null, 2));
   console.log(`\nALL ${results.length} CHECKS PASSED`);
 } catch (e) { console.error('FAILED:', e); console.error(log.slice(-3000)); process.exitCode = 1; }

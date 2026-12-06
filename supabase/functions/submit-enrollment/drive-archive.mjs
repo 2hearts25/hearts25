@@ -107,6 +107,12 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
       }
       return true;
     },
+    // Parent IDs of an owner-only, unshared folder this credential can see (used to keep synthetic tests in the Tests collection).
+    async folderParents(id) {
+      const file = await json(await item(id));
+      verifyItem(file, { id, mimeType: folderMime });
+      return file.parents ?? [];
+    },
     async findFolder(name, parent) {
       const quote = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";
       const query = new URLSearchParams({
