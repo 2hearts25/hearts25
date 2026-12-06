@@ -11,9 +11,13 @@ const ROLE = { clinician: 'Licensed physician, PA, APRN or licensed dentist', tr
 const easternStamp = iso => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) + ' ET';
 const easternDay = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
 const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${m[2]}/${m[3]}/${m[1]}` : v; };
-export const supplementalFilename = ({ form, reference, childLast, childFirst, submittedAt, reconcile }) =>
-  `${reconcile ? 'RECONCILE - ' : ''}${form.code} ${text(form.title, 'en')} - ${childLast}, ${childFirst} - ${easternDay(submittedAt)} - ${reference}.pdf`
-    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*‪-‮⁦-⁩]+/g, ' ').replace(/\s+/g, ' ').slice(0, 200);
+export function supplementalFilename({ form, reference, childLast, childFirst, submittedAt, reconcile }) {
+  const stem = `${reconcile ? 'RECONCILE - ' : ''}${form.code} ${text(form.title, 'en')} - ${childLast}, ${childFirst}`
+    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*‪-‮⁦-⁩]+/g, ' ').replace(/\s+/g, ' ');
+  const suffix = ` - ${easternDay(submittedAt)} - ${reference}.pdf`;
+  const shortenedStem = stem.slice(0, 200 - suffix.length).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+  return shortenedStem + suffix;
+}
 
 export async function buildSupplementalPdf({ lib, fonts, submission, translations = {} }) {
   const { PDFDocument, rgb, fontkit } = lib;

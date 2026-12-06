@@ -12,6 +12,7 @@ import { startPg } from './pg-local.mjs';
 import { startMockV130 } from './mock-v130.mjs';
 import { startDriveMock } from './mock-drive.mjs';
 import { SUPPLEMENTAL_FORMS, SUPPLEMENTAL_VERSION } from '../supplemental-forms.mjs';
+import { supplementalFilename } from '../supplemental-pdf.mjs';
 const require = createRequire(import.meta.url);
 const backendOnly = process.argv.includes('--backend-only');
 const chromium = backendOnly ? null : require('playwright-core').chromium;
@@ -242,6 +243,18 @@ try {
     await assert.rejects(pg.db.transaction(async tx => { await tx.exec('set local role anon'); await tx.query("select public.supplemental_get_p1('x')"); }), /permission denied/);
     await assert.rejects(pg.db.transaction(async tx => { await tx.exec('set local role anon'); await tx.query('select * from website_private.supplemental_submissions'); }), /permission denied/);
     pass('Completed PDFs are AES-GCM encrypted in the private bucket; the public object route and anon role cannot read submissions');
+  }
+
+  {
+    const filename = supplementalFilename({
+      form: SUPPLEMENTAL_FORMS['dcy-01236'], reference: matchedRef,
+      childLast: 'Á'.repeat(100), childFirst: '𐐷'.repeat(50),
+      submittedAt: '2026-12-06T18:00:00Z', reconcile: true,
+    });
+    assert.match(filename, /^RECONCILE - DCY 01236 /);
+    assert.ok(filename.endsWith(` - 2026-12-06 - ${matchedRef}.pdf`));
+    assert.ok(filename.length <= 200 && filename.isWellFormed());
+    pass('Supplemental filenames preserve the date, unique submission reference, and PDF extension at the name limit');
   }
 
   // ======================= 7. Browser: Parent Portal cards, online completion in five languages, upload mode, duplicate UI
