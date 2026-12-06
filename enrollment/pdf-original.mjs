@@ -37,6 +37,8 @@ export function enrollmentDocumentName(reference, kind, language) {
   return `${reference}-${kind === 'ohio' ? 'Ohio-Enrollment-Health' : 'Center-Enrollment'}-${language}.pdf`;
 }
 
+import { buildOfficialDcyPdf } from './pdf-dcy-01234.mjs';
+
 export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
   const { meta, schema, en: dictionary } = args;
   if (!translations[meta.language]) throw new Error('Unsupported original PDF language');
@@ -102,5 +104,5 @@ export async function buildLocalizedOriginalPdfs(args, agreementEvidence) {
     }
     return k.finish();
   };
-  return { ohio: await render('ohio'), h2h: await render('h2h') };
+  return { ohio: meta.dcy01234 === true ? await buildOfficialDcyPdf(args) : await render('ohio'), h2h: await render('h2h') };
 }

@@ -363,7 +363,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const hasReceiptEvidence = payload.agreements?.some((record: any) => record.kind === "document-receipts");
       const captured = payload.dualLanguage || hasReceiptEvidence ? await capturedAgreements(keys, payload) : null;
       const meta = {
-        applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
+        applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, language: payload.lang, languageName: LANGS[payload.lang], formVersion: row.form_version,
         acks: payload.acks, parent2Mode: payload.parent2Mode,
         signatures: payload.signatures.map((s: any) => ({ ...s, png: s.png ? pngInfo(s.png)!.bytes : undefined, signedAt: payload.submittedAt })),
         ...(legacy ? {} : { v130: { documents: payload.documents ?? [], agreements: payload.agreements ?? [], mediaTextEn,
@@ -591,7 +591,7 @@ async function sweepTranslations(limit: number) {
         } else if (job.stage === "render") {
           const agreementEvidence = await capturedAgreements(keys, payload);
           const lib = { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator };
-          const meta = { applicationId: row.reference, submittedAt: payload.submittedAt, language: payload.lang, languageName: LANGS[payload.lang],
+          const meta = { applicationId: row.reference, submittedAt: payload.submittedAt, dcy01234: payload.dcy01234, language: payload.lang, languageName: LANGS[payload.lang],
             formVersion: row.form_version, acks: payload.acks, parent2Mode: payload.parent2Mode,
             signatures: payload.signatures.map((s: any) => ({ ...s, signedAt: payload.submittedAt })),
             v130: { documents: payload.documents, agreements: payload.agreements, contractVersion: payload.contractVersion,
@@ -746,7 +746,7 @@ async function submit(req: Request, origin: string | null) {
   const payment = current ? { choice: answers["fin.choice"] ?? null, cardIntended: Boolean(cardIn), followUpDue: cardIn ? null : followUpDue(answers["c.start"]) } : null;
   const payload = { answers, acks: acksKept, signatures, parent2Mode: p2mode, lang: body.lang, formVersion, submittedAt: now, userAgent: String(req.headers.get("user-agent") ?? "").slice(0, 200),
     ...(dualLanguage ? { dualLanguage: true } : {}),
-    ...(current ? { contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
+    ...(current ? { dcy01234: true, contractVersion, consentVersions: CONSENT_WORDING, agreements, documents, terms, payment, evidence: evidenceRows, docAttach: { tokenHash, wanted: wanted.map(({ id, category }) => ({ id, category })) } } : {}) };
   const sealed = b64(await seal(keys, new TextEncoder().encode(JSON.stringify(payload)), PAYLOAD_AAD));
   const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
   const contactKey = primaryEmail(answers) || "tel:" + digits(answers["p1.cell"] || answers["p1.home"]);

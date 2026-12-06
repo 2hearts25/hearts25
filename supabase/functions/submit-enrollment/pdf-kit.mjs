@@ -14,12 +14,12 @@ export const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''
 export const fmtTime = v => { const m = /^(\d\d):(\d\d)$/.exec(v || ''); if (!m) return v; const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
 export const easternParts = iso => { try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' }).format(new Date(iso)); } catch { return iso; } };
 
-export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: docKey, title, short, subtitle }) {
+export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: docKey, title, short, subtitle, template }) {
   const { PDFDocument, rgb, fontkit, PDFName, PDFHexString, PDFOperator } = lib;
   const data = settle(raw, schema);
   const copy = meta.originalCopy;
   const rtl = copy?.lang === 'ar';
-  const doc = await PDFDocument.create();
+  const doc = template ?? await PDFDocument.create();
   // PDF-lib shapes the same text for measuring and encoding. Cache glyph runs
   // for this document only so the second pass does not repeat that work.
   doc.registerFontkit({ create(bytes) {
@@ -326,5 +326,19 @@ export async function createKit({ lib, fonts, schema, en, data: raw, meta, doc: 
     return { bytes: await doc.save(), pageCount: pages.length, replaced, printed };
   }
   return { data, doc, newPage, ensure, bigTitle, banner, section, sub, kv, para, tick, checkbox, printFields, signatures, signLine, annualTable, finish, show, label, optLabel, answered, printed,
+    canRenderOverlay(text) {
+      return clean(text) === text && Array.from(text).every(character => {
+        const cp = character.codePointAt(0);
+        return character === '\n' || cov.noto.hasGlyphForCodePoint(cp)
+          || cov.ar.hasGlyphForCodePoint(cp) || hasFallback(cp);
+      });
+    },
+    fitsOverlay(text, size, width) {
+      return widthOf(text, size, false) <= width && clean(text) === text;
+    },
+    drawOverlay(target, text, x, baseline, size, width) {
+      page = target;
+      drawLine(text, x, baseline, size, { width, color: [0, 0, 0] });
+    },
     get y() { return y; }, set y(v) { y = v; }, get page() { return page; }, childName, parentNames, wrap, drawLine };
 }
