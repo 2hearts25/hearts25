@@ -1,5 +1,5 @@
 // Confidential child master records (release 2026-12-06). Every accepted genuine application gets (or reuses) a stable child
-// identifier and a private folder in Child Records - Confidential, with eight document categories and a Drive shortcut to the
+// identifier and a private folder in Child Records - Confidential, with categories created on demand and a Drive shortcut to the
 // original enrollment folder in Enrollment Records - Confidential (never moved, copied or re-shared). Synthetic applications
 // (child name beginning "ZZTEST") are kept in a separate "Synthetic Tests" tree and never become genuine records.
 // All steps are idempotent (reserved Drive IDs, unique database links) and retried by the existing sweep.
@@ -30,6 +30,7 @@ const safe = (s: string) => s.replace(/[\u0000-\u001f\u007f<>:"/\\|?*‪-‮⁦-
 export type ChildDeps = {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<Any>; getKeys: () => Promise<Any>; hmacHex: (k: Any, p: string, v: string) => Promise<string>;
   enabled: () => Promise<boolean>; drive: () => Any; childRoot: () => string | null; enrollmentArchive: () => string | null;
+  bootstrapRoot?: (drive: Any, enrollmentArchive: string) => Promise<string>;
   enrollmentPayload: (reference: string) => Promise<{ id: string; answers: Record<string, Any> } | null>;
   notify: (subject: string, text: string, test: boolean) => Promise<boolean>;
 };
@@ -58,25 +59,48 @@ export function createChildRecords(d: ChildDeps) {
   const reserve = (archive: string, key: string, id: string | null) => d.rpc("enrollment_drive_reserve_p1", { p_archive: archive, p_key: key, p_id: id });
   async function folder(drive: Any, archive: string, key: string, name: string, parent: string) {
     let id = await reserve(archive, key, null);
+    if (id && await drive.verifyFolder({ id, name, parent, allowMissing: true })) return id;
     if (!id) { const existing = await drive.findFolder(name, parent); id = await reserve(archive, key, existing ?? await drive.generateId()); if (id === existing) return id; }
     await drive.ensure({ id, name, parent });
     return id;
   }
-  // Category folder of a provisioned record (used by supplemental filing and reconciliation).
+  function ensureCategory(drive: Any, root: string, childId: string, parent: string, category: string) {
+    if (!Object.hasOwn(CATEGORIES, category)) throw new Error("Unknown child record category");
+    return folder(drive, root, "child:" + childId + ":cat:" + category, CATEGORIES[category], parent);
+  }
+
+  // Supplemental intake and reconciliation both reserve and verify the category before filing.
   async function categoryFolder(record: Any, category: string) {
-    const root = d.childRoot(); if (!root || record.provision_status !== "provisioned") throw new Error("Child record not provisioned");
-    const id = await reserve(root, "child:" + record.child_id + ":cat:" + category, null);
-    if (!id) throw new Error("Child record category missing");
+    if (record?.provision_status !== "provisioned" || !record.drive_root || !record.drive_folder_id) throw new Error("Child record not provisioned");
+    const configuredRoot = d.childRoot();
+    if (configuredRoot && configuredRoot !== record.drive_root) throw new Error("Child record belongs to a different Drive root");
+    const drive = d.drive();
+    await drive.verifyFolder({ id: record.drive_folder_id });
+    return ensureCategory(drive, record.drive_root, record.child_id, record.drive_folder_id, category);
+  }
+
+  async function enrollmentShortcut(drive: Any, root: string, childKey: string, reference: string, parent: string, targetId: string) {
+    const expected = { name: `Original enrollment record - ${reference}`, parent, targetId };
+    const legacyId = await reserve(root, childKey + ":shortcut:" + reference, null);
+    // Older deployments could reserve an ordinary ID. Keep any valid shortcut, and keep its reservation for audit.
+    if (legacyId && await drive.verifyShortcut({ ...expected, id: legacyId })) return legacyId;
+    const key = childKey + ":shortcut:v2:" + reference;
+    const id = await reserve(root, key, null) ?? await reserve(root, key, await drive.generateId("shortcuts"));
+    await drive.ensureShortcut({ ...expected, id });
     return id;
   }
 
   // Creates or repairs the Drive structure, moves the folder when the status changed, and links every enrollment folder.
   async function provision(limit: number) {
-    const root = d.childRoot(), enrollmentArchive = d.enrollmentArchive();
-    if (!root || !enrollmentArchive) return;
+    if (!await d.enabled()) return;
+    const enrollmentArchive = d.enrollmentArchive();
+    if (!enrollmentArchive) return;
     const due: Any[] = (await d.rpc("child_record_due_p1", { p_limit: limit })) ?? [];
     if (!due.length) return;
     const drive = d.drive();
+    const root = d.childRoot() || await d.bootstrapRoot?.(drive, enrollmentArchive);
+    if (!root) return;
+    if (root === enrollmentArchive) throw new Error("Child Records and Enrollment Records must use separate Drive roots");
     let rootOk = false;
     for (const rec of due) {
       try {
@@ -94,22 +118,20 @@ export function createChildRecords(d: ChildDeps) {
         const ns = rec.is_test ? "test:" : "";
         const statusFolder = await folder(drive, root, "child-tree:" + ns + rec.status, STATUS_FOLDER[rec.status], base);
         const first = payloads[0].answers;
-        const name = safe(`${first["c.last"]}, ${first["c.first"]} - ${rec.child_id}`);
+        const suffix = ` - ${rec.child_id}`;
+        const name = safe(`${first["c.last"]}, ${first["c.first"]}`).slice(0, 120 - suffix.length).trimEnd() + suffix;
         const childKey = "child:" + rec.child_id;
         let childId = await reserve(root, childKey, null);
-        if (!childId) childId = await reserve(root, childKey, await drive.generateId());
-        try { await drive.move({ id: childId, to: statusFolder }); }                 // existing folder: keep id, change classification
-        catch { await drive.ensure({ id: childId, name, parent: statusFolder }); }   // first provisioning
-        const cats: Record<string, string> = {};
-        for (const [code, label] of Object.entries(CATEGORIES)) cats[code] = await folder(drive, root, childKey + ":cat:" + code, label, childId);
+        if (!childId) childId = await reserve(root, childKey, rec.drive_folder_id ?? await drive.generateId());
+        const moved = await drive.move({ id: childId, to: statusFolder, folder: true, allowMissing: true });
+        if (!moved) await drive.ensure({ id: childId, name, parent: statusFolder });
+        const enrollmentFolder = await ensureCategory(drive, root, rec.child_id, childId, "01");
         let waiting = false;
         for (const app of payloads) {
           const target = await reserve(enrollmentArchive, "folder:application:" + app.reference, null);
           if (!target) { waiting = true; continue; }                                 // the enrollment archive has not filed it yet
           try { await drive.verifyFolder({ id: target }); } catch { waiting = true; continue; }
-          const scKey = childKey + ":shortcut:" + app.reference;
-          const scId = await reserve(root, scKey, null) ?? await reserve(root, scKey, await drive.generateId());
-          await drive.ensureShortcut({ id: scId, name: safe(`Original enrollment record - ${app.reference}`), parent: cats["01"], targetId: target });
+          await enrollmentShortcut(drive, root, childKey, app.reference, enrollmentFolder, target);
         }
         await d.rpc("child_record_update_p1", { p_id: rec.id, p_patch: {
           drive_root: root, drive_folder_id: childId, provision_status: waiting ? "pending" : "provisioned", last_error: waiting ? "waiting for enrollment archive" : null,
@@ -138,7 +160,7 @@ export function createChildRecords(d: ChildDeps) {
   }
 
   async function sweep(limit: number) {
-    if (!d.childRoot()) return;
+    if (!await d.enabled()) return;
     await registerPending(limit);
     await provision(limit);
     await notifyExceptions();

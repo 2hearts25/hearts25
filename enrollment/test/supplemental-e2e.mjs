@@ -12,8 +12,9 @@ import { startPg } from './pg-local.mjs';
 import { startMockV130 } from './mock-v130.mjs';
 import { startDriveMock } from './mock-drive.mjs';
 import { SUPPLEMENTAL_FORMS, SUPPLEMENTAL_VERSION } from '../supplemental-forms.mjs';
-const require = createRequire('/home/claude/h2h-tools/');
-const { chromium } = require('playwright-core');
+const require = createRequire(import.meta.url);
+const backendOnly = process.argv.includes('--backend-only');
+const chromium = backendOnly ? null : require('playwright-core').chromium;
 const { PDFDocument } = require('@cantoo/pdf-lib');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = process.env.H2H_EVIDENCE_DIR || '/tmp/h2h-supp-evidence'; mkdirSync(OUT, { recursive: true });
@@ -45,10 +46,10 @@ const backend = launch(deno, ['run', '--no-lock', '--allow-env', '--allow-net=12
   H2H_DRIVE_OAUTH_JSON: JSON.stringify({ client_id: 'mock', client_secret: 'mock', refresh_token: 'mock' }),
   H2H_SUPPLEMENTAL_TEST_TOKEN: TEST_TOKEN, H2H_SUPPLEMENTAL_TEST_RECIPIENTS: 'qa-test@example.invalid', H2H_SUPPLEMENTAL_TEST_STAFF_EMAIL: 'staff-test@example.invalid', H2H_SUPPLEMENTAL_TEST_COLLECTION: 'mock-tests', H2H_CHILD_RECORDS_ROOT_ID: 'mock-child-root',
 });
-const server = launch(process.execPath, ['enrollment/test/serve.mjs', String(SITE)], { H2H_TEST_ENDPOINT: edge + '/' });
+const server = backendOnly ? null : launch(process.execPath, ['enrollment/test/serve.mjs', String(SITE)], { H2H_TEST_ENDPOINT: edge + '/' });
 let browser;
 try {
-  await until(async () => { try { return (await fetch(site + '/parent-portal/')).ok && (await fetch(edge)).status === 405; } catch { return false; } }, 'site and Edge function', 240000);
+  await until(async () => { try { return (backendOnly || (await fetch(site + '/parent-portal/')).ok) && (await fetch(edge)).status === 405; } catch { return false; } }, 'Edge function and requested site fixture', 240000);
 
   // ---- seed one synthetic enrolled child with a reserved Drive child folder (as the existing archive creates it)
   const enc = new TextEncoder();
@@ -148,10 +149,13 @@ try {
     const pending = named('Pending Enrollment', 'mock-child-root');
     const gf = drive.files.get(g.drive_folder_id);
     assert.equal(gf.metadata.name, `Mockchild, Amaya - ${g.child_id}`); assert.deepEqual(gf.metadata.parents, [pending.metadata.id]);
-    assert.deepEqual(kids(g.drive_folder_id).map(f => f.metadata.name).sort(), ['01 - Enrollment Documents', '02 - Health & Medication', '03 - Permissions & Authorizations', '04 - Development & Transitions', '05 - Incident & Injury Reports', '06 - Parent Correspondence', '07 - Supplemental Documents', '08 - Withdrawal & Termination']);
+    for (const record of [g, sib, t, ghost]) {
+      assert.deepEqual(kids(record.drive_folder_id).map(f => f.metadata.name), ['01 - Enrollment Documents']);
+    }
     const enr = named('01 - Enrollment Documents', g.drive_folder_id);
     const shortcuts = kids(enr.metadata.id);
     assert.deepEqual(shortcuts.map(f => [f.metadata.mimeType, f.metadata.shortcutDetails.targetId]).sort(), [['application/vnd.google-apps.shortcut', 'child-folder-1'], ['application/vnd.google-apps.shortcut', 'child-folder-2']]);
+    assert.deepEqual(shortcuts.map(f => f.metadata.name).sort(), [appRef, repeatRef].map(ref => 'Original enrollment record - ' + ref));
     const synthTree = named('Synthetic Tests', 'mock-child-root');
     assert.ok(drive.files.get(t.drive_folder_id).metadata.parents[0] === named('Pending Enrollment', synthTree.metadata.id).metadata.id, 'synthetic record lives in the Synthetic Tests tree');
     assert.equal([...drive.files.values()].filter(f => /^child-folder-/.test(f.metadata.id)).map(f => JSON.stringify(f.metadata)).join('|'), enrollmentBefore, 'original enrollment folders unchanged');
@@ -163,7 +167,7 @@ try {
     await provisionAll();
     const active = named('Active Children', 'mock-child-root');
     assert.deepEqual(drive.files.get(g.drive_folder_id).metadata.parents, [active.metadata.id]); assert.equal((await rec(appRef)).drive_folder_id, g.drive_folder_id);
-    pass('Master child records: accepted applications are linked automatically (Pending Enrollment); repeat enrollment reuses the record and adds a second shortcut; siblings and an identical name with a different birth date stay separate; synthetic applications go to the Synthetic Tests tree; 8 categories; shortcuts point at the untouched original enrollment folders; no PDFs duplicated; a Drive outage is retried; re-runs create nothing new; Director confirmation moves the folder to Active Children with the same ID');
+    pass('Master child records: enrollment-only category, typed shortcuts, sibling separation, retry without duplicates, same-ID status move');
   }
 
   // ======================= 4. Supplemental routing into the master record; reconciliation; retries
@@ -190,10 +194,14 @@ try {
     assert.doesNotMatch(staff[0].body.subject + staff[0].body.text, /Asma|Albuterol|inhalador/);
     const fam = mailsFor(matchedRef).filter(m => m.body.to[0] === 'qa-parent@example.invalid'); assert.equal(fam.length, 1);
     // transition and withdrawal
-    const tr = await (await api('supplemental/submit', body({ lang: 'fr', form: 'transition-within-center', identity: identity({ reference: appRef }), answers: { reason: 'Passage chez les 3 ans' } }))).json();
+    const transition = reason => body({ lang: 'fr', form: 'transition-within-center', identity: identity({ reference: appRef }), answers: { reason } });
+    const transitions = await Promise.all([transition('Passage chez les 3 ans'), transition('Nouvelle demande')].map(async data =>
+      (await api('supplemental/submit', data)).json()));
     const wd = await (await api('supplemental/submit', body({ lang: 'en', form: 'withdrawal-notice', identity: identity({ reference: repeatRef }), answers: { lastDay: '2027-01-29', contact: 'Email' } }))).json();
-    await settled(tr.reference); await settled(wd.reference);
-    assert.equal(driveFiles(named('04 - Development & Transitions', g.drive_folder_id).metadata.id).length, 1);
+    await Promise.all(transitions.map(tr => settled(tr.reference))); await settled(wd.reference);
+    const transitionFolders = kids(g.drive_folder_id).filter(f => f.metadata.name === '04 - Development & Transitions');
+    assert.equal(transitionFolders.length, 1, 'concurrent submissions share the category reservation');
+    assert.equal(driveFiles(transitionFolders[0].metadata.id).length, 2);
     assert.equal(driveFiles(named('08 - Withdrawal & Termination', g.drive_folder_id).metadata.id).length, 1);
     assert.equal((await rec(appRef)).status, 'active', 'a withdrawal notice does not change enrollment status');
     pass('Verified submissions file straight into the master record: DCY 01236 + attachment → 02 Health & Medication, transition → 04, withdrawal notice (via the re-enrollment reference) → 08; retries create no duplicate record, file or email; the Director email gives child ID, category, filed and reconciliation status without medical detail; withdrawal leaves the status unchanged');
@@ -208,16 +216,17 @@ try {
     const month = kids(kids(top.metadata.id)[0].metadata.id)[0];
     assert.equal(driveFiles(month.metadata.id).filter(f => f.metadata.name.startsWith('RECONCILE - ')).length, 3);
     for (const r of [r1, r2, r3]) assert.match(mailsFor(r.reference).find(m => m.body.to[0] === 'director-test@example.invalid').body.text, /Reconciliation required: YES/);
-    assert.equal(driveFiles(named('02 - Health & Medication', (await rec(siblingRef)).drive_folder_id).metadata.id).length, 0, 'a mismatched identity never reaches the sibling record');
+    assert.equal(named('02 - Health & Medication', (await rec(siblingRef)).drive_folder_id), undefined, 'a mismatched identity creates no category on the sibling record');
     reconcileRef = r1.reference;
     // Director confirms the child: the archived file moves (no copy) into the master record
     const before = drive.files.size;
-    const res = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: (await rec(appRef)).child_id, actor: 'director-test' }) })).json();
+    const reconciledChild = await rec(siblingRef);
+    const res = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: reconciledChild.child_id, actor: 'director-test' }) })).json();
     assert.equal(res.ok, true, JSON.stringify(res));
-    const again = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: (await rec(appRef)).child_id, actor: 'director-test' }) })).json();
+    const again = await (await fetch(edge + '/admin', { method: 'POST', headers: { 'x-admin-secret': 'fixture-admin', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'supplemental-file', reference: reconcileRef, childId: reconciledChild.child_id, actor: 'director-test' }) })).json();
     assert.equal(again.already, true);
-    assert.equal(drive.files.size, before, 'moved, not copied');
-    const moved = driveFiles(named('04 - Development & Transitions', (await rec(appRef)).drive_folder_id).metadata.id).find(f => f.metadata.name.includes(reconcileRef));
+    assert.equal(drive.files.size, before + 1, 'only the previously absent category is added');
+    const moved = driveFiles(named('04 - Development & Transitions', reconciledChild.drive_folder_id).metadata.id).find(f => f.metadata.name.includes(reconcileRef));
     assert.ok(moved && !moved.metadata.name.startsWith('RECONCILE'));
     const st = await row(reconcileRef); assert.equal(st.route, 'reconciled'); assert.equal(st.reconciled_by, 'admin:director-test');
     pass('Unverified, missing or conflicting identity (wrong birth date; another child’s reference) → Supplemental Records - Confidential/YYYY/Month marked RECONCILE with a Director notice; after Director confirmation the same file moves into the master record (no copy) and the reconciliation is recorded');
@@ -236,6 +245,7 @@ try {
   }
 
   // ======================= 7. Browser: Parent Portal cards, online completion in five languages, upload mode, duplicate UI
+  if (!backendOnly) {
   browser = await chromium.launch({ executablePath: process.env.H2H_CHROMIUM_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const errorsSeen = [];
   const open = async (url, viewport = { width: 1280, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', e => errorsSeen.push(String(e))); page.on('console', m => { if (m.type() === 'error') errorsSeen.push(m.text()); }); await page.goto(site + url); return page; };
@@ -346,11 +356,16 @@ try {
   pass('Every browser submission generated its PDF, archived to Drive and produced exactly one Director notification and one parent confirmation');
   assert.deepEqual(errorsSeen.filter(e => !/favicon|ERR_ABORTED/.test(e)), [], 'no browser errors or CSP violations');
   pass('No JavaScript errors or Content-Security-Policy violations in any page tested');
+  }
 
   // ======================= 8. Public flag OFF: intake closed; the temporary test header and test filing route are gone
   {
-    await pg.db.exec("update website_private.feature_flags set enabled = false where key = 'supplemental_submissions'");
+    await pg.db.exec("update website_private.feature_flags set enabled = false where key in ('supplemental_submissions', 'child_records')");
+    await pg.rpc('child_record_set_status_p1', { p_child_id: (await rec(appRef)).child_id, p_status: 'former', p_actor: 'director-test' });
     await delay(31000); // existing 30 s flag cache
+    await sweep();
+    assert.equal((await rec(appRef)).provision_status, 'pending', 'disabled child records pause the existing provisioning job');
+    assert.equal(named('Former Children', 'mock-child-root'), undefined);
     let r = await api('supplemental/submit', body({ identity: identity({ reference: appRef }) }));
     assert.equal(r.status, 503, 'public intake is closed while the flag is off');
     r = await api('supplemental/submit', body({ identity: identity({ reference: appRef }) }), { 'x-h2h-supplemental-test': TEST_TOKEN });
@@ -364,4 +379,4 @@ try {
   writeFileSync(OUT + '/results.json', JSON.stringify({ results, emails: mock.emails.length, driveItems: drive.files.size }, null, 2));
   console.log(`\nALL ${results.length} CHECKS PASSED`);
 } catch (e) { console.error('FAILED:', e); console.error(log.slice(-3000)); process.exitCode = 1; }
-finally { await browser?.close(); backend.kill(); server.kill(); drive.close(); try { mock.close?.(); } catch { /* */ } process.exit(process.exitCode ?? 0); }
+finally { await browser?.close(); backend.kill(); server?.kill(); drive.close(); try { mock.close?.(); } catch { /* */ } process.exit(process.exitCode ?? 0); }

@@ -63,17 +63,41 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
     return response.json();
   }
   const item = id => call('/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent(fields));
+  const shortcutMime = 'application/vnd.google-apps.shortcut';
+  const shortcutQuery = '?fields=' + encodeURIComponent(fields + ',shortcutDetails');
+  function verifyShortcutItem(file, expected) {
+    verifyItem(file, { ...expected, mimeType: shortcutMime });
+    if (file.shortcutDetails?.targetId !== expected.targetId) throw new Error('Drive shortcut target mismatch');
+  }
 
   return {
-    async generateId() {
-      const result = await json(await call('/drive/v3/files/generateIds?count=1&space=drive'));
+    async generateId(type = 'files') {
+      if (type !== 'files' && type !== 'shortcuts') throw new Error('Invalid Drive ID type');
+      const result = await json(await call('/drive/v3/files/generateIds?count=1&space=drive' + (type === 'shortcuts' ? '&type=shortcuts' : '')));
       const id = result.ids?.[0];
       if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Invalid Drive ID');
       return id;
     },
-    async verifyFolder({ id, name, parent }) {
-      const file = await json(await item(id));
+    async verifyFolder({ id, name, parent, allowMissing = false }) {
+      const response = await item(id);
+      if (allowMissing && response.status === 404) { await response.body?.cancel(); return false; }
+      const file = await json(response);
       verifyItem(file, { id, name, parent, mimeType: folderMime });
+      return true;
+    },
+    async verifyPrivateRoot({ id, name, owner }) {
+      const file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + '?fields=' + encodeURIComponent(fields + ',owners(emailAddress),webViewLink')));
+      verifyItem(file, { id, name, mimeType: folderMime });
+      if (file.owners?.length !== 1 || file.owners[0].emailAddress !== owner || file.parents?.length !== 1) {
+        throw new Error('Drive root ownership or placement check failed');
+      }
+      const query = new URLSearchParams({ q: "'root' in parents and trashed = false and name = '" + name + "'", fields: 'nextPageToken,files(id)' });
+      for (;;) {
+        const page = await json(await call('/drive/v3/files?' + query));
+        if (page.files?.some(candidate => candidate.id === id)) return file.webViewLink;
+        if (!page.nextPageToken) throw new Error('Drive folder is outside My Drive root');
+        query.set('pageToken', page.nextPageToken);
+      }
     },
     async verifyExistingChildFolder({ id, month, verifiedCollection }) {
       const response = await item(id);
@@ -116,24 +140,35 @@ export function createEnrollmentDrive(credentialsJson, request = fetch) {
     },
     // Restricted shortcut (child master record -> original enrollment folder). A shortcut grants no access of its own: the
     // target keeps its owner-only permissions. Reserved IDs make retries return the same shortcut.
-    async ensureShortcut({ id, name, parent, targetId }) {
-      const metadata = JSON.stringify({ id, name, mimeType: 'application/vnd.google-apps.shortcut', parents: [parent], shortcutDetails: { targetId } });
-      const query = '?fields=' + encodeURIComponent(fields + ',shortcutDetails');
-      const response = await call('/drive/v3/files' + query, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: metadata });
+    async verifyShortcut(expected) {
+      const response = await call('/drive/v3/files/' + encodeURIComponent(expected.id) + shortcutQuery);
+      if (response.status === 404) { await response.body?.cancel(); return false; }
+      verifyShortcutItem(await json(response), expected);
+      return true;
+    },
+    async ensureShortcut(expected) {
+      const { id, name, parent, targetId } = expected;
+      const metadata = JSON.stringify({ id, name, mimeType: shortcutMime, parents: [parent], shortcutDetails: { targetId } });
+      const response = await call('/drive/v3/files' + shortcutQuery, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: metadata });
       let file;
-      if (response.status === 409) { await response.body?.cancel(); file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + query)); }
+      if (response.status === 409) { await response.body?.cancel(); file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + shortcutQuery)); }
       else file = await json(response);
-      verifyItem(file, { id, name, parent, mimeType: 'application/vnd.google-apps.shortcut' });
-      if (file.shortcutDetails?.targetId !== targetId) throw new Error('Drive shortcut target mismatch');
+      verifyShortcutItem(file, expected);
     },
     // Moves an app-created item to a new parent (status changes, reconciliation), optionally renaming it. Never copies.
-    async move({ id, from, to, name }) {
-      const current = await json(await item(id));
-      if (current.parents?.length === 1 && current.parents[0] === to && (!name || current.name === name)) return;
+    async move({ id, from, to, name, folder = false, allowMissing = false }) {
+      const response = await item(id);
+      if (allowMissing && response.status === 404) { await response.body?.cancel(); return false; }
+      const current = await json(response);
+      const mimeType = folder ? folderMime : current.mimeType;
+      verifyItem(current, { id, mimeType });
+      if (current.parents?.length !== 1) throw new Error('Unexpected Drive item placement');
+      if (current.parents[0] === to && (!name || current.name === name)) return true;
       const params = new URLSearchParams({ fields });
       if (current.parents?.[0] !== to) { params.set('addParents', to); if (from ?? current.parents?.[0]) params.set('removeParents', from ?? current.parents[0]); }
       const file = await json(await call('/drive/v3/files/' + encodeURIComponent(id) + '?' + params, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name ? { name } : {}) }));
-      verifyItem(file, { id, parent: to, mimeType: file.mimeType, ...(name ? { name } : {}) });
+      verifyItem(file, { id, parent: to, mimeType, ...(name ? { name } : {}) });
+      return true;
     },
     async findFolder(name, parent) {
       const quote = value => "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'";

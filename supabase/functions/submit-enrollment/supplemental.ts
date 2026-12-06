@@ -230,8 +230,8 @@ export function createSupplemental(d: SupplementalDeps) {
     const drive = d.drive();
     const reserve = (key: string, id: string | null) => d.rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: key, p_id: id });
     const stable = async (key: string) => await reserve(key, null) ?? await reserve(key, await drive.generateId());
-    const destination = row.route === "child_record" ? await d.child.categoryFolder(childRec, row.filed_category ?? FORM_CATEGORY[p.formId] ?? "07") : await reconcileFolder(root, row.is_test, p.submittedAt);
     const pdf = await loadPdf();
+    const destination = row.route === "child_record" ? await d.child.categoryFolder(childRec, row.filed_category ?? FORM_CATEGORY[p.formId] ?? "07") : await reconcileFolder(root, row.is_test, p.submittedAt);
     await drive.ensure({ id: await stable("supplemental:" + row.reference + ":pdf"), name: filename, parent: destination, bytes: pdf, sha256: row.pdf_sha256, mime: "application/pdf" });
     for (const [i, doc] of (row.documents ?? []).entries()) {
       await drive.ensure({ id: await stable("supplemental:" + row.reference + ":doc:" + doc.id), name: docName(doc, i), parent: destination, bytes: await loadDoc(doc), sha256: doc.sha256, mime: doc.mime });

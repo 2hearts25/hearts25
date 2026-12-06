@@ -13,7 +13,10 @@ export async function startDriveMock() {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname === '/token') return send(200, { access_token: 'mock-drive', expires_in: 3600 });
     if (req.headers.authorization !== 'Bearer mock-drive') return send(401, {});
-    if (url.pathname.endsWith('/generateIds')) return send(200, { ids: ['mock-' + ++sequence] });
+    if (url.pathname.endsWith('/generateIds')) {
+      const prefix = url.searchParams.get('type') === 'shortcuts' ? 'mock-shortcut-' : 'mock-';
+      return send(200, { ids: [prefix + ++sequence] });
+    }
     if (req.method === 'GET' && url.pathname === '/drive/v3/files') {
       const query = url.searchParams.get('q') ?? '';
       const match = /^trashed = false and mimeType = 'application\/vnd\.google-apps\.folder' and name = '((?:\\.|[^'\\])*)' and '((?:\\.|[^'\\])*)' in parents$/.exec(query);
@@ -59,6 +62,9 @@ export async function startDriveMock() {
       bytes = body.subarray(contentEnd + opening.length, body.length - closing.length);
     } else {
       metadata = JSON.parse(body);
+    }
+    if (metadata.mimeType === 'application/vnd.google-apps.shortcut' && !metadata.id.startsWith('mock-shortcut-')) {
+      return send(400, { error: 'Shortcut requires a shortcut ID' });
     }
     if (!bytes && metadata.mimeType === 'application/vnd.google-apps.folder' && control.failFolders > 0) { control.failFolders--; return send(503, {}); }
     if (files.has(metadata.id)) return send(409, {});

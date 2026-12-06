@@ -34,7 +34,7 @@ import { familyEnrollmentMessage } from "./family-mail.ts";
 import { familyConfirmationWithDocuments, familyDocumentLinkMessage } from "./family-docs-mail.ts";
 import { packetMessage, packetParts, supportingFiles, type PacketFile } from "./staff-packet.ts";
 import { createSupplemental } from "./supplemental.ts";
-import { createChildRecords, STATUS_LABEL } from "./child-records.ts";
+import { CHILD_ROOT_NAME, createChildRecords, STATUS_LABEL } from "./child-records.ts";
 import { withPaymentNote } from "./family-payment-note.ts";
 
 const LEGACY_VERSION = "1.2.0-E1";
@@ -936,14 +936,16 @@ async function sweep(limit: number, minAge = Number(env("H2H_SWEEP_MIN_AGE", "12
     }
   }
   await sweepDrive(Math.max(2, limit)).catch(() => console.error("Enrollment Drive sweep failed"));
-  await childRecords.sweep(Math.max(2, limit)).catch(() => console.error("Child records sweep failed"));
+  await childRecords.sweep(Math.max(2, limit)).catch((error) => console.error("Child records sweep failed:", error instanceof Error ? error.message : "error"));
   await supplemental.sweep(Math.max(2, limit)).catch(() => console.error("Supplemental sweep failed"));
   if (env("H2H_DUAL_LANGUAGE_PDFS") === "true") await sweepTranslations(limit).catch(() => console.error("Enrollment translation sweep failed"));
   return refs.length;
 }
 
 // ---------- 2026-12-06: Confidential child master records (see child-records.ts) ----------
-const CHILD_RECORDS_ROOT = "1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0"; // management-created "Child Records - Confidential" (formerly "Confidential Child Records")
+const SUPERSEDED_CHILD_RECORDS_ROOT = "1VbODS5CPxQhHqgi_2zR6JuQ1I2bdfFK0";
+const CHILD_ROOT_CONFIG = "h2h:child-records:configuration";
+const CHILD_ROOT_SETTING = "H2H_CHILD_RECORDS_ROOT_ID";
 async function enrollmentPayloadFor(reference: string) {
   if (!REF_RE.test(reference)) return null;
   const row = await rpc("enrollment_get_p1", { p_reference: reference });
@@ -956,10 +958,33 @@ const enrollmentArchiveRoot = () => {
   const root = env("H2H_DRIVE_ARCHIVE_ROOT_ID") || OPERATIONAL_DRIVE_ROOT;
   return /^[A-Za-z0-9_-]+$/.test(root) ? root : null;
 };
+function configuredChildRoot() {
+  const id = env(CHILD_ROOT_SETTING);
+  if (!id || id === SUPERSEDED_CHILD_RECORDS_ROOT) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(id) || id === enrollmentArchiveRoot()) throw new Error("Invalid Child Records root override");
+  return id;
+}
+async function bootstrapChildRoot(drive: ReturnType<typeof createEnrollmentDrive>, archive: string) {
+  // Bootstrap only for the center archive. Other environments can supply their own explicit root.
+  if (archive !== OPERATIONAL_DRIVE_ROOT) throw new Error("Child Records root override is required for this archive");
+  const reserve = (id: string | null) => rpc("enrollment_drive_reserve_p1", { p_archive: CHILD_ROOT_CONFIG, p_key: CHILD_ROOT_SETTING, p_id: id });
+  let id = await reserve(null);
+  if (!id) {
+    await drive.verifyFolder({ id: archive, name: OPERATIONAL_DRIVE_NAME, parent: undefined });
+    const oldAccessible = await drive.verifyFolder({ id: SUPERSEDED_CHILD_RECORDS_ROOT, name: CHILD_ROOT_NAME, parent: undefined, allowMissing: true });
+    console.info(`Child Records root probe: archive verified; superseded root GET ${oldAccessible ? 200 : 404}`);
+    id = await reserve(await drive.generateId());
+  }
+  const name = CHILD_ROOT_NAME[0];
+  await drive.ensure({ id, name, parent: undefined, bytes: undefined, sha256: undefined, mime: undefined });
+  const url = await drive.verifyPrivateRoot({ id, name, owner: "tohearts25@gmail.com" });
+  console.info(`Child Records root verified: ${id} ${url ?? ""}`);
+  return id;
+}
 const childRecords = createChildRecords({
   rpc, getKeys, hmacHex, enabled: async () => (await flags()).child_records,
   drive: () => enrollmentDrive ??= createEnrollmentDrive(env("H2H_DRIVE_OAUTH_JSON")),
-  childRoot: () => { if (!enrollmentArchiveRoot()) return null; const id = env("H2H_CHILD_RECORDS_ROOT_ID") || CHILD_RECORDS_ROOT; return /^[A-Za-z0-9_-]+$/.test(id) ? id : null; },
+  childRoot: configuredChildRoot, bootstrapRoot: bootstrapChildRoot,
   enrollmentArchive: enrollmentArchiveRoot, enrollmentPayload: enrollmentPayloadFor,
   notify: async (subject: string, text: string, test: boolean) => {
     const cfg = mailCfg();
