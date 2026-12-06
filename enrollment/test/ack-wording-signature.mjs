@@ -1,7 +1,8 @@
 // Targeted verification for management decision 2026-12-06 (ack wording R4 + DCY 01234 / DCY 01234-SPA signature mapping).
 // Rendering and wording only: synthetic data, no network, no production access.   node enrollment/test/ack-wording-signature.mjs [output-dir]
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { lib, fonts, schema, en, png } from './pdf-common.mjs';
@@ -149,10 +150,17 @@ const spa = (data, meta) => buildSpanishDcyPdf({ lib, fonts, schema, en: dict.es
 const spaData = (first, over = {}) => dataFor(first, 'Prueba', { 'et.choice': 'give', ...over });
 const blankSpa = await spa(spaData('Base'), metaFor('H2H-20261206-50000000', 'es', 'R3', drawn));
 const blankSpa5 = await readPage(blankSpa.bytes, 5);
+// qpdf-normalized reload (the Ohio template's stale encryption pointer confuses only the JS library; see dcy-fillable.mjs).
+const normalizePdf = bytes => { const dir = mkdtempSync('/tmp/ack-norm-'); writeFileSync(dir + '/in.pdf', bytes); try { execFileSync('qpdf', ['--object-streams=disable', dir + '/in.pdf', dir + '/out.pdf'], { stdio: 'pipe' }); } catch (error) { if (error.status !== 3) throw error; } return readFileSync(dir + '/out.pdf'); };
+// Dark pixels inside the page 5 Sí box (the tick is fixed page content now, no longer a field).
+const siInk = bytes => { const dir = mkdtempSync('/tmp/ack-si-'); writeFileSync(dir + '/f.pdf', bytes); execFileSync('pdftoppm', ['-r', '288', '-f', '5', '-l', '5', '-gray', dir + '/f.pdf', dir + '/p']);
+  const b = readFileSync(dir + '/p-5.pgm'); let i = 0, n = 0; while (n < 3) { if (b[i++] === 10) n++; } const width = 612 * 4; let dark = 0;
+  for (let y = Math.round((792 - 744.1) * 4); y < Math.round((792 - 735.8) * 4); y++) for (let x = Math.round(451 * 4); x < Math.round(458.8 * 4); x++) if (b[i + y * width + x] < 100) dark++; return dark; };
 const fieldsOf = async bytes => {
-  const form = (await lib.PDFDocument.load(bytes, { password: '', ignoreEncryption: false }).catch(() => lib.PDFDocument.load(bytes, { ignoreEncryption: true }))).getForm();
-  const text = name => form.getTextField(name).getText() ?? '';
-  const box = name => form.getCheckBox(name).isChecked();
+  const form = (await lib.PDFDocument.load(normalizePdf(bytes))).getForm();
+  // Fields the family's answers filled are flattened into fixed content (administrator-completion release); a missing field reads as empty.
+  const text = name => { try { return form.getTextField(name).getText() ?? ''; } catch { return ''; } };
+  const box = name => { try { return form.getCheckBox(name).isChecked(); } catch { return false; } };
   return { signature: text('Firmas de padremadretutor'), date: text('Fecha_3'), yes: box('Sí_3'), no: box('No  marque uno'),
     admin: text('Firma de administradordesignadoa'), adminDate: text('Fecha_4'), transportL: text('Firma de padremadre') + text('Fecha'), transportR: text('Firma de padremadre_2') + text('Fecha_2'),
     review: ['Iniciales padremadretutor', 'Fecha de revisión', 'Iniciales de administradordesignadoa', 'Fecha de revisión_2', 'Iniciales padremadretutor_3', 'Fecha de revisión_6'].map(text).join('') };
@@ -163,7 +171,7 @@ for (const [index, signature] of [drawn, { ...typed, name: 'Lucía Núñez-Prueb
   const result = await spa(spaData('Nina' + index), metaFor(ref, 'es', 'R4', signature));
   const page = await readPage(result.bytes, 5), added = newItems(page, blankSpa5), fields = await fieldsOf(result.bytes);
   ok(result.signature.status === 'signed' && result.pageCount === 5 && page.pages === 5, `es/${signature.method}#${index}: signed through the production gate, five pages`);
-  ok(fields.yes === true && fields.no === false, `es/${signature.method}#${index}: Sí box ticked, No box untouched`);
+  ok(siInk(result.bytes) > siInk(blankSpa.bytes) + 8, `es/${signature.method}#${index}: Sí box ticked (fixed content), No box untouched`);
   ok(added.some(item => item.s === signatureDate(signature.signedAt)) && added.some(item => item.s === SIGNATURE_STATEMENT), `es/${signature.method}#${index}: original date and statement`);
   ok(added.every(item => item.y >= 640 && item.y <= 672 && item.x >= 36 && item.x <= 576), `es/${signature.method}#${index}: ink only inside the parent signature / date cells`);
   ok(signature.method === 'drawn' ? page.images >= 1 : (page.images === 0 && added.some(item => item.s.includes('/s/'))), `es/${signature.method}#${index}: image or /s/ marker`);

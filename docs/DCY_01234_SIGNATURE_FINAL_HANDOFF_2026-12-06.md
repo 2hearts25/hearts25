@@ -62,3 +62,8 @@ Automated consistency review (all five): each string uses the established handbo
 ## Not changed
 
 Parent Handbook v2.7 and its translations, Google Drive configuration and authorization, Child Records provisioning, folder names and mappings, shortcuts, supplemental routing, database schemas, existing enrollment records.
+
+
+## Addendum: administrator electronic completion (separate branch)
+
+The Program Administrator/Designee signature, date and annual-review fields are made fillable in a separate, later enhancement on `maint/dcy-admin-fillable-2026-12-06` (based on `e127872`, which is unchanged). It does not alter the R3/R4 wording, evidence, gate or parent signature mapping. See `DCY_01234_ADMIN_ELECTRONIC_COMPLETION_2026-12-06.md`. Statements above that the administrator and annual-review areas are "left blank" remain true of the content; on that branch those areas are blank fillable fields.

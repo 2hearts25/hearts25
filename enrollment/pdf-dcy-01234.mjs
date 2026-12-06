@@ -74,6 +74,8 @@ export function programHealthAnswer(data) {
   return undefined;
 }
 
+import { ENGLISH_ADMIN_FIELDS, ENGLISH_PARENT_FALLBACK_FIELDS, addTextFields } from './pdf-dcy-fillable.mjs';
+
 export async function buildOfficialDcyPdf(args) {
   const { meta, lib } = args;
   const doc = await lib.PDFDocument.load(Uint8Array.from(atob(DCY_01234), ch => ch.charCodeAt(0)));
@@ -173,8 +175,12 @@ export async function buildOfficialDcyPdf(args) {
   decision(33, 492, 442, { give: 'yes', deny: 'no' }[d['et.choice']]);
   if (d['et.choice'] === 'deny') write(value('et.denyAction'), 28, 416, 550, 2);
 
-  // Parent Signature and Date. Program Administrator/Designee signature, its date and the annual review rows stay blank.
+  // Parent Signature and Date (placed only with R4 evidence). The administrator/designee and annual-review areas are left for electronic completion below.
   const signature = await placeParentSignature({ k, doc, page: two, meta, data: d, reviewAck: args.signatureOptions?.reviewAck });
+  // Electronic completion (see pdf-dcy-fillable.mjs): administrator/designee signature and date and the annual-review rows are fillable;
+  // the Parent Signature and Date are fillable only when the captured signature was not placed. Everything else is fixed content.
+  addTextFields({ lib, doc, form: doc.getForm(), pages: two, font: await doc.embedFont('Helvetica'),
+    fields: [...ENGLISH_ADMIN_FIELDS, ...(signature.status === 'signed' ? [] : ENGLISH_PARENT_FALLBACK_FIELDS)] });
   return { bytes: await doc.save(), pageCount: 2, filename: ohioFilename(meta.applicationId), signature };
 }
 

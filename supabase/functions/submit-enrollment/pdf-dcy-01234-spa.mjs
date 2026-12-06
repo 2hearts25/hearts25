@@ -1,5 +1,6 @@
 import { settle } from './core.mjs';
 import { createKit, fmtDate } from './pdf-kit.mjs';
+import { SPANISH_LIVE_ALWAYS, SPANISH_PARENT_FALLBACK, SPANISH_REMOVED, flattenExcept } from './pdf-dcy-fillable.mjs';
 import { dcySignatureCoverage, placeParentSignature, SPANISH_CELL } from './pdf-dcy-01234.mjs';
 import { DCY_01234_SPA } from './dcy-01234-spa-template.mjs';
 
@@ -215,5 +216,9 @@ export async function buildSpanishDcyPdf({ lib, fonts, schema, en: es, data, met
     if (signature.status === 'signed') tick('Sí_3', true);
   }
   form.updateFieldAppearances(font);
+  // Electronic completion: the family's answers (every filled field, every checkmark, the placed signature and date) become fixed page content.
+  // Only the administrator/designee signature and date, the annual-review fields, the emergency-transportation signature/date blocks and,
+  // when the parent's signature was NOT placed, the page 5 Sí/No boxes, parent signature and date stay fillable.
+  flattenExcept(form, [...SPANISH_LIVE_ALWAYS, ...(signature.status === 'signed' ? [] : SPANISH_PARENT_FALLBACK)], SPANISH_REMOVED);
   return { bytes: await doc.save({ updateFieldAppearances: false }), pageCount: doc.getPageCount(), signature };
 }
