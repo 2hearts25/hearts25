@@ -119,7 +119,7 @@ export function createChildRecords(d: ChildDeps) {
         await d.rpc("child_record_update_p1", { p_id: rec.id, p_patch: { attempts, last_error: e instanceof Error ? e.message.slice(0, 160) : "error",
           retry_at: new Date(Date.now() + BACKOFF_MIN[Math.min(attempts - 1, BACKOFF_MIN.length - 1)] * 60000).toISOString(), ...(final ? { provision_status: "failed" } : {}) } }).catch(() => {});
         if (final) await d.notify(`Child record needs manual reconciliation — ${rec.child_id}`,
-          `The master child record ${rec.child_id} could not be set up in Google Drive after repeated attempts. The enrollment application and its original records are safe. Check Google Drive access to "${CHILD_ROOT_NAME}" and contact the website administrator with the child ID.`, rec.is_test).catch(() => false);
+          `The master child record ${rec.child_id} could not be set up in Google Drive after repeated attempts. The enrollment application and its original records are safe. Check Google Drive access to "${CHILD_ROOT_NAME[0]}" and contact the website administrator with the child ID.`, rec.is_test).catch(() => false);
         rootOk = false;
       }
     }
