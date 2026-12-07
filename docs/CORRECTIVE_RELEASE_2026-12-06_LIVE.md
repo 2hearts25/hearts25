@@ -6,15 +6,15 @@ Date: 2026-12-06 (Eastern). Branch: `fix/live-acceptance-2026-12-06`. Code commi
 
 | ID | Item | Disposition |
 | --- | --- | --- |
-| LIVE-001 | Authorized pickup persons: prefill and normalization | Backend: **IMPLEMENTED AND DEPLOYED** (v48). Browser: **IMPLEMENTED — NOT DEPLOYED** (website publish pending, §5) |
+| LIVE-001 | Authorized pickup persons: prefill and normalization | **IMPLEMENTED AND DEPLOYED** (backend v48; website deploy `6b16213885ed94c17b909648`) |
 | LIVE-002 | Dual-mailbox enrollment approval | **VERIFIED** (preserved; v48 unchanged here; 7/7 approval suite) |
-| D-01 | Emergency reunification documents | **IMPLEMENTED — NOT DEPLOYED** (website publish). English v1.1 fallback authorized by management 2026-12-06. Translations: **HOLD — DOCUMENT APPROVAL** |
-| D-02 | Parent Handbook v2.7 acknowledgment mapping | Backend: **IMPLEMENTED AND DEPLOYED** (v48 accepts R3). Browser and catalogs: **IMPLEMENTED — NOT DEPLOYED** |
-| D-03 | Literal `null` text | **IMPLEMENTED — NOT DEPLOYED** |
+| D-01 | Emergency reunification documents | **IMPLEMENTED AND DEPLOYED** (English v1.1 fallback authorized by management 2026-12-06). Translations: **HOLD — DOCUMENT APPROVAL** |
+| D-02 | Parent Handbook v2.7 acknowledgment mapping | **IMPLEMENTED AND DEPLOYED** (backend v48 and website) |
+| D-03 | Literal `null` text | **IMPLEMENTED AND DEPLOYED** |
 | D-04 | Public document storage | **EXCLUDED BY MANAGEMENT** (nothing changed; `Terms/Spanish terms.docx` remains a separate review item) |
 | D-05 | Outdated regression tests | **IMPLEMENTED** (repository; tests are not deployed) |
 | D-06 | Tour request mailer: query secret | **IMPLEMENTED AND DEPLOYED** (tour-request-mailer v25). Secret rotation: **not done, management dependency** (§6) |
-| D-07 | robots.txt consistency | **IMPLEMENTED — NOT DEPLOYED** |
+| D-07 | robots.txt consistency | **IMPLEMENTED AND DEPLOYED** |
 | §11 | DCY 01234 electronic administrator signature | Preserved, no change. Manual Acrobat acceptance: **HOLD — MANAGEMENT VERIFICATION** |
 
 ## 2. Baseline verified before changes
@@ -133,12 +133,11 @@ Production smoke after deployment:
 | --- | --- | --- | --- |
 | `submit-enrollment` | v47 (`b0fda73`) | **v48** (stub → `f695e52`, JWT on) | Live. Backward compatible with the current website (accepts R1/R2; matching only widened) |
 | `tour-request-mailer` | v24 | **v25** (JWT off, own secret, as before) | Live |
-| Website (Netlify) | `6b160038157281e5b9f9a234` | prebuilt `hearts25-site-5bd25b8.zip` (222 files, sha256 `1ab82e64…f469d0`) | **Awaiting publication.** The Netlify connector only offers a source upload with a Netlify build (may use build credits). Prebuilt upload: Netlify → heart-to-heart-enrichment → Deploys → drag the unzipped folder. No build runs. |
+| Website (Netlify) | `6b160038157281e5b9f9a234` | **`6b16213885ed94c17b909648`** — the verified prebuilt package `hearts25-site-5bd25b8.zip` (222 files, sha256 `1ab82e64…f469d0`) | Live, published 2026-12-06 ~22:00 ET with management authorization. Netlify build route chosen by management; the "build" only published `site/` unchanged (`netlify.toml`: echo + publish). After publication all 220 served files equal the verified build (CRLF and Netlify's injected script ignored); headers applied; live spot checks pass for LIVE-001, D-01, D-02, D-03, D-07. An earlier attempt (`6b1621022f38c030f286554a`) failed at build (Netlify has no `H2H_PUBLIC_ANON_KEY` build variable, so `build.mjs` refused to build) and was never published. |
 
 No migration, database, storage, flag, Drive or Resend change. No credits purchased.
 
 ## 6. Outstanding items
-- **Website publication** (§5). Until then, LIVE-001 (browser), D-01, D-02 (browser), D-03 and D-07 are not live.
 - **D-06 secret rotation:** not performed; this session's controls blocked the secret-management call. Steps for management:
   1. Supabase → Edge Functions → Secrets → `H2H_TOUR_SHARED_SECRET` → new random value of 32 or more characters.
   2. Both functions read this one project secret, so the only caller is updated at the same moment.
