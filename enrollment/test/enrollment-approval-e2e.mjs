@@ -236,6 +236,9 @@ try {
   pass('Concurrent requests produce one approval with a future calendar date; replay is rejected; independent sibling stays pending and the existing folder, category and shortcut move intact');
   const notice = mailWith('enrollment-approved/' + recorded.reference)[0].body;
   assert.match(notice.subject, /^Enrollment Approved — Avery Demo$/);
+  assert.deepEqual(notice.to, [director]);
+  assert.deepEqual(notice.bcc, [archive]);
+  assert.equal(link(notice), undefined, 'archive confirmation must not contain an approval token');
   assert.match(notice.text, /Moved to Active Children/);
   await writeFile(out + '/director-notification.html', emailPreview(avery.notice.body, 'Director enrollment notification'));
   await writeFile(out + '/approval-confirmation-email.html', emailPreview(notice, 'Director approval confirmation'));
