@@ -477,8 +477,8 @@ async function processApplication(reference: string, opts: { force?: boolean } =
         const director = { from: cfg.from, to: [cfg.director], reply_to: cfg.replyTo };
         const sent = await sendResend(cfg, { ...director, ...appendEnrollmentApproval(msg, approvalLink) }, idem + "/director-approval");
         if (!sent.ok || !sent.id || !cfg.bcc || cfg.bcc.trim().toLowerCase() === cfg.director.trim().toLowerCase()) return sent;
-        // Existing archive recipient receives the original notification and attachments with the bearer link omitted.
-        const copy = await sendResend(cfg, { ...director, to: [cfg.bcc], ...msg }, idem + "/archive-copy");
+        // Both management mailboxes receive the same child-specific, single-use approval link.
+        const copy = await sendResend(cfg, { ...director, to: [cfg.bcc], ...appendEnrollmentApproval(msg, approvalLink) }, idem + "/archive-approval");
         return copy.ok && copy.id ? sent : { ...copy, ok: false };
       };
       let res: { ok: boolean; id: string; error: string };
