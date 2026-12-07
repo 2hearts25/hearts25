@@ -96,7 +96,37 @@
       },
       "onlineForms": [
         "parent-handbook-acknowledgment"
-      ]
+      ],
+      "portalPublication": {
+        "revision": "v2.7",
+        "copy": {
+          "en": {
+            "title": "Parent Handbook",
+            "description": "A guide to center policies and the information families need during enrollment and care.",
+            "effectiveCondition": "Adopted December 2, 2026. Effective prospectively upon delivery."
+          },
+          "es": {
+            "title": "Manual para familias",
+            "description": "Guía de las políticas del centro y de la información que las familias necesitan durante la inscripción y el cuidado.",
+            "effectiveCondition": "Adoptada el 2 de diciembre de 2026. En vigor de forma prospectiva a partir de su entrega."
+          },
+          "fr": {
+            "title": "Guide des parents",
+            "description": "Un guide des politiques du centre et des renseignements dont les familles ont besoin pendant l’inscription et l’accueil.",
+            "effectiveCondition": "Adoptée le 2 décembre 2026. Applicable pour l’avenir à compter de sa remise."
+          },
+          "ar": {
+            "title": "دليل أولياء الأمور",
+            "description": "دليل لسياسات المركز والمعلومات التي تحتاج إليها الأسر أثناء التسجيل والرعاية.",
+            "effectiveCondition": "اعتُمد في 2 ديسمبر 2026. يسري على المستقبل اعتبارًا من تسليمه."
+          },
+          "sw": {
+            "title": "Mwongozo wa Wazazi",
+            "description": "Mwongozo wa sera za kituo na taarifa ambazo familia zinahitaji wakati wa usajili na malezi.",
+            "effectiveCondition": "Limepitishwa tarehe 2 Desemba 2026. Linatumika kwa siku zijazo kuanzia kukabidhiwa."
+          }
+        }
+      }
     },
     {
       "id": "ohio-licensing-appendix-c",
@@ -218,49 +248,47 @@
       "id": "family-emergency-reunification",
       "category": "resources",
       "status": "available",
-      "object": "Family Emergency Reunification.pdf",
-      "englishPublication": {
-        "object": "Family Emergency Reunification (1).pdf",
-        "reference": "H2H-14-F",
-        "revision": "v1.1",
-        "copy": {
-          "en": {
-            "title": "Emergency Relocation & Reunification",
-            "description": "How the center confirms the safe pickup location and how families reunite with their children during an emergency.",
-            "effectiveCondition": "Adopted December 2, 2026"
-          }
-        }
-      },
+      "object": "Family Emergency Reunification (1).pdf",
+      "reference": "H2H-14-F",
       "language": "en-US",
-      "revision": "v1.0",
+      "revision": "v1.1",
       "effectiveDate": null,
       "copy": {
         "en": {
           "title": "Family Emergency Reunification",
-          "description": "The primary reunification site and how the center tells families where to pick up their children in an emergency."
+          "description": "The primary reunification site and how the center tells families where to pick up their children in an emergency.",
+          "effectiveCondition": "Adopted December 2, 2026"
         },
         "es": {
           "title": "Reunificación familiar en emergencias",
-          "description": "El lugar principal de reunificación y cómo el centro informa a las familias dónde recoger a sus hijos en una emergencia."
+          "description": "El lugar principal de reunificación y cómo el centro informa a las familias dónde recoger a sus hijos en una emergencia.",
+          "effectiveCondition": "Edición en inglés: versión 1.1, adoptada el 2 de diciembre de 2026. La traducción al español de la versión 1.1 está en preparación."
         },
         "fr": {
           "title": "Réunification des familles en cas d’urgence",
-          "description": "Le lieu principal de réunification et la façon dont le centre indique aux familles où venir chercher leurs enfants en cas d’urgence."
+          "description": "Le lieu principal de réunification et la façon dont le centre indique aux familles où venir chercher leurs enfants en cas d’urgence.",
+          "effectiveCondition": "Édition anglaise : version 1.1, adoptée le 2 décembre 2026. La traduction française de la version 1.1 est en préparation."
         },
         "ar": {
           "title": "لمّ شمل الأسر في حالات الطوارئ",
-          "description": "موقع لمّ الشمل الأساسي وكيف يُبلغ المركز الأسر بمكان استلام أطفالها في حالة الطوارئ."
+          "description": "موقع لمّ الشمل الأساسي وكيف يُبلغ المركز الأسر بمكان استلام أطفالها في حالة الطوارئ.",
+          "effectiveCondition": "النسخة الإنجليزية: الإصدار 1.1، المعتمد في 2 ديسمبر 2026. الترجمة العربية للإصدار 1.1 قيد الإعداد."
         },
         "sw": {
           "title": "Kuungana Tena kwa Familia Wakati wa Dharura",
-          "description": "Eneo kuu la kuungana tena na jinsi kituo kinavyoeleza familia mahali pa kuwachukua watoto wakati wa dharura."
+          "description": "Eneo kuu la kuungana tena na jinsi kituo kinavyoeleza familia mahali pa kuwachukua watoto wakati wa dharura.",
+          "effectiveCondition": "Toleo la Kiingereza: toleo 1.1, lililopitishwa tarehe 2 Desemba 2026. Tafsiri ya Kiswahili ya toleo 1.1 inaandaliwa."
         }
       },
-      "editions": {
-        "es": "Emergency Relocation and Reunification Spanish.pdf",
-        "fr": "Emergency Relocation and Reunification French.pdf",
-        "ar": "Emergency Relocation and Reunification Arabic.pdf",
-        "sw": "Emergency Relocation and Reunification swahili.pdf"
+      "supersededEditions": {
+        "revision": "v1.0",
+        "note": "D-01 (2026-12-06): superseded H2H-14-F v1.0 translations. Not served; files remain in storage. Management authorized the English v1.1 edition for every language until approved v1.1 translations exist.",
+        "objects": {
+          "es": "Emergency Relocation and Reunification Spanish.pdf",
+          "fr": "Emergency Relocation and Reunification French.pdf",
+          "ar": "Emergency Relocation and Reunification Arabic.pdf",
+          "sw": "Emergency Relocation and Reunification swahili.pdf"
+        }
       }
     },
     {

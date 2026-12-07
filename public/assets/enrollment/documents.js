@@ -9,6 +9,8 @@ let token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
 if (location.hash) history.replaceState(null, '', location.pathname);
 let tr = null;
 const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); return el; };
+// Absent optional elements (null/undefined/false) must never reach the DOM as text; 0 and '' are kept.
+const present = kids => kids.flat().filter(c => c != null && c !== false);
 const t = k => tr?.ui?.[k] ?? k;
 const call = (p, body) => fetch(ENDPOINT + '/access/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, Authorization: 'Bearer ' + PUBLIC_KEY }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
 let dob = '', state = 'ask', message = '', busy = false;
@@ -16,7 +18,7 @@ let dob = '', state = 'ask', message = '', busy = false;
 function show() {
   const msg = message ? h('p', { class: state === 'ready' ? 'notice' : 'errsum', role: 'alert' }, message) : null;
   const kids = [h('h1', { tabindex: '-1', id: 'docs-h' }, t('accessTitle'))];
-  if (!token) { kids.push(h('p', { class: 'errsum', role: 'alert' }, t('accessNoToken')), h('p', {}, h('a', { href: 'tel:+12169386771' }, '(216) 938-6771'))); root.replaceChildren(...kids); return; }
+  if (!token) { kids.push(h('p', { class: 'errsum', role: 'alert' }, t('accessNoToken')), h('p', {}, h('a', { href: 'tel:+12169386771' }, '(216) 938-6771'))); root.replaceChildren(...present(kids)); return; }
   if (state === 'ask' || state === 'retry') {
     kids.push(h('p', { class: 'intro' }, t('accessLead')), msg,
       h('div', { class: 'field' }, h('label', { for: 'dob' }, t('accessDob')), h('input', { id: 'dob', type: 'date', dir: 'ltr', value: dob, autocomplete: 'off', oninput: e => { dob = e.target.value; } })),
@@ -26,7 +28,7 @@ function show() {
   } else if (state === 'expired') {
     kids.push(msg, h('div', { class: 'nav' }, h('button', { type: 'button', class: 'button', disabled: busy, onclick: renew }, t('accessRenew'))));
   } else kids.push(msg);
-  root.replaceChildren(...kids);
+  root.replaceChildren(...present(kids));
 }
 const fail = (code, status) => {
   if (code === 'mismatch') { state = 'retry'; message = t('accessBad'); }

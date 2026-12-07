@@ -5,7 +5,7 @@ import { printDcySupplement } from './pdf-dcy-supplement.mjs';
 import { createKit } from './pdf-kit.mjs';
 import { visibleAcks, adultPhone } from './core.mjs';
 import { ackDocs, H2H } from './doc-map.mjs';
-import { POLICIES, LATE_PICKUP, FORM_VERSION, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './agreements.mjs';
+import { POLICIES, LATE_PICKUP, FORM_VERSION, LIVE_R4_CONTRACT, pendingSections, MEDIA_CONSENT_VERSIONS, CONSENT_WORDING, PRIOR_CONSENT_WORDING, ENGLISH_DOCUMENT_RECEIPT_VERSION, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './agreements.mjs';
 import { contractView, copayStatus } from './evidence.mjs';
 
 export const H2H_TITLE = 'Heart to Heart Enrichment Center — Internal Enrollment Records';
@@ -132,8 +132,11 @@ export async function buildH2hPdf({ lib, fonts, schema, en, data, meta }) {
 
   k.section(24, 'Outstanding internal documentation');
   const receiptVersion = v.agreements?.find(a => a.kind === 'document-receipts')?.version;
-  const newHandbook = receiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION;
-  const handbookRevision = newHandbook ? ENGLISH_HANDBOOK_RECEIPT.revision : 'v2.6';
+  const newHandbook = receiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION || receiptVersion === MULTILINGUAL_DOCUMENT_RECEIPT_VERSION;
+  // D-02: name the edition actually recorded (R3 records the family's language); R1/R2 records read exactly as before.
+  const handbookLanguage = receiptVersion === MULTILINGUAL_DOCUMENT_RECEIPT_VERSION
+    ? v.agreements.find(a => a.kind === 'document-receipts')?.receipts?.find(r => r.documentId === 'H2H-01')?.documentLanguage : null;
+  const handbookRevision = (newHandbook ? ENGLISH_HANDBOOK_RECEIPT.revision : 'v2.6') + (handbookLanguage ? ` (${handbookLanguage} edition)` : '');
   const items = [['ag.handbook', receiptVersion ? `Parent Handbook ${handbookRevision}` : 'Parent Handbook (coming soon — not yet issued)'], ['ag.appendixC', 'Ohio Licensing Appendix C'], ['ag.resCommunity', 'Community resources list'], ['ag.transIn', 'Transition into care information'], ['ag.transWithin', 'Transition within the center information'], ['ag.transOut', 'Transition out of care information']];
   for (const [id, name] of items) if (d[id] === 'pending') k.tick(`${name} — PENDING (parent asked that it be provided)`, false);
   if (d['ag.wt'] === 'noaccess') k.tick('Withdrawal and Termination Policy — PENDING: parent could not open it and asked for a copy; receipt NOT recorded', false);

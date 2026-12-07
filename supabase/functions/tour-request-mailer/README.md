@@ -6,7 +6,7 @@ disabled and must stay disabled.
 
 ## Environment variables (Supabase Edge Function secrets, project `zebeclcvrdmisnxkwode`)
 
-- `H2H_TOUR_SHARED_SECRET` - 32+ random characters; the same value is used by `website-inquiry` (sent as the `x-webhook-secret` header).
+- `H2H_TOUR_SHARED_SECRET` - 32+ random characters; the same value is used by `website-inquiry` (sent as the `x-webhook-secret` header). The secret is accepted **only** in that header; a `?secret=` query parameter is refused (D-06, 2026-12-06).
 - `H2H_RESEND_API_KEY` - sending-only Resend API key. (`H2H_TOUR_RESEND_API_KEY` is accepted as a fallback name.)
 - `H2H_STAFF_NOTIFY_EMAIL` - staff alert and reply-to address (`tohearts25@gmail.com`).
 - `H2H_FROM_EMAIL` - `Heart to Heart Enrichment Center <hello@hearts25.com>`.

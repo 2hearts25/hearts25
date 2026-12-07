@@ -49,13 +49,22 @@ for (const lang of LANGS) {
 // Published-site compatibility: the R3 view of today's dictionaries must equal, key for key, the dictionaries the published site was built from.
 {
   const { execFileSync } = await import('node:child_process');
+  const LIVE_001_KEYS = [['ui', 'pickupFromContact'], ['ui', 'pickupContactChanged'], ['ui', 'pickupNameReview'], ['ui', 'pickupNameConfirm'], ['ui', 'pickupNoLongerReleased'],
+    ['ui', 'pickupContactRef'], ['err', 'pickupEmergencyMatchNamed'], ['err', 'pickupNoneReleased'], ['err', 'pickupNameReview']];
   const { mkdtempSync } = await import('node:fs');
   const tmp = mkdtempSync('/tmp/baseline-i18n-');
   const root = new URL('../..', import.meta.url).pathname;
   execFileSync('sh', ['-c', `git archive a56041a enrollment/i18n | tar -x -C ${tmp}`], { cwd: root });
   for (const lang of LANGS) {
     const published = (await import(`${tmp}/enrollment/i18n/${lang}.mjs`)).default;
-    eq(ackDictionary(dict[lang], lang, ACK_WORDING_R3), published, `${lang}: R3 view is identical to the dictionary the published website was built from (a56041a)`);
+    // LIVE-001 (2026-12-06) added interface strings only (pickup prefill notices and named pickup errors). They are listed
+    // explicitly; every key of the published dictionary must still be byte-identical, so no existing wording can change.
+    const view = structuredClone(ackDictionary(dict[lang], lang, ACK_WORDING_R3));
+    for (const [section, key] of LIVE_001_KEYS) {
+      assert.ok(typeof view[section][key] === 'string' && view[section][key].length > 0 && !(key in published[section]), `${lang}: LIVE-001 ${section}.${key} is a new string`);
+      delete view[section][key];
+    }
+    eq(view, published, `${lang}: R3 view is identical to the dictionary the published website was built from (a56041a), apart from the listed LIVE-001 additions`);
     R3_UI[lang] = published.ui;
   }
   eq(JSON.parse(readFileSync(new URL('../schema.json', import.meta.url))), JSON.parse(execFileSync('git', ['show', 'a56041a:enrollment/schema.json'], { cwd: new URL('../..', import.meta.url).pathname, maxBuffer: 1 << 26 })), 'schema unchanged: the published site and the updated server validate the same fields');

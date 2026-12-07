@@ -63,7 +63,25 @@ export const ENGLISH_HANDBOOK_RECEIPT = {
   sha256: 'dd1600d9a45d5825dd5d5ebb71a8e3c5bbf9da34c67f975354eb8c356e47c1da',
 };
 
-export function documentReceipts(version) {
+// D-02 (2026-12-06): R3 records the Parent Handbook v2.7 edition in the applicant's own language. R1 and R2 are never changed,
+// so applications already submitted keep exactly the receipt they were given. The translated editions are the published
+// Supabase objects (public "Family docs" bucket); their checksums were read from the live objects on 2026-12-06.
+export const MULTILINGUAL_DOCUMENT_RECEIPT_VERSION = 'FAMILY-DOCS-2026.12-R3';
+export const HANDBOOK_V27_EDITIONS = {
+  en: { documentLanguage: 'en-US', asset: ENGLISH_HANDBOOK_RECEIPT.asset, sha256: ENGLISH_HANDBOOK_RECEIPT.sha256 },
+  es: { documentLanguage: 'es', object: 'Parent Handbook Spanish.pdf', sha256: 'a8f4a7dd5d61ef163692e6db26b00034a5077a26d12a625b8702ec38883c9897' },
+  fr: { documentLanguage: 'fr', object: 'Parent Handbook French.pdf', sha256: 'efc31ad290fce14441dfa7aa8642a56cc7ae9421f919bc68e53d1df7a7941dcf' },
+  ar: { documentLanguage: 'ar', object: 'Parent Handbook Arabic.pdf', sha256: '363c7fc1919f2628a12782582b4ed764a79be331bf3fe9f9f379ed50a683cbea' },
+  sw: { documentLanguage: 'sw', object: 'Parent Handbook Swahili.pdf', sha256: '229618f00f262b7ce04f826d5b538e5069dd66c93737715f4e7844c962354637' },
+};
+export const DOCUMENT_RECEIPT_VERSIONS = [DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION];
+export function handbookReceipt(lang) {
+  const { asset, object, ...edition } = HANDBOOK_V27_EDITIONS[lang] ?? HANDBOOK_V27_EDITIONS.en;
+  const { asset: _englishAsset, ...base } = ENGLISH_HANDBOOK_RECEIPT;
+  return { ...base, ...edition, ...(asset ? { asset } : { object }) };
+}
+export function documentReceipts(version, lang = 'en') {
+  if (version === MULTILINGUAL_DOCUMENT_RECEIPT_VERSION) return [handbookReceipt(lang), ...DOCUMENT_RECEIPTS.slice(1)];
   return version === ENGLISH_DOCUMENT_RECEIPT_VERSION
     ? [ENGLISH_HANDBOOK_RECEIPT, ...DOCUMENT_RECEIPTS.slice(1)]
     : DOCUMENT_RECEIPTS;

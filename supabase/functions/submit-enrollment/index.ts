@@ -21,7 +21,7 @@ import schemaE2 from "./schema-e2.gen.ts";
 import en from "./en.gen.ts";
 import I18N from "./i18n.gen.ts";
 import { ACK_WORDING_R4, ackDictionary, wordingOf } from "./ack-wording.mjs";
-import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, PRIOR_FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
+import { CONSENT_WORDING, CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION, FORM_VERSION, PRIOR_FORM_VERSION, LIVE_R4_CONTRACT, MEDIA_CONSENT_VERSION, pendingSections, withdrawalEdition } from "./agreements.mjs";
 import { agreementTexts, copayStatus, documentReceiptEvidence, paymentStatus, pickupAuthorizationEvidence, reportedTerms } from "./evidence.mjs";
 import { validateCard, hasForbiddenFields, normalizePan, brandOf, lastFour, maskPanPlain, followUpDue } from "./financial.mjs";
 import { inspect, safeName, sniff, extOf, TYPES, MAX_FILE_BYTES, CATEGORIES } from "./file-check.mjs";
@@ -713,7 +713,8 @@ async function submit(req: Request, origin: string | null) {
   if (current !== modernIntake) return json({ ok: false, error: "version" }, 409, origin);
   const contractVersion = body.contractVersion;
   const documentReceiptVersion = body.documentReceiptVersion ?? DOCUMENT_RECEIPT_VERSION;
-  if (current && documentReceiptVersion !== DOCUMENT_RECEIPT_VERSION
+  // D-02: R3 (handbook v2.7 in the family's language) for every language; R1/R2 stay accepted for pages opened before the release.
+  if (current && documentReceiptVersion !== DOCUMENT_RECEIPT_VERSION && documentReceiptVersion !== MULTILINGUAL_DOCUMENT_RECEIPT_VERSION
       && !(body.lang === "en" && documentReceiptVersion === ENGLISH_DOCUMENT_RECEIPT_VERSION)) {
     return json({ ok: false, error: "version" }, 409, origin);
   }

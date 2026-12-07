@@ -67,6 +67,66 @@ export function pickupAuthorizationScope(row, answers) {
   ]);
 }
 
+// ---------- LIVE-001: emergency contact ↔ authorized pickup person (shared by the browser and the server) ----------
+// Identity comparison is deliberately narrow: Unicode canonical composition (NFC — never compatibility folding), case,
+// surrounding and repeated whitespace, the common "Last, First" form, and telephone punctuation including an optional US +1.
+// No fuzzy matching, no telephone-only matching: the name AND the number must both agree.
+export const personNameKey = value => String(value ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').replace(/ ?, ?/g, ', ').trim();
+export const phoneKey = value => { const d = digits(value); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; };
+const NAME_SUFFIXES = new Set(['jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv', 'v', 'md', 'm.d.', 'phd', 'ph.d.', 'esq', 'esq.']);
+// Full-name forms an emergency contact can be written in: "First … Last" as typed, or "Last, First …" turned round.
+function contactNameForms(name) {
+  const key = personNameKey(name);
+  const parts = key.split(',').map(part => part.trim());
+  if (parts.length === 2 && parts[0] && parts[1] && !NAME_SUFFIXES.has(parts[1])) return new Set([key, parts[1] + ' ' + parts[0], parts[0] + ' ' + parts[1]]);
+  return new Set([key]);
+}
+const rowNameForms = row => {
+  const first = personNameKey(row?.first), last = personNameKey(row?.last);
+  return [first + ' ' + last, last + ' ' + first].map(value => value.trim());
+};
+// True only when the pickup entry names the same person (name in either order) with the same telephone number.
+export function contactMatchesPickup(contact, row) {
+  const phone = phoneKey(contact?.phone);
+  if (phone.length < 7 || phone !== phoneKey(row?.phone)) return false;
+  const forms = contactNameForms(contact?.name);
+  return rowNameForms(row).some(form => form && forms.has(form));
+}
+// Indexes of emergency contacts released in Step 3 that no pickup entry names with the same name and number.
+export function unmatchedReleasedContacts(data) {
+  const rows = Array.isArray(data?.pu) ? data.pu : [];
+  return (Array.isArray(data?.ec) ? data.ec : []).flatMap((contact, index) => contact?.release === 'yes' && !rows.some(row => contactMatchesPickup(contact, row)) ? [index] : []);
+}
+// Relationship words that identify one pickup relationship unambiguously (whole answer, any of the five languages).
+// Anything else (including words that are also titles or general terms) is left for the parent to choose.
+const RELATIONSHIPS = {
+  grandparent: ['grandparent', 'grandmother', 'grandfather', 'grandma', 'grandpa', 'granny', 'abuela', 'abuelo', 'abuelita', 'abuelito', 'grand-mère', 'grand-père', 'grand-mere', 'grand-pere', 'grand-parent', 'babu', 'جدة', 'جد'],
+  'aunt-uncle': ['aunt', 'auntie', 'uncle', 'tía', 'tia', 'tío', 'tio', 'tante', 'oncle', 'shangazi', 'mjomba', 'عمة', 'عم', 'خالة', 'خال'],
+  sibling: ['sister', 'brother', 'sibling', 'hermana', 'hermano', 'sœur', 'soeur', 'frère', 'frere', 'أخت', 'أخ'],
+  'other-relative': ['cousin', 'prima', 'primo', 'cousine', 'binamu'],
+  'family-friend': ['family friend', 'friend', 'amiga', 'amigo', 'amie', 'ami', 'rafiki', 'صديق', 'صديقة'],
+  neighbor: ['neighbor', 'neighbour', 'vecina', 'vecino', 'voisine', 'voisin', 'jirani', 'جار', 'جارة'],
+  caregiver: ['caregiver', 'babysitter', 'nanny'],
+};
+const RELATIONSHIP_OF = new Map(Object.entries(RELATIONSHIPS).flatMap(([value, words]) => words.map(word => [word.normalize('NFC'), value])));
+export const pickupRelationshipOf = rel => RELATIONSHIP_OF.get(personNameKey(rel).replace(/[.!]+$/, '')) ?? '';
+// Prefill for the pickup entry of a released emergency contact. nameReview is true whenever the full name could not be split
+// into first and last name with certainty; the parent must then confirm or correct the split. Nothing is invented: a part that
+// cannot be determined is left blank.
+export function contactPickupPrefill(contact) {
+  const name = String(contact?.name ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  const out = { first: '', last: '', phone: String(contact?.phone ?? '').trim(), relationship: pickupRelationshipOf(contact?.rel), nameReview: true };
+  if (!name) return out;
+  const comma = name.split(',').map(part => part.trim());
+  if (comma.length === 2 && comma[0] && comma[1] && !NAME_SUFFIXES.has(comma[1].toLowerCase())) {
+    return { ...out, last: comma[0], first: comma[1], nameReview: false };
+  }
+  const words = name.replace(/ ?, ?/g, ', ').split(' ').filter(Boolean); // a suffix keeps its comma ("Smith, Jr.")
+  if (words.length === 2 && !name.includes(',') && !NAME_SUFFIXES.has(words[1].toLowerCase())) return { ...out, first: words[0], last: words[1], nameReview: false };
+  if (words.length === 1) return { ...out, first: words[0] };
+  return { ...out, first: words[0], last: words.slice(1).join(' ') };
+}
+
 function pickupErrors(raw, data, field, errors) {
   const rows = data.pu;
   if (raw.pu !== undefined && (!Array.isArray(raw.pu) || raw.pu.some(row => !row || typeof row !== 'object' || Array.isArray(row)))) errors.pu = 'type';
@@ -76,10 +136,7 @@ function pickupErrors(raw, data, field, errors) {
   if (Object.keys(errors).some(key => /^pu(?:\[|\.|$)/.test(key))) return;
 
   // Preserve the DCY emergency-release answer. A Yes also needs the same person to be affirmatively authorized in the pickup list.
-  const nameKey = value => String(value ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
-  const unmatched = data.ec?.some(contact => contact.release === 'yes' && !rows.some(row =>
-    digits(contact.phone) === digits(row.phone) && [row.first + ' ' + row.last, row.last + ' ' + row.first].some(name => nameKey(name) === nameKey(contact.name))));
-  if (unmatched) errors.pu = 'pickupEmergencyMatch';
+  if (unmatchedReleasedContacts(data).length) errors.pu = 'pickupEmergencyMatch';
 }
 
 // returns { errors: {path: code}, shownIds:Set } ; path for repeaters = "ec[0].name"

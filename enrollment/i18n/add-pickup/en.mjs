@@ -10,6 +10,12 @@ export default {
     ]
   },
   "ui": {
+    "pickupFromContact": "Added from emergency contact {n} ({name}), whom you marked Yes for release in {step}. Review these details, correct anything that is wrong and then authorize this person.",
+    "pickupContactChanged": "The details of emergency contact {n} changed, so this entry was updated. Review it and authorize this person again.",
+    "pickupNameReview": "We could not tell which part of “{name}” is the first name and which is the last name. Check both fields and correct them if needed.",
+    "pickupNameConfirm": "The first and last name are correct",
+    "pickupNoLongerReleased": "This person is no longer marked Yes for release as an emergency contact, so the authorization was removed. Authorize them again only if they may pick up your child; otherwise remove this entry.",
+    "pickupContactRef": "emergency contact {n} ({name})",
     "pickupTitle": "Authorized Pickup Persons",
     "pickupAdd": "+ Add Authorized Pickup Person",
     "pickupAuthorization": "I authorize the individual identified above to pick up my child from Heart to Heart Enrichment Center, subject to the center's child-release procedures and applicable legal restrictions.",
@@ -39,6 +45,9 @@ export default {
     }
   },
   "err": {
+    "pickupEmergencyMatchNamed": "You marked Yes for release in {step} for {contacts}, but no entry here has the same name and phone number. Correct and authorize that person’s entry, or go back to {step} and select No.",
+    "pickupNoneReleased": "You marked Yes for release in {step} for {contacts}, so you cannot also confirm that you are not designating any pickup persons. Clear that statement, or go back to {step} and select No for that contact.",
+    "pickupNameReview": "Check the first and last name copied from the emergency contact, then confirm them.",
     "pickupAuthorize": "Select the authorization for this person after reviewing their details.",
     "pickupChoice": "Add and authorize at least one person or select the statement confirming no additional persons.",
     "pickupConflict": "Remove the pickup entries or clear the no-additional-persons selection.",

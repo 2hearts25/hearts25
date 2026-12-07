@@ -6,7 +6,7 @@ import { inquiryForm } from './inquiry-form.mjs';
 import { requestInfoForm } from './request-info-form.mjs';
 import { netlifyTourForm } from './netlify-tour-form.mjs';
 import { nlFooter } from './newsletter-site.mjs';
-import { ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, withdrawalEdition } from './enrollment/agreements.mjs';
+import { ENGLISH_DOCUMENT_RECEIPT_VERSION, ENGLISH_HANDBOOK_RECEIPT, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION, handbookReceipt, withdrawalEdition } from './enrollment/agreements.mjs';
 
 const read = async file => JSON.parse((await readFile(new URL(file, import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
 const locales = await read('./locales.json');
@@ -119,17 +119,19 @@ const heart = '<span class="mark" aria-hidden="true"><span>♥</span><span>♥</
 const logo = language => `<a class="brand" href="${path(language)}">${heart}<span lang="en"><strong>Heart to Heart</strong><small>Enrichment Center</small></span></a>`;
 
 const documentBase = 'https://zebeclcvrdmisnxkwode.supabase.co/storage/v1/object/public/' + encodeURIComponent(documentManifest.bucket) + '/';
-const buildDocumentCatalog = (includeTranslations = false, currentEnglish = true) => Object.fromEntries(languages.map(language => {
+// translatedIds: documents whose edition in the visitor's language (and portalPublication metadata) is used even when the
+// catalog otherwise lists the English editions (D-02: the R3 enrollment catalog uses the visitor's Parent Handbook v2.7).
+const buildDocumentCatalog = (includeTranslations = false, currentEnglish = true, translatedIds = []) => Object.fromEntries(languages.map(language => {
   const ui = documentManifest.locales[language];
   const languageNames = new Intl.DisplayNames([language], {type:'language'});
   const dates = new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {dateStyle:'long',timeZone:'UTC'});
   const entries = documentManifest.documents.map(({portalPublication, englishPublication, ...document}) =>
     currentEnglish && language === "en" && englishPublication ? { ...document, ...englishPublication } :
-    (includeTranslations || document.id === 'withdrawal-and-termination') && portalPublication
+    (includeTranslations || translatedIds.includes(document.id) || document.id === 'withdrawal-and-termination') && portalPublication
       ? { ...document, ...portalPublication }
       : document);
   const documents = entries.map(({copy,object:englishObject,asset:englishAsset,language:englishLanguage,effectiveDate,editions,...document}) => {
-    const translatedObject = (includeTranslations || document.id === 'withdrawal-and-termination') && editions?.[language];
+    const translatedObject = (includeTranslations || translatedIds.includes(document.id) || document.id === 'withdrawal-and-termination') && editions?.[language];
     const object = translatedObject || englishObject;
     const asset = translatedObject ? undefined : englishAsset;
     const pdfLanguage = translatedObject ? language : englishLanguage;
@@ -542,6 +544,19 @@ for (const name of ['ack-wording','agreements','evidence','file-check','financia
 await copyFile(new URL('./enrollment/schema.json',import.meta.url),new URL('assets/enrollment/schema.json',dist));
 await writeFile(new URL('assets/enrollment/document-links.json',dist),JSON.stringify(buildDocumentCatalog(false, false)),'utf8');
 await writeFile(new URL(`assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(buildDocumentCatalog()),'utf8');
+{ // D-02: the R3 enrollment catalog shows each family the Parent Handbook v2.7 in their language. The file it links must be the
+  // exact edition the R3 receipt records (same object/asset, language and revision), or the build stops.
+  const catalog = buildDocumentCatalog(false, true, ['parent-handbook']);
+  for (const language of languages) {
+    const shown = catalog[language].documents.find(document => document.id === 'parent-handbook');
+    const receipt = handbookReceipt(language);
+    const target = receipt.asset ? '/assets/documents/' + encodeURIComponent(receipt.asset) : documentBase + encodeURIComponent(receipt.object);
+    if (shown?.view !== target || shown.revision !== receipt.revision || shown.language !== receipt.documentLanguage) {
+      throw new Error(`R3 handbook catalog/receipt mismatch for ${language}: ${shown?.view} ${shown?.revision} ${shown?.language}`);
+    }
+  }
+  await writeFile(new URL(`assets/enrollment/document-links-${MULTILINGUAL_DOCUMENT_RECEIPT_VERSION}.json`,dist),JSON.stringify(catalog),'utf8');
+}
 for (const [code,data] of Object.entries(enrollI18n)) await writeFile(new URL('assets/enrollment/i18n/' + code + '.json',dist),JSON.stringify(data),'utf8');
 await writeFile(new URL('assets/enrollment/supplemental-forms.js',dist),await readFile(new URL('./enrollment/supplemental-forms.mjs',import.meta.url),'utf8'),'utf8');
 for (const name of ['app.js','documents.js','staff.js','supplemental.js','approval.js']) { const appFile = new URL('assets/enrollment/' + name,dist); await writeFile(appFile,(await readFile(appFile,'utf8')).replace('__H2H_PUBLIC_ANON_KEY__',anonKey),'utf8'); }

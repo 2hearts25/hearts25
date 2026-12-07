@@ -10,6 +10,12 @@ export default {
     ]
   },
   "ui": {
+    "pickupFromContact": "Ameongezwa kutoka kwa mtu wa dharura {n} ({name}), uliyemchagulia Ndiyo kwa kukabidhiwa mtoto katika {step}. Kagua taarifa hizi, sahihisha kilichokosewa kisha umwidhinishe mtu huyu.",
+    "pickupContactChanged": "Taarifa za mtu wa dharura {n} zimebadilika, kwa hiyo ingizo hili limesasishwa. Likague na umwidhinishe mtu huyu tena.",
+    "pickupNameReview": "Hatukuweza kujua ni sehemu ipi ya “{name}” ni jina la kwanza na ipi ni jina la ukoo. Kagua sehemu zote mbili na uzisahihishe ikihitajika.",
+    "pickupNameConfirm": "Jina la kwanza na jina la ukoo ni sahihi",
+    "pickupNoLongerReleased": "Mtu huyu hajachaguliwa tena Ndiyo kwa kukabidhiwa mtoto kama mtu wa dharura, kwa hiyo idhini imeondolewa. Mwidhinishe tena tu ikiwa anaruhusiwa kumchukua mtoto wako; vinginevyo ondoa ingizo hili.",
+    "pickupContactRef": "mtu wa dharura {n} ({name})",
     "pickupTitle": "Watu Walioidhinishwa Kumchukua Mtoto",
     "pickupAdd": "+ Ongeza Mtu Aliyeidhinishwa Kumchukua Mtoto",
     "pickupAuthorization": "Ninamruhusu mtu aliyetajwa hapo juu kumchukua mtoto wangu kutoka Heart to Heart Enrichment Center, kwa kuzingatia taratibu za kituo za kumkabidhi mtoto na vikwazo vya kisheria vinavyotumika.",
@@ -39,6 +45,9 @@ export default {
     }
   },
   "err": {
+    "pickupEmergencyMatchNamed": "Katika {step} ulichagua Ndiyo kwa kukabidhiwa mtoto kwa {contacts}, lakini hakuna ingizo hapa lenye jina na nambari ileile ya simu. Sahihisha na uidhinishe ingizo la mtu huyo, au rudi kwenye {step} na uchague Hapana.",
+    "pickupNoneReleased": "Katika {step} ulichagua Ndiyo kwa kukabidhiwa mtoto kwa {contacts}, kwa hiyo huwezi pia kuthibitisha kwamba huteui mtu yeyote wa kumchukua mtoto. Ondoa chaguo hilo, au rudi kwenye {step} na uchague Hapana kwa mtu huyo.",
+    "pickupNameReview": "Kagua jina la kwanza na jina la ukoo lililonakiliwa kutoka kwa mtu wa dharura, kisha uyathibitishe.",
     "pickupAuthorize": "Chagua ruhusa ya mtu huyu baada ya kukagua taarifa zake.",
     "pickupChoice": "Ongeza na uidhinishe angalau mtu mmoja au uthibitishe kwamba huteui mtu yeyote wa ziada.",
     "pickupConflict": "Ondoa watu ulioongeza au ondoa chaguo la kutoteua watu wa ziada.",

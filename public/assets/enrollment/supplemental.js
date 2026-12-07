@@ -14,6 +14,8 @@ const SIG_W = 600, SIG_H = 200, MIN_INK = 160;
 const u = k => text(SUPP_UI[k], lang);
 const tx = v => text(v, lang);
 const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'value') el.value = v; else if (k === 'checked') el.checked = Boolean(v); else el.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); return el; };
+// Absent optional elements (null/undefined/false) must never reach the DOM as text; 0 and '' are kept.
+const present = kids => kids.flat().filter(c => c != null && c !== false);
 const auth = () => ({ apikey: PUBLIC_KEY, Authorization: 'Bearer ' + PUBLIC_KEY });
 const ERR = { required: 'errRequired', date: 'errDate', email: 'errEmail', reference: 'errReference', long: 'errLong', choose: 'errChoose' };
 
@@ -56,7 +58,7 @@ function sectionView(section) {
     kids.push(f.note ? h('p', { class: 'muted' }, tx(f.note)) : null);
     rows.forEach((row, i) => {
       const card = h('div', { class: 'card' }, h('h3', {}, `${tx(f.label)} ${i + 1}`, rows.length > 1 ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); render(); } }, u('remove')) : null));
-      for (const g of f.f) if (shown(g, a, row)) card.append(fieldView(g, row, `${f.id}.${i}.${g.id}`, needed(g, a, row), (k, v) => { if (v === undefined) delete row[k]; else row[k] = v; }));
+      for (const g of f.f) if (shown(g, a, row)) card.append(...present([fieldView(g, row, `${f.id}.${i}.${g.id}`, needed(g, a, row), (k, v) => { if (v === undefined) delete row[k]; else row[k] = v; })]));
       kids.push(card);
     });
     if (rows.length < f.maxRows) kids.push(h('p', {}, h('button', { type: 'button', class: 'button secondary', onclick: () => { rows.push({}); render(); } }, u('add'))));
@@ -200,7 +202,7 @@ function render() {
   kids.push(sigView(), h('div', { class: 'nav' }, h('a', { class: 'button secondary', href: portal }, u('back')),
     h('button', { type: 'button', class: 'button', disabled: S.busy, onclick: submit }, S.busy ? u('submitting') : u('submit'))));
   const focus = document.activeElement?.id;
-  root.replaceChildren(...kids);
+  root.replaceChildren(...present(kids));
   if (focus) document.getElementById(focus)?.focus();
 }
 

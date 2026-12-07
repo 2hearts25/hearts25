@@ -131,7 +131,9 @@ export function createReceiver(options: Options) {
     if (!route.endsWith("/webhook/tour-request")) return response(404, "not_found");
     if (request.method !== "POST") return response(405, "method_not_allowed");
     if (!configured || !secret || !staff) return response(503, "unconfigured");
-    const supplied = request.headers.get("x-webhook-secret") ?? url.searchParams.get("secret");
+    // D-06: the shared secret is accepted only in the x-webhook-secret header. A URL query secret is never accepted
+    // (URLs are logged by proxies and platforms), even when it is correct.
+    const supplied = request.headers.get("x-webhook-secret");
     if (!await matches(secret, supplied)) return response(401, "unauthorized");
 
     let event: Record<string, unknown> | undefined;

@@ -30,16 +30,16 @@ const lines = v => [`${v.title} — ${v.version}`, ...v.sections.flatMap(s => [`
 const choice = (L, id, v) => (v === undefined ? '' : `${L.f[id]}: ${typeof v === 'boolean' ? (v ? L.ui.yes : L.ui.no) : (L.o[id]?.[v] ?? L.o._?.[v] ?? v)}`);
 
 export function documentReceiptEvidence({ L, EN, data, acks, lang, acknowledgedAt, version = DOCUMENT_RECEIPT_VERSION, ackWording }) {
-  const receipts = documentReceipts(version).map(({ field, documentId, revision, effectiveDate, sha256 }) => {
+  const receipts = documentReceipts(version, lang).map(({ field, documentId, revision, effectiveDate, sha256, documentLanguage = 'en-US' }) => {
     const received = data[field] === 'received' && acks.includes('receipts');
     return {
-      field, documentId, revision, effectiveDate, sha256, documentLanguage: 'en-US',
+      field, documentId, revision, effectiveDate, sha256, documentLanguage,
       status: received ? 'parent_reported_received' : 'pending',
       deliveredAt: null,
       acknowledgedAt: received ? acknowledgedAt : null,
     };
   });
-  const row = (X, r) => `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · en-US · SHA-256 ${r.sha256}`;
+  const row = (X, r) => `${choice(X, r.field, r.status === 'pending' ? 'pending' : 'received')} — ${r.documentId} · ${r.revision} · ${r.documentLanguage} · SHA-256 ${r.sha256}`;
   // R3 (published wording): one edition note, then every row. R4: the Parent Handbook shows its own approved helper instead of the
   // edition note ("Choose Received..." no longer fits its answers); the edition note still precedes the other documents.
   const render = X => ackWording === ACK_WORDING_R4

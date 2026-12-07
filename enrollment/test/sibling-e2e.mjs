@@ -15,7 +15,7 @@ import { acceptedReference, IDLE_MS, reusableFamily, WARNING_MS } from '../sibli
 import { pickupAuthorizationScope } from '../core.mjs';
 import { MAX_FILE_BYTES } from '../file-check.mjs';
 import { siblingCopy } from '../sibling-copy.mjs';
-import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, LIVE_R4_CONTRACT, PICKUP_AUTHORIZATION_VERSION, PRIOR_FORM_VERSION, documentReceipts, withdrawalEdition } from '../agreements.mjs';
+import { CONTRACT, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION, handbookReceipt, LIVE_R4_CONTRACT, PICKUP_AUTHORIZATION_VERSION, PRIOR_FORM_VERSION, documentReceipts, withdrawalEdition } from '../agreements.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -223,6 +223,38 @@ function dataFor(first, last, email, overrides = {}) {
   return data;
 }
 
+// LIVE-001: on arrival at Step 4, every emergency contact released in Step 3 is already listed once, prefilled from the
+// contact, never pre-authorized; Back/Next does not duplicate it. Without released contacts the list starts empty as before.
+async function assertPickupArrival(page, L, data) {
+  const released = (data.ec ?? []).filter(contact => contact.release === 'yes');
+  if (!released.length) {
+    await advance(page);
+    assert.ok((await page.locator('#errsum').textContent()).includes(L.err.pickupChoice));
+    await page.locator('#add-pickup').click();
+    assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+    return;
+  }
+  const cards = page.locator('#f-pu .card');
+  assert.equal(await cards.count(), released.length, 'one prefilled entry per released emergency contact');
+  for (const [i, contact] of released.entries()) {
+    const [first, ...rest] = contact.name.split(' ');
+    assert.equal(await page.locator(`#f-pu-${i}--first`).inputValue(), first);
+    assert.equal(await page.locator(`#f-pu-${i}--last`).inputValue(), rest.join(' '));
+    assert.equal(await page.locator(`#f-pu-${i}--phone`).inputValue(), contact.phone);
+    assert.equal(await page.locator(`#f-pu-${i}--authorized`).isChecked(), false, 'authorization is never preselected');
+    assert.ok((await page.locator('#pu-note-' + i).textContent()).includes(contact.name));
+  }
+  if (released[0].rel === 'Aunt') assert.equal(await page.locator('#f-pu-0--relationship').inputValue(), 'aunt-uncle');
+  await advance(page);
+  const summary = await page.locator('#errsum').textContent();
+  assert.ok(summary.includes(L.err.pickupAuthorize) && !summary.includes(L.err.pickupChoice), summary);
+  await page.locator('#enroll-app .nav button.secondary').first().click();
+  await selectStep(page, L.steps.contacts).waitFor();
+  await advance(page);
+  await selectStep(page, L.ui.pickupTitle).waitFor();
+  assert.equal(await cards.count(), released.length, 'Back/Next does not duplicate prefilled entries');
+}
+
 async function pdfText(bytes, keepPages = false) {
   const task = getDocument({ data: new Uint8Array(bytes), stopAtErrors: true });
   try {
@@ -251,10 +283,7 @@ async function checkWithdrawal(heldEdge) {
         const L = (await import('../i18n/' + locale + '.mjs')).default;
         assert.equal(await page.locator('#enroll-app').getAttribute('dir'), L.dir);
         assert.ok((await page.locator('#enroll-app').textContent()).includes(L.pickup.introduction[3]));
-        await advance(page);
-        assert.ok((await page.locator('#errsum').textContent()).includes(L.err.pickupChoice));
-        await page.locator('#add-pickup').click();
-        assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+        await assertPickupArrival(page, L, fixture);
         assert.ok((await page.locator('label:has(#f-pu-0--authorized)').textContent()).includes(L.ui.pickupAuthorization));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       }
@@ -495,10 +524,7 @@ async function runSiblingTests() {
     if (step !== 'pickup') return;
     const L = (await import('../i18n/es.mjs')).default;
     if (phase === 'before') {
-      await advance(page);
-      assert.match(await page.locator('#errsum').textContent(), new RegExp(L.err.pickupChoice.slice(0, 20)));
-      await page.locator('#add-pickup').click();
-      assert.equal(await page.locator('#f-pu-0--authorized').isChecked(), false);
+      await assertPickupArrival(page, L, first);
     } else {
       const check = page.locator('#f-pu-1--authorized');
       const phone = page.locator('#f-pu-1--phone');
@@ -519,7 +545,10 @@ async function runSiblingTests() {
       await check.check();
       await page.locator('#f-pu-none').check();
       await advance(page);
-      assert.match(await page.locator('#errsum').textContent(), new RegExp(L.err.pickupConflict.slice(0, 20)));
+      // LIVE-001: the conflict names the released emergency contact that requires attention.
+      const conflict = await page.locator('#errsum').textContent();
+      assert.ok(conflict.includes(L.err.pickupNoneReleased.split('{')[0].trim()) && conflict.includes(first.ec[0].name), conflict);
+      assert.ok(!conflict.includes(L.err.pickupConflict), conflict);
       await page.locator('#f-pu-none').uncheck();
     }
   } });
@@ -549,6 +578,7 @@ async function runSiblingTests() {
       assert.equal(await page.locator('input[id*=canResp]:checked, input[id*=release]:checked').count(), 0);
     }
     if (phase === 'before' && step === 'pickup') {
+      assert.equal(await page.locator('#f-pu .card').count(), first.pu.length, 'carried entries are matched, not duplicated');
       assert.equal(await page.locator('#f-pu-0--last').inputValue(), first.pu[0].last);
       assert.equal(await page.locator('input[id$=--authorized]:checked').count(), 0);
       assert.equal(await page.locator('#f-pu-none').isChecked(), false);
@@ -746,7 +776,7 @@ async function runSiblingTests() {
   assert.equal(storedAnswers[1].signatures[0].relation, 'Tutor');
   assert.equal(storedAnswers[2].answers['fe.infant'], infant['fe.infant']);
   const receiptRows = await db.query(
-    "select a.reference, e.payload_enc from website_private.enrollment_agreements e join website_private.enrollment_applications a on a.id = e.application_id where e.kind = 'document-receipts'",
+    "select a.reference, e.version, e.language, e.payload_enc from website_private.enrollment_agreements e join website_private.enrollment_applications a on a.id = e.application_id where e.kind = 'document-receipts'",
   );
   assert.deepEqual(new Set(receiptRows.rows.map(row => row.reference)), new Set(allRefs));
   for (const row of receiptRows.rows) {
@@ -754,9 +784,13 @@ async function runSiblingTests() {
     assert.equal(payload.receipts.length, 6);
     assert(payload.receipts.every(receipt => receipt.deliveredAt === null && /^[a-f0-9]{64}$/.test(receipt.sha256)));
     const handbook = payload.receipts.find(receipt => receipt.documentId === 'H2H-01');
-    const version = row.reference === singleRef || row.reference === pendingRef ? ENGLISH_DOCUMENT_RECEIPT_VERSION : DOCUMENT_RECEIPT_VERSION;
-    assert.equal(handbook.revision, documentReceipts(version).find(item => item.documentId === 'H2H-01').revision);
-    assert.equal(handbook.documentLanguage, 'en-US');
+    // D-02: every language now records receipt R3 — Parent Handbook v2.7 in the family's own language, with that edition's checksum.
+    assert.equal(row.version, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION);
+    const edition = handbookReceipt(row.language);
+    assert.equal(handbook.revision, 'v2.7');
+    assert.equal(handbook.documentLanguage, edition.documentLanguage);
+    assert.equal(handbook.sha256, edition.sha256);
+    assert.deepEqual(payload.receipts.filter(r => r.documentId !== 'H2H-01').map(r => r.documentLanguage), Array(5).fill('en-US'));
     assert.equal(handbook.status, row.reference === a ? 'parent_reported_received' : 'pending');
     assert.equal(handbook.acknowledgedAt, row.reference === a ? payload.submittedAt : null);
   }
@@ -835,7 +869,7 @@ async function runSiblingTests() {
     assert.ok(words.includes(fixture['h.dietDesc']), 'PDF retains this child’s distinct diet');
     assert.ok(words.replace(/\s+/g, ' ').includes('I confirm that I am authorized to enroll this child.'));
     assert.ok(words.includes(CONTRACT.version));
-    assert.ok(words.includes('H2H-01') && words.includes(documentReceipts(DOCUMENT_RECEIPT_VERSION).find(item => item.documentId === 'H2H-01').revision));
+    assert.ok(words.includes('H2H-01') && words.includes(documentReceipts(MULTILINGUAL_DOCUMENT_RECEIPT_VERSION).find(item => item.documentId === 'H2H-01').revision));
     assert.ok(!words.includes('Coming soon — no revision issued'));
     for (const other of [first, twin, infant].filter(x => x !== fixture)) {
       for (const field of ['h.allergyDesc', 'h.dietDesc', 'pu.restrictText', 'f.arrangements']) {

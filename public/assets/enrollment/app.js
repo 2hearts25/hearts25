@@ -1,8 +1,8 @@
 // Child enrollment application (form 1.3.0-E3). Multi-step, five languages, finger or typed signature, optional document uploads.
 // Privacy: answers live ONLY in memory (this tab). Nothing is written to localStorage, sessionStorage, cookies or the URL.
-import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone, pickupAuthorizationScope, pickupChildFields } from './core.js';
+import { validate, settle, stepShown, fieldShown, fieldRequired, visibleAcks, adultPhone, pickupAuthorizationScope, pickupChildFields, pickupIdentityFields, contactMatchesPickup, contactPickupPrefill, unmatchedReleasedContacts, personNameKey, phoneKey } from './core.js';
 import { ACK_WORDING_R4 } from './ack-wording.js';
-import { CONTRACT, DOCUMENT_RECEIPT_VERSION, ENGLISH_DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, documentReceipts, withdrawalEdition } from './agreements.js';
+import { CONTRACT, DOCUMENT_RECEIPT_VERSION, MULTILINGUAL_DOCUMENT_RECEIPT_VERSION, MEDIA_CONSENT_VERSION, documentReceipts, withdrawalEdition } from './agreements.js';
 import { contractView } from './evidence.js';
 import { validateCard, normalizePan, brandOf, maskPan } from './financial.js';
 import { sniff, extOf, TYPES, ACCEPT, MAX_FILE_BYTES } from './file-check.js';
@@ -60,13 +60,27 @@ const pickupControlLabel = (id, sub) => id === 'pu' && sub === 'authorized' ? t(
 const optLabel = (id, v) => tr.o[lk(id)]?.[v] ?? tr.o._?.[v] ?? v;
 const route = slug => '/' + (lang === 'en' ? '' : lang + '/') + slug + '/';
 const library = () => documentLibrary[lang];
-const receiptVersion = () => lang === 'en' && library() ? ENGLISH_DOCUMENT_RECEIPT_VERSION : DOCUMENT_RECEIPT_VERSION;
+// D-02: every language receives the R3 catalog (Parent Handbook v2.7 in the family's language). Without the catalog the page
+// cannot show the edition, so it falls back to the original R1 receipt, exactly as before.
+const receiptVersion = () => library() ? MULTILINGUAL_DOCUMENT_RECEIPT_VERSION : DOCUMENT_RECEIPT_VERSION;
 const easternToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const addYears = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y + n, m - 1, d)).toISOString().slice(0, 10); };
 const visibleSteps = () => schema.steps.filter(s => stepShown(s, S.data, schema));
 const stepDef = id => schema.steps.find(s => s.id === id);
 const isSibling = () => received.length > 0 && screen === 'form';
-const msg = k => tr.err[k] ?? tr.err.type;
+const quoted = x => lang === 'fr' ? `« ${x} »` : lang === 'ar' ? `«${x}»` : `“${x}”`;
+const fillVars = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
+// LIVE-001: name the specific emergency contacts a pickup message is about (released in the contacts step, not matched here).
+function releasedContactsText(indexes) {
+  const contacts = Array.isArray(S.data.ec) ? S.data.ec : [];
+  return indexes.map(i => fillVars(tr.ui.pickupContactRef, { n: i + 1, name: String(contacts[i]?.name ?? '').trim() || '—' })).join(', ');
+}
+const releasedIndexes = () => (Array.isArray(S.data.ec) ? S.data.ec : []).flatMap((c, i) => c?.release === 'yes' ? [i] : []);
+const msg = k => {
+  if (k === 'pickupEmergencyMatchNamed') return fillVars(tr.err[k], { step: quoted(tr.steps.contacts), contacts: releasedContactsText(unmatchedReleasedContacts(S.data)) });
+  if (k === 'pickupNoneReleased') return fillVars(tr.err[k], { step: quoted(tr.steps.contacts), contacts: releasedContactsText(releasedIndexes()) });
+  return tr.err[k] ?? tr.err.type;
+};
 const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return v; try { return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : lang, { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))); } catch { return v; } };
 const fmtTime = v => { const m = /^(\d\d):(\d\d)$/.exec(v || ''); if (!m) return v; try { return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : lang, { timeZone: 'UTC', timeStyle: 'short' }).format(new Date(Date.UTC(2000, 0, 1, +m[1], +m[2]))); } catch { return v; } };
 
@@ -100,7 +114,7 @@ async function loadLang(code) {
 async function boot() {
   try {
     try {
-      const response = await fetch(`/assets/enrollment/document-links-${ENGLISH_DOCUMENT_RECEIPT_VERSION}.json`);
+      const response = await fetch(`/assets/enrollment/document-links-${MULTILINGUAL_DOCUMENT_RECEIPT_VERSION}.json`);
       if (response.ok) documentLibrary = (await response.json()) ?? {};
     } catch { /* Document references are optional for the application to load. */ }
     const r = await fetch('/assets/enrollment/schema.json'); if (!r.ok) throw new Error('schema');
@@ -118,6 +132,7 @@ function refresh(focusId) {
   if (focusId) { const el = document.getElementById(focusId); if (el) el.focus({ preventScroll: true }); }
 }
 function goto(stepId, { focus = true } = {}) {
+  if (stepId === 'pickup' || stepId === 'review' || stepId === 'sign') syncPickupFromContacts();
   S.stepId = stepId; S.errors = {}; S.summary = null; S.notice = '';
   render({ focusHeading: focus });
 }
@@ -439,6 +454,75 @@ function clearPickupAuthorization(row) {
   delete row.authorizationFor;
 }
 
+// ---------- LIVE-001: emergency contacts released in the contacts step become pickup entries for review ----------
+// The entry is prefilled (never authorized): the parent reviews it, corrects it and ticks the individual authorization.
+// Links (_k on a contact, _ec on its entry) and review flags live only in this tab and are never submitted (settle() keeps
+// schema fields only). Idempotent: running it again (Back/Next, review, sibling application) never duplicates an entry.
+const pickupRepeater = () => schema.steps.find(step => step.id === 'pickup')?.fields.find(field => field.pickupConsent);
+const contactSignature = c => JSON.stringify([personNameKey(c.name), phoneKey(c.phone), String(c.rel ?? '').trim()]);
+function applyPrefill(row, prefill) {
+  row.first = prefill.first; row.last = prefill.last; row.phone = prefill.phone;
+  if (prefill.relationship) { row.relationship = prefill.relationship; delete row.relationshipOther; }
+  if (prefill.nameReview) row._nameReview = true; else delete row._nameReview;
+}
+function syncPickupFromContacts() {
+  const field = pickupRepeater();
+  if (!field) return;
+  const contacts = Array.isArray(S.data.ec) ? S.data.ec : [];
+  const rows = Array.isArray(S.data.pu) ? S.data.pu : (S.data.pu = []);
+  const linked = new Set();
+  let changed = false;
+  contacts.forEach(contact => {
+    if (!contact || contact.release !== 'yes' || !(String(contact.name ?? '').trim() || String(contact.phone ?? '').trim())) return;
+    contact._k ??= crypto.randomUUID();
+    const signature = contactSignature(contact);
+    let row = rows.find(r => r._ec === contact._k);
+    if (!row) {
+      row = rows.find(r => !r._ec && contactMatchesPickup(contact, r));
+      if (row) Object.assign(row, { _ec: contact._k, _src: signature });
+    }
+    if (!row) {
+      if (rows.length >= field.max) return; // the step then names this contact as still missing
+      row = { _ec: contact._k, _src: signature, _auto: true, _notice: 'added' };
+      applyPrefill(row, contactPickupPrefill(contact));
+      rows.push(row); changed = true;
+    } else if (row._src !== signature) {
+      row._src = signature;
+      if (!contactMatchesPickup(contact, row)) {
+        // The contact now names a different person or number: refill from the contact and require a new authorization.
+        applyPrefill(row, contactPickupPrefill(contact));
+        clearPickupAuthorization(row); row._notice = 'updated'; delete row._edited; changed = true;
+      }
+    }
+    linked.add(row);
+  });
+  // Entries whose contact was removed or is no longer released: an untouched automatic entry is withdrawn; any other entry
+  // stays for the parent to decide, but loses its authorization.
+  for (const row of [...rows]) {
+    if (!row._ec || linked.has(row)) continue;
+    if (row._auto && !row._edited && row.authorized !== true) { rows.splice(rows.indexOf(row), 1); changed = true; continue; }
+    for (const key of ['_ec', '_src', '_auto', '_nameReview']) delete row[key];
+    if (row.authorized === true || row.authorizationFor) { clearPickupAuthorization(row); row._notice = 'unreleased'; changed = true; } else delete row._notice;
+  }
+  if (changed) { invalidateReview('pickup'); clearSignatures(); }
+}
+function pickupRowNotes(row, i) {
+  const notes = [];
+  const contacts = Array.isArray(S.data.ec) ? S.data.ec : [];
+  const at = row._ec ? contacts.findIndex(c => c?._k === row._ec) : -1;
+  if (at >= 0) notes.push(h('p', { class: 'notice', id: 'pu-note-' + i }, fillVars(tr.ui.pickupFromContact, { n: at + 1, name: String(contacts[at].name ?? '').trim(), step: quoted(tr.steps.contacts) })));
+  if (row._notice === 'updated' && at >= 0) notes.push(h('p', { class: 'notice', role: 'status' }, fillVars(tr.ui.pickupContactChanged, { n: at + 1 })));
+  if (row._notice === 'unreleased') notes.push(h('p', { class: 'notice', role: 'status' }, tr.ui.pickupNoLongerReleased));
+  if (row._nameReview && at >= 0) {
+    const err = S.errors[`pu[${i}].first`] === 'pickupNameReview';
+    notes.push(h('div', { class: 'notice', id: 'f-pu-' + i + '--namecheck', tabindex: '-1' },
+      h('p', {}, fillVars(tr.ui.pickupNameReview, { name: String(contacts[at].name ?? '').trim() })),
+      err ? h('p', { class: 'err', role: 'alert' }, msg('pickupNameReview')) : null,
+      h('button', { type: 'button', class: 'button secondary', id: 'pu-namecheck-' + i, onclick: () => { delete row._nameReview; delete S.errors[`pu[${i}].first`]; refresh('f-pu-' + i + '--first'); } }, tr.ui.pickupNameConfirm)));
+  }
+  return notes;
+}
+
 function repeater(f) {
   const rows = Array.isArray(S.data[f.id]) ? S.data[f.id] : (S.data[f.id] = f.min ? [{}] : []);
   if (!rows.length && f.min) rows.push({});
@@ -448,7 +532,8 @@ function repeater(f) {
     const title = t(f.id === 'ec' ? 'contact' : 'person', { n: i + 1 });
     const group = f.id === 'ec' ? 'contacts' : 'pickup';
     const card = h('section', { class: 'card', 'aria-label': title },
-      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); invalidateReview(group); if (f.pickupConsent) clearSignatures(); refresh(f.pickupConsent ? 'add-pickup' : undefined); } }, t('remove')) : null));
+      h('h3', {}, title, rows.length > f.min ? h('button', { type: 'button', class: 'linkish', onclick: () => { rows.splice(i, 1); invalidateReview(group); if (f.pickupConsent) clearSignatures(); refresh(f.pickupConsent ? 'add-pickup' : undefined); } }, t('remove')) : null),
+      ...(f.pickupConsent ? pickupRowNotes(row, i) : []));
     for (const g of f.f) {
       const cond = c => evalRow(c, row);
       if (g.s !== undefined && !evalRow(g.s, row)) continue;
@@ -465,6 +550,8 @@ function repeater(f) {
             if (authorization) authorization.checked = false;
           }
           if (g.id === 'relationship' && v !== 'other') delete row.relationshipOther;
+          if (pickupIdentityFields.includes(g.id)) { row._edited = true; if (row._notice !== 'unreleased') delete row._notice; }
+          if (g.id === 'first' || g.id === 'last') { delete row._nameReview; card.querySelector('[id$=--namecheck]')?.remove(); }
         }
         row[g.id] = v;
       }, ctx: { label: pickupControlLabel(f.id, g.id), optId: f.id + '.' + g.id }, path: `${f.id}[${i}].${g.id}`, cond }));
@@ -638,11 +725,12 @@ function fieldsFor(step) {
     }
     out.push(field);
     if (step.id === 'agreements') {
-      const receipt = documentReceipts(receiptVersion()).find(item => item.field === f.id);
+      const receipt = documentReceipts(receiptVersion(), lang).find(item => item.field === f.id);
       const document = library()?.documents.find(item => item.id === receipt?.id);
       if (document) {
-        const url = '/assets/documents/' + receipt.asset;
-        out.push(documentReference({ ...document, view: url, download: url, downloadFilename: receipt.asset }));
+        // The link is always the exact file the receipt records: a site asset, or (translated handbook) the published object.
+        if (receipt.asset) { const url = '/assets/documents/' + receipt.asset; out.push(documentReference({ ...document, view: url, download: url, downloadFilename: receipt.asset })); }
+        else out.push(documentReference(document));
       }
       // R4: the Parent Handbook shows its approved helper; the edition note ("Choose Received...") remains for the other documents.
       if (receipt) out.push(h('p', { class: 'muted' }, t(f.id === 'ag.handbook' ? 'handbookHelp' : 'receiptEdition')));
@@ -656,7 +744,18 @@ function allErrors() { return validate(S.data, schema, { today: easternToday() }
 function errorsForStep(step, all = allErrors()) {
   const ids = new Set(step.fields.map(f => f.id)), out = {};
   for (const [k, v] of Object.entries(all)) if (ids.has(k.split('[')[0])) out[k] = v;
+  if (ids.has('pu') && pickupRepeater()) pickupStepErrors(out);
   return out;
+}
+// Browser-only refinements of the shared pickup rules (the server applies the same rules with the same codes):
+// name the contact(s) concerned, and hold the step until a prefilled name split has been confirmed or corrected.
+function pickupStepErrors(out) {
+  if (out.pu === 'pickupEmergencyMatch' && unmatchedReleasedContacts(S.data).length) out.pu = 'pickupEmergencyMatchNamed';
+  if ((out['pu.none'] === 'pickupConflict' || out.pu === 'pickupEmergencyMatchNamed') && S.data['pu.none'] === true && releasedIndexes().length) {
+    out['pu.none'] = 'pickupNoneReleased';
+    if (out.pu === 'pickupEmergencyMatchNamed' && !(S.data.pu ?? []).length) delete out.pu;
+  }
+  (Array.isArray(S.data.pu) ? S.data.pu : []).forEach((row, i) => { if (row?._nameReview && row._ec && !out[`pu[${i}].first`]) out[`pu[${i}].first`] = 'pickupNameReview'; });
 }
 function summaryOf(errs, step) {
   const items = [];

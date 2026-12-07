@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import * as pdf from '@cantoo/pdf-lib';
 import * as fontkit from 'fontkit';
@@ -13,6 +15,7 @@ import { buildLocalizedOriginalPdfs } from '../pdf-original.mjs';
 import { buildEnglishCounterpartPdfs, buildEnrollmentPdfs } from '../pdf.mjs';
 import { buildSpanishDcyPdf } from '../pdf-dcy-01234-spa.mjs';
 import { FORM_VERSION } from '../agreements.mjs';
+import { SPANISH_LIVE_ALWAYS, SPANISH_PARENT_FALLBACK, SPANISH_REMOVED } from '../pdf-dcy-fillable.mjs';
 import { textSha256, translationSources } from '../translation.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -121,38 +124,69 @@ const evidence = Object.fromEntries([
 ].map(kind => [kind, { version: 'synthetic', text: '[x] Prueba ' + kind, textEn: '[x] Test ' + kind }]));
 evidence.acknowledgments = { version: 'synthetic', text: '[x] Recibos\n[x] ' + es.acks.emtrans, textEn: '[x] Receipts\n[x] English authorization test' };
 
+// D-05 (2026-12-06): the approved electronic administrator completion (DCY_01234_ADMIN_ELECTRONIC_COMPLETION_2026-12-06.md) turns
+// every answer the family submitted into fixed page content. The delivered Spanish form therefore keeps only the approved live
+// fields — administrator signature/date, the annual-review rows, the two emergency-transportation signature/date blocks and, when
+// the parent's signature was not placed, the page 5 Sí/No, parent signature and date — at their original State-form positions,
+// all empty; the Reset control is removed. Every word the State form prints is still printed, unchanged and in order, and the
+// family's answers are now printed as text on the page instead of being editable values.
+// Dark pixels inside a checkbox, rendered at 144 dpi (the box outline is excluded by a 1.5 pt inset). A flattened checkbox has no
+// field value any more, so whether it is ticked is read from what the page actually shows.
+function boxInk(bytes, pageNo, [x1, y1, x2, y2]) {
+  const dir = mkdtempSync('/tmp/dcy-spa-ink-'); writeFileSync(dir + '/f.pdf', bytes);
+  execFileSync('pdftoppm', ['-r', '144', '-gray', '-f', String(pageNo), '-l', String(pageNo), dir + '/f.pdf', dir + '/p']);
+  const buf = readFileSync(dir + '/' + readdirSync(dir).find(name => name.endsWith('.pgm')));
+  const header = /^P5\s+(\d+)\s+(\d+)\s+\d+\s/.exec(buf.subarray(0, 40).toString('latin1'));
+  const [w, h, start] = [Number(header[1]), Number(header[2]), header[0].length];
+  const k = w / 612; let dark = 0;
+  for (let y = Math.ceil((792 - y2 + 1.5) * k); y < Math.floor((792 - y1 - 1.5) * k); y++)
+    for (let x = Math.ceil((x1 + 1.5) * k); x < Math.floor((x2 - 1.5) * k); x++) if (buf[start + y * w + x] < 128) dark++;
+  assert.ok(h > 0);
+  return dark;
+}
+const widgetRect = (page, name) => originalWidgets[page - 1].find(([field]) => field === name)?.[1];
+const isSubsequence = (needle, hay) => { let k = 0; for (const item of hay) if (k < needle.length && JSON.stringify(item) === JSON.stringify(needle[k])) k++; return k === needle.length; };
 async function checkOfficial(file, fixture) {
   const doc = await load(file.bytes);
   try {
     assert.equal(doc.numPages, 5);
-    const fields = new Map();
+    // These fixtures leave the handbook acknowledgment pending, so the parent signature is never placed: fallback fields stay live.
+    const live = new Set([...SPANISH_LIVE_ALWAYS, ...SPANISH_PARENT_FALLBACK]);
+    const seen = new Map();
+    const pages = [];
     for (let i = 1; i <= 5; i++) {
       const page = await doc.getPage(i);
       assert.deepEqual(page.view, [0, 0, 612, 792]);
-      const annotations = await page.getAnnotations();
-      assert.deepEqual(annotations.map(v => [v.fieldName, v.rect, v.fieldType]), originalWidgets[i - 1]);
+      const annotations = (await page.getAnnotations()).filter(v => v.fieldName);
+      const expected = originalWidgets[i - 1].filter(([name]) => live.has(name));
+      assert.deepEqual(annotations.map(v => [v.fieldName, v.rect, v.fieldType]), expected, 'page ' + i + ': only the approved live fields, at the State positions');
+      for (const annotation of annotations) seen.set(annotation.fieldName, annotation.fieldValue);
       const items = (await pageItems(page)).map(v => [v.str, v.transform]);
-      assert.deepEqual(items, originalWords[i - 1]);
-      for (const annotation of annotations) fields.set(annotation.fieldName, annotation.fieldValue);
+      assert.ok(isSubsequence(originalWords[i - 1], items), 'page ' + i + ': every printed word of the State form is preserved in order');
+      pages.push(normalize(items.map(([str]) => str).join(' ')));
     }
+    assert.deepEqual([...seen.keys()].sort(), [...live].sort(), 'exactly the approved live fields');
+    for (const name of SPANISH_REMOVED) assert.ok(!seen.has(name), name + ' removed');
+    for (const [name, value] of seen) assert.ok(['', 'Off', undefined, null].includes(value), name + ' is delivered empty');
     const data = fixture.data;
-    assert.equal(fields.get('Nombre delde la niñoa'), data['c.first'] + ' ' + data['c.last']);
-    assert.equal(fields.get('Nombre de padretutor 2'), data['p2.has'] === 'yes' ? data['p2.name'] : '');
-    assert.equal(fields.get('Nombre'), data.ec[0].name);
-    assert.equal(fields.get('Nombre_2'), data.ec[1].name);
-    assert.equal(fields.get('Alimentos'), 'On');
-    assert.equal(fields.get('No_3'), 'Off');
-    assert.equal(fields.get('Text1'), data['h.allergyDesc']);
-    assert.ok(fields.get('Text4').includes('Alimento médico'));
-    assert.equal(fields.get('Text2'), data['h.history']);
-    assert.match(fields.get('Text5'), /manta suave/);
-    assert.match(fields.get('Text6'), /biberón identificado/);
-    assert.match(fields.get('Text7'), /cambiar el pañal/);
-    assert.equal(fields.get('Nombre del programa u hogar') !== '', data['et.choice'] === 'give');
-    assert.equal(fields.get('Nombre del programa u hogar_2') !== '', data['et.choice'] === 'deny');
-    assert.equal(fields.get(choiceField), data['et.denyAction'] === shortRefusal ? shortRefusal
-      : data['et.choice'] === 'deny' ? 'Ver el informe de Heart to Heart' : '');
-    for (const name of pendingFields) assert.ok(['', 'Off', undefined].includes(fields.get(name)), name);
+    const text = pages.join(' ');
+    const has = (value, why) => assert.ok(text.includes(normalize(value)), why + ': ' + value);
+    has(data['c.first'] + ' ' + data['c.last'], 'child name printed');
+    if (data['p2.has'] === 'yes') has(data['p2.name'], 'second parent printed');
+    has(data.ec[0].name, 'emergency contact 1 printed'); has(data.ec[1].name, 'emergency contact 2 printed');
+    has(data['h.allergyDesc'], 'allergy description printed');
+    has('Alimento médico', 'medication/medical food printed');
+    has(data['h.history'], 'health history printed');
+    has('manta suave', 'comfort item printed'); has('biberón identificado', 'infant feeding printed'); has('cambiar el pañal', 'diapering printed');
+    if (data['et.choice'] === 'give' || data['et.choice'] === 'deny') has('Heart to Heart Enrichment Center', 'program name printed in the transport block');
+    // Checkmarks drawn from the family's answers (previously read as 'On'/'Off' field values).
+    for (const [field, on] of [['Alimentos', true], ['No_3', false]]) {
+      const page = originalWidgets.findIndex(list => list.some(([name]) => name === field)) + 1;
+      const ink = boxInk(file.bytes, page, widgetRect(page, field));
+      assert.ok(on ? ink > 20 : ink === 0, `${field} ${on ? 'ticked' : 'empty'} (ink ${ink})`);
+    }
+    if (data['et.denyAction'] === shortRefusal) has(shortRefusal, 'refusal action printed');
+    else if (data['et.choice'] === 'deny') has('Ver el informe de Heart to Heart', 'long refusal points to the companion report');
   } finally {
     await doc.destroy();
   }
@@ -221,13 +255,10 @@ for (const [index, denial] of [exact584, undefined, shortRefusal, exact570, max6
 const ambiguous = makeFixture({ index: 0 });
 Object.assign(ambiguous.data, { 'h.devDelay': 'yes', 'h.chronic': 'no', 'h.chronicNeeds': ['procedure'],
   'h.allergy': 'no', 'h.allergyAction': 'yes', 'h.diet': 'no', 'h.dietModified': 'na', 'po.trained': 'learning' });
-const blank = await load((await buildSpanishDcyPdf(ambiguous)).bytes);
-try {
-  const p2 = new Map((await (await blank.getPage(2)).getAnnotations()).map(x => [x.fieldName, x.fieldValue]));
+{ // Ambiguous answers tick nothing: the three boxes are delivered empty (flattened, so read from the rendered page).
+  const bytes = (await buildSpanishDcyPdf(ambiguous)).bytes;
   for (const field of ['No_4', 'No_6', 'Sí se debe completar un Plan de atención médicafísica infantil para el cuidado infantil DCY 01236_2']) {
-    assert.equal(p2.get(field), 'Off');
+    assert.equal(boxInk(bytes, 2, widgetRect(2, field)), 0, field + ' left unticked');
   }
-} finally {
-  await blank.destroy();
 }
 console.log('PASS exact five-page Spanish form, conditional mappings, preserved original/signature evidence, refusal lengths, and deterministic v37 document comparison');

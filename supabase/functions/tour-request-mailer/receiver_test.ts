@@ -80,11 +80,17 @@ Deno.test("rejects unauthorized requests and ignores honeypot and other forms", 
   assert(t.pending.length === 0, "no email tasks");
 });
 
-Deno.test("sends staff only when email is blank and accepts query authentication", async () => {
+Deno.test("sends staff only when email is blank", async () => {
   const t = setup();
-  assert((await t.post({ ...fake, data: { ...fake.data, email: "" } }, secret, true)).status === 200, "accepted");
+  assert((await t.post({ ...fake, data: { ...fake.data, email: "" } })).status === 200, "accepted");
   await Promise.all(t.pending);
   assert(t.delivered() === 1 && t.requests[0].key.includes("/staff/"), "staff only");
+});
+
+Deno.test("rejects the shared secret in a URL query parameter (D-06)", async () => {
+  const t = setup();
+  assert((await t.post(fake, secret, true)).status === 401, "query secret refused even when correct");
+  assert(t.pending.length === 0 && t.requests.length === 0, "no email tasks");
 });
 
 Deno.test("reuses welcome idempotency key for the same address across distinct submissions", async () => {

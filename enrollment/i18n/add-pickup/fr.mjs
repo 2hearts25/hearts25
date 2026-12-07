@@ -10,6 +10,12 @@ export default {
     ]
   },
   "ui": {
+    "pickupFromContact": "Ajouté à partir du contact d’urgence {n} ({name}), pour lequel vous avez choisi Oui à la remise de l’enfant à l’étape {step}. Vérifiez ces renseignements, corrigez ce qui est inexact, puis autorisez cette personne.",
+    "pickupContactChanged": "Les renseignements du contact d’urgence {n} ont changé ; cette entrée a donc été mise à jour. Vérifiez-la et autorisez de nouveau cette personne.",
+    "pickupNameReview": "Nous n’avons pas pu déterminer quelle partie de « {name} » est le prénom et laquelle est le nom de famille. Vérifiez les deux champs et corrigez-les si nécessaire.",
+    "pickupNameConfirm": "Le prénom et le nom de famille sont corrects",
+    "pickupNoLongerReleased": "Cette personne n’est plus marquée Oui pour la remise de l’enfant en tant que contact d’urgence ; l’autorisation a donc été retirée. Autorisez-la de nouveau seulement si elle peut venir chercher votre enfant ; sinon, supprimez cette entrée.",
+    "pickupContactRef": "le contact d’urgence {n} ({name})",
     "pickupTitle": "Personnes autorisées à venir chercher l’enfant",
     "pickupAdd": "+ Ajouter une personne autorisée à venir chercher l’enfant",
     "pickupAuthorization": "J’autorise la personne identifiée ci-dessus à venir chercher mon enfant à Heart to Heart Enrichment Center, sous réserve des procédures de remise des enfants du centre et des restrictions légales applicables.",
@@ -39,6 +45,9 @@ export default {
     }
   },
   "err": {
+    "pickupEmergencyMatchNamed": "À l’étape {step}, vous avez choisi Oui à la remise de l’enfant pour {contacts}, mais aucune entrée ici n’a le même nom et le même numéro de téléphone. Corrigez et autorisez l’entrée de cette personne, ou revenez à l’étape {step} et choisissez Non.",
+    "pickupNoneReleased": "À l’étape {step}, vous avez choisi Oui à la remise de l’enfant pour {contacts} ; vous ne pouvez donc pas aussi confirmer que vous ne désignez aucune personne. Décochez cette déclaration, ou revenez à l’étape {step} et choisissez Non pour ce contact.",
+    "pickupNameReview": "Vérifiez le prénom et le nom de famille copiés du contact d’urgence, puis confirmez-les.",
     "pickupAuthorize": "Cochez l’autorisation pour cette personne après avoir vérifié ses renseignements.",
     "pickupChoice": "Ajoutez et autorisez au moins une personne ou confirmez que vous ne désignez aucune personne supplémentaire.",
     "pickupConflict": "Supprimez les personnes ajoutées ou décochez la confirmation qu’aucune personne supplémentaire n’est désignée.",
