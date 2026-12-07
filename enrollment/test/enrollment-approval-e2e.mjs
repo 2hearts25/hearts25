@@ -145,7 +145,7 @@ try {
     assert.equal(record.notice.body.bcc, undefined);
     const copy = mailWith(record.ref).find(m => m.body.to[0] === archive);
     assert.equal(copy.body.attachments.length, 2);
-    assert.equal(link(copy.body), undefined);
+    assert.equal(link(copy.body), record.token, 'both management mailboxes share one approval token');
     assert.equal((await approvals(record))[0].token_hash, sha(record.token));
     assert.equal((await child(record)).status, 'pending_enrollment');
   }
@@ -156,7 +156,7 @@ try {
     (issued_at at time zone 'America/New_York')::date) as days
     from website_private.enrollment_approvals where child_record=$1`, [avery.child.id]);
   assert.equal(expiry.days, 30);
-  pass('Five-language intake email retains both PDFs and sends English approval only to the Director; archive and family emails carry no token; default expiry is 30 Eastern calendar days');
+  pass('Five-language intake emails retain both PDFs and share one approval token with both management mailboxes; family email carries no token; default expiry is 30 Eastern calendar days');
 
   const initialFolders = await activeDrive(avery);
   const [category] = descendants(initialFolders.drive_folder_id);
@@ -261,7 +261,9 @@ try {
   assert.equal((await reissue(hist, request)).status, 200);
   assert.equal((await reissue(hist, request)).status, 200);
   const first = mailWith(request)[0];
-  assert.ok(first && !first.body.bcc);
+  assert.ok(first);
+  assert.deepEqual(first.body.to, [director]);
+  assert.deepEqual(first.body.bcc, [archive]);
   assert.equal(mailWith(request).length, 1);
   assert.equal((await reissue(hist)).status, 200);
   assert.equal((await preview(link(first.body))).body.state, 'revoked');
