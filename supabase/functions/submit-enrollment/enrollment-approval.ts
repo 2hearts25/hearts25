@@ -109,7 +109,9 @@ export function createEnrollmentApproval(d: Deps) {
     const message = appendEnrollmentApproval({
       subject: `Replacement enrollment approval link — ${input.reference}`, text: "", html: "",
     }, link);
-    const sent = await d.send(cfg, { from: cfg.from, to: [recipient()], reply_to: cfg.replyTo, ...message },
+    const sent = await d.send(cfg, { from: cfg.from, to: [recipient()],
+      bcc: cfg.bcc.trim() && cfg.bcc.trim().toLowerCase() !== recipient() ? [cfg.bcc.trim()] : undefined,
+      reply_to: cfg.replyTo, ...message },
       "enrollment-approval-reissue/" + input.requestId.toLowerCase());
     if (!sent.ok || !sent.id) return { ok: false, error: "delivery_pending" };
     await d.rpc("enrollment_approval_reissue_receipt_p1", { p_id: input.requestId, p_recipient: recipient(), p_email_id: sent.id });
