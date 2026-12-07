@@ -142,7 +142,9 @@ export function createEnrollmentApproval(d: Deps) {
         if (!name) continue;
         const cfg = d.mail();
         const sent = await d.send(cfg, {
-          from: cfg.from, to: [row.recipient], reply_to: cfg.replyTo, ...enrollmentApprovedMessage(row, name, receipt.snapshot),
+          from: cfg.from, to: [row.recipient],
+          bcc: cfg.bcc.trim() && cfg.bcc.trim().toLowerCase() !== row.recipient.trim().toLowerCase() ? [cfg.bcc.trim()] : undefined,
+          reply_to: cfg.replyTo, ...enrollmentApprovedMessage(row, name, receipt.snapshot),
         }, "enrollment-approved/" + row.reference);
         if (sent.ok && sent.id) await d.rpc("enrollment_approval_receipt_p1", { p_id: row.id, p_sync: row.sync, p_email_id: sent.id });
       } catch { /* The scheduled sweep can retry within the provider's idempotency window. */ }
