@@ -1,6 +1,6 @@
 # Heart to Heart: consolidated production corrective release, final implementation report
 
-Date: 2026-12-06 (Eastern). Branch: `fix/live-acceptance-2026-12-06`. Code commit `f695e52`; final commit `5bd25b8` (catalog copy fix plus this report, no backend change).
+Date: 2026-12-06 (Eastern). Branch: `fix/live-acceptance-2026-12-06`. Code commit `f695e52` (backend v48 source); website build from `5bd25b8` (D-01 English card copy fix); this report added on top (docs only).
 
 ## 1. Status summary
 
