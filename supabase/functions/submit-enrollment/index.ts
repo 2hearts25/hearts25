@@ -471,7 +471,7 @@ async function processApplication(reference: string, opts: { force?: boolean } =
       const ohioAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "ohio", payload.lang) : ohioFilename(row.reference), bytes: ohio! };
       const h2hAttachment = { filename: payload.dualLanguage ? enrollmentDocumentName(row.reference, "h2h", payload.lang) : h2hFilename(row.reference), bytes: h2h! };
       const recipients = { from: cfg.from, to: [cfg.director], bcc: [cfg.bcc], reply_to: cfg.replyTo };
-      const approvalLink = await enrollmentApproval.issue(row.id).catch(() => null);
+      const approvalLink = await enrollmentApproval.issueForIntake(row.id, row.reference);
       const sendStaffNotice = async (msg: ReturnType<typeof staffMessage>, idem: string, primary: boolean) => {
         if (!approvalLink || !primary) return sendResend(cfg, { ...recipients, ...msg }, idem);
         const director = { from: cfg.from, to: [cfg.director], reply_to: cfg.replyTo };
@@ -1018,7 +1018,11 @@ const childRecords = createChildRecords({
 });
 const enrollmentApproval = createEnrollmentApproval({
   env, rpc, keys: getKeys, mail: mailCfg, send: sendResend, origin: allowedOrigin, site: siteBase, json,
-  enabled: async () => configured() && (await flags()).child_records && (await flags()).enrollment_approval,
+  enabled: async () => {
+    if (!configured()) return false;
+    const current = await rpc("enrollment_flags_p2", {});
+    return current?.child_records === true && current?.enrollment_approval === true;
+  },
   application: enrollmentPayloadFor, provision: job => childRecords.provision(1, job), background,
   verifyActive: async (root, child) => {
     const active = await rpc("enrollment_drive_reserve_p1", { p_archive: root, p_key: "child-tree:active", p_id: null });

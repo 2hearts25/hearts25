@@ -313,7 +313,7 @@ const base = {
   o: {
     _: { yes: "نعم", no: "لا", na: "لا ينطبق", mon: "الاثنين", tue: "الثلاثاء", wed: "الأربعاء", thu: "الخميس", fri: "الجمعة", sat: "السبت", sun: "الأحد", received: "استلمته", pending: "ليس بعد، يرجى تزويدي به", available: "لدي", other: "غير ذلك" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "أقرّ بأنني استلمت دليل أولياء الأمور الخاص بمركز Heart to Heart Enrichment Center وراجعته، بما في ذلك سياسات المركز وإجراءاته.", pending: "لم أستلم دليل أولياء الأمور ولم أراجعه بعد. يرجى التواصل معي." },
+    'ag.handbook': { received: "أقرّ بأنني استلمت دليل أولياء الأمور الخاص بمركز Heart to Heart Enrichment Center وراجعته، بما في ذلك سياسات المركز وإجراءاته.", pending: "ما زلت بحاجة إلى استلام دليل أولياء الأمور أو مراجعته. يرجى التواصل معي." },
     "c.program": { "infant-toddler": "الرضّع وصغار الأطفال", preschool: "ما قبل المدرسة", "school-age": "سن المدرسة" },
     "c.schedule": { full: "دوام كامل", part: "دوام جزئي" },
     "c.payment": { pfcc: "PFCC (رعاية الأطفال الممولة من الأموال العامة)", private: "دفع خاص", assist: "مساعدة أخرى", unsure: "لست متأكدًا بعد" },

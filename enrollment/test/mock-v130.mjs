@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 export function startMockV130(port, pg) {
   const storage = new Map(), emails = [], resendKeys = new Map(), rpcLog = [];
-  const ctl = { failResendTo: null, events: {}, defaultEvent: 'delivered', users: {} };
+  const ctl = { failRpc: null, failResendTo: null, events: {}, defaultEvent: 'delivered', users: {} };
   const read = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
   const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
   const srv = createServer(async (req, res) => {
@@ -13,6 +13,7 @@ export function startMockV130(port, pg) {
       if (u.pathname.startsWith('/rest/v1/rpc/')) {
         if (req.headers.apikey !== 'test-service') return send(res, 401, {});
         const fn = u.pathname.split('/').pop(); rpcLog.push(fn);
+        if (ctl.failRpc === fn) return send(res, 503, {});
         const r = await pg.rpc(fn, body.length ? JSON.parse(body) : {});
         return send(res, 200, JSON.stringify(r ?? null));
       }

@@ -61,7 +61,6 @@ export function createEnrollmentApproval(d: Deps) {
   const digest = (token: string) => sha256Hex(encoder.encode(token));
 
   async function issue(applicationId: string, id = applicationId, childId: string | null = null): Promise<Issued | null> {
-    if (!await enabled()) return null;
     const url = new URL("/staff/approve-enrollment/", d.site());
     if (url.origin !== d.origin() || (url.protocol !== "https:" && url.hostname !== "127.0.0.1")) return null;
     const days = Number(d.env("H2H_APPROVAL_LINK_DAYS") || "30");
@@ -77,12 +76,31 @@ export function createEnrollmentApproval(d: Deps) {
     return { url: url.href, expiresAt: issued.expires_at, delivered: issued.delivered, retryable: issued.retryable };
   }
 
+  async function issueForIntake(applicationId: string, reference: string): Promise<Issued | null> {
+    const log = (reason: string) =>
+      console.warn(JSON.stringify({ event: "enrollment_approval_intake_link_omitted", reference, reason }));
+    try {
+      if (!await d.enabled()) return null;
+      if (d.env("H2H_APPROVAL_RESEND_CLICK_TRACKING_DISABLED") !== "true") {
+        log("click_tracking_unconfirmed");
+        return null;
+      }
+      const link = await issue(applicationId);
+      if (!link) log("no_link_issued");
+      return link;
+    } catch {
+      log("issuance_error");
+      return null;
+    }
+  }
+
   async function reissue(input: Record<string, unknown>) {
     if (typeof input.reference !== "string" || !/^H2H-\d{8}-[A-F0-9]{8}$/.test(input.reference)
       || typeof input.childId !== "string" || !/^H2H-C-[A-F0-9]{8}$/.test(input.childId)
       || typeof input.requestId !== "string" || !uuid.test(input.requestId)) return { ok: false, error: "invalid" };
     const app = await d.application(input.reference);
     if (!app || input.requestId.toLowerCase() === app.id) return { ok: false, error: "ineligible" };
+    if (!await enabled()) return { ok: false, error: "ineligible_or_unavailable" };
     const link = await issue(app.id, input.requestId, input.childId);
     if (!link) return { ok: false, error: "ineligible_or_unavailable" };
     if (link.delivered) return { ok: true, expires_at: link.expiresAt };
@@ -169,5 +187,5 @@ export function createEnrollmentApproval(d: Deps) {
     await work(null, limit);
     await d.rpc("enrollment_approval_cleanup_p1", {});
   }
-  return { issue, reissue, handle, sweep };
+  return { issueForIntake, reissue, handle, sweep };
 }

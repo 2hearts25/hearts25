@@ -313,7 +313,7 @@ const base = {
   o: {
     _: { yes: "Oui", no: "Non", na: "Sans objet", mon: "Lun", tue: "Mar", wed: "Mer", thu: "Jeu", fri: "Ven", sat: "Sam", sun: "Dim", received: "J’ai reçu ce document", pending: "Pas encore. Veuillez me remettre ce document.", available: "Je l’ai", other: "Autre" },
     // Ack wording R4 (2026-12-06): the Parent Handbook answer states received AND reviewed. Only the handbook; other documents keep the shared options above.
-    'ag.handbook': { received: "Je reconnais avoir reçu et examiné le Guide des parents de Heart to Heart Enrichment Center, y compris les politiques et procédures du centre.", pending: "Je n’ai pas encore reçu ni examiné le Guide des parents. Veuillez me recontacter." },
+    'ag.handbook': { received: "Je reconnais avoir reçu et examiné le Guide des parents de Heart to Heart Enrichment Center, y compris les politiques et procédures du centre.", pending: "Il me reste à recevoir ou à examiner le Guide des parents. Veuillez me recontacter." },
     "c.program": { "infant-toddler": "Bébés et tout-petits", preschool: "Programme préscolaire", "school-age": "Enfants d’âge scolaire" },
     "c.schedule": { full: "Temps plein", part: "Temps partiel" },
     "c.payment": { pfcc: "PFCC (garde d’enfants financée par des fonds publics)", private: "Paiement privé", assist: "Autre aide", unsure: "Pas encore sûr(e)" },

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID, webcrypto } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { startPg } from './pg-local.mjs';
 import { startDriveMock } from './mock-drive.mjs';
 import { startMockV130 } from './mock-v130.mjs';
@@ -320,6 +320,33 @@ try {
   await sweep();
   assert.equal((await approvals(quinn))[0].drive_status, 'verified');
   assert.equal(mailWith('enrollment-approved/' + failed.reference).length, 1);
+  const worklist = await readFile(new URL('../../docs/deploy/enrollment-approval-recovery.sql', import.meta.url), 'utf8');
+  const deferred = await seed(41, 'en', 'Deferred', { familyEmail: true });
+  const testChild = await seed(42, 'en', 'Marked Test');
+  await q('update website_private.child_records set is_test=true where id=$1', [testChild.child.id]);
+  mock.ctl.failRpc = 'enrollment_approval_issue_p1';
+  assert.equal((await sweep()).status, 200);
+  mock.ctl.failRpc = null;
+  const deferredWork = (await q(worklist)).find(item => item.reference === deferred.ref);
+  assert.equal(deferredWork.child_id, deferred.child.child_id);
+  assert.ok(!(await q(worklist)).some(item => [testChild.ref, hist.ref, morgan.ref].includes(item.reference)));
+  await until(() => logs.includes(JSON.stringify({
+    event: 'enrollment_approval_intake_link_omitted', reference: deferred.ref, reason: 'issuance_error',
+  })), 'sanitized issuance failure log');
+  assert.ok(mailWith(deferred.ref).some(m => m.body.to[0] === director && !link(m.body) && m.body.attachments.length === 2));
+  assert.ok(mailWith(deferred.ref).some(m => m.body.to[0] === family && !link(m.body)));
+  assert.equal((await approvals(deferred)).length, 0);
+  assert.equal((await reissue(testChild)).status, 409);
+  const recoveryId = randomUUID();
+  assert.equal((await reissue(deferred, recoveryId, false)).status, 401);
+  assert.equal((await reissue(deferred, recoveryId)).status, 200);
+  assert.equal((await reissue(deferred, recoveryId)).status, 200);
+  const [recoveredMail] = mailWith('enrollment-approval-reissue/' + recoveryId);
+  assert.deepEqual(recoveredMail.body.to, [director]);
+  assert.ok(link(recoveredMail.body));
+  assert.equal(mailWith('enrollment-approval-reissue/' + recoveryId).length, 1);
+  assert.ok(!(await q(worklist)).some(item => item.reference === deferred.ref));
+  pass('An issuance RPC outage preserves normal staff intake and family email, logs the reference, and leaves a restricted worklist entry recoverable through one Director-only reissue');
   for (const item of [...records, hist, stale]) assert.ok(!logs.includes(item.token ?? 'zzTEST_UNSET'));
   await q("update website_private.feature_flags set enabled=false where key='enrollment_approval'");
   assert.equal((await preview(morgan.token)).status, 503);

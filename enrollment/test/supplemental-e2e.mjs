@@ -137,9 +137,12 @@ try {
   }, 'child record provisioning', 60000);
   {
     drive.control.failFolders = 1;                       // first folder creation fails: Google Drive outage
-    await sweep(); await delay(600);
-    const first = (await q('select * from website_private.child_records order by created_at'))[0];
-    assert.ok(first, 'records linked by the sweep for accepted applications');
+    const references = [appRef, repeatRef, siblingRef, synthRef, ghostRef];
+    await until(async () => {
+      await sweep();
+      const linked = await Promise.all(references.map(ref => rec(ref)));
+      return linked.every(Boolean);
+    }, 'master child links for all accepted fixture applications');
     await provisionAll();
     const g = await rec(appRef), r = await rec(repeatRef), sib = await rec(siblingRef), t = await rec(synthRef), ghost = await rec(ghostRef);
     assert.equal(g.id, r.id, 'repeat enrollment reuses the existing master record');
