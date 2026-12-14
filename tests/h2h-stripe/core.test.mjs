@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createHmac} from 'node:crypto'
+import {signed,checkout,recovery,reconcile} from '../../supabase/functions/h2h-stripe/core.mjs'
+test('signature, tampering, expiry and secret rotation',async()=>{
+ const h='t=1000,v1='+createHmac('sha256','fixture').update('1000.{}').digest('hex')
+ assert(await signed('{}',h,'fixture',1000))
+ assert(!await signed('{ }',h,'fixture',1000))
+ assert(!await signed('{}',h,'fixture',1301))
+ assert(!await signed('{}',h,'other',1000))
+ assert(await signed('{}',h+',v1=invalid','fixture',1000))
+})
+test('no fees and no automatic tax',()=>{
+ const pay=checkout('pay',{cents:500,customer:'cus_test',attempt:'a'},'https://hearts25.com/')
+ assert.equal(pay['line_items[0][price_data][unit_amount]'],500)
+ assert.equal(pay['automatic_tax[enabled]'],false)
+ assert.deepEqual(pay['allowed_payment_method_types[]'],['card','us_bank_account'])
+ assert.equal(checkout('setup',{},'').mode,'setup')
+})
+test('fee exclusions and caps in shadow only',()=>{
+ const b={kind:'private',cents:20000,cost:3000,networkEligible:true,documented:true}
+ const p={credit:true,ach:true,returned:true,capCompatible:true}
+ for(const [type,v] of Object.entries({credit:250,ach:100,returned:2500,decline:0,debit:0,prepaid:0})){
+  assert.deepEqual(recovery({...b,type},p),{proposed:v,charged:0})
+  for(const x of [{kind:'pfcc'},{hardship:true},{cents:0}]) assert.equal(recovery({...b,type,...x},p).proposed,0)
+ }
+ assert.equal(recovery({...b,type:'returned',alreadyAssessed:true},p).proposed,0)
+})
+test('ACH processing, settlement and mismatches',()=>{
+ const e={id:'evt',type:'checkout.session.completed',data:{object:{id:'cs'}}}
+ const s={customer:'cus',metadata:{attempt:'a'},payment_intent:'pi',mode:'payment'}
+ const i={id:'pi',customer:'cus',metadata:s.metadata,livemode:false,currency:'usd',amount:100,status:'processing'}
+ assert.equal(reconcile(e,s,i).state,'processing')
+ i.status='succeeded'
+ assert.equal(reconcile(e,s,i).state,undefined)
+ i.amount_received=100
+ assert.equal(reconcile(e,s,i).state,'succeeded')
+ for(const x of [{customer:'other'},{currency:'eur'},{livemode:true},{id:'pi_other'}]) assert.equal(reconcile(e,s,{...i,...x}).state,undefined)
+})
+test('Edge handler rejects missing configuration and live keys, verifies guardian and uses server balance',async()=>{
+ let handler
+ const config={SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',H2H_SANDBOX:'enabled'}
+ const original=globalThis.fetch
+ globalThis.Deno={env:{get:k=>config[k]},serve:f=>{handler=f}}
+ const call=async key=>{
+  config.H2H_STRIPE_TEST_KEY=key
+  await import('../../supabase/functions/h2h-stripe/index.ts?'+Math.random())
+  return handler(new Request('https://fixture.invalid/pay',{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({family:'f',due:'d',cents:1})}))
+ }
+ try{
+  assert.equal((await call('')).status,503)
+  assert.equal((await call('sk_live_fixture')).status,503)
+  const seen=[]
+  globalThis.fetch=async(url,opts)=>{
+   seen.push(url)
+   if(url.endsWith('/account')) return Response.json({id:'acct_1UkBPyEW5Qqhgxg2'})
+   if(url.endsWith('/user')) return Response.json({id:'guardian'})
+   if(url.endsWith('/h2h_sandbox')){
+    const b=JSON.parse(opts.body)
+    if(b.op==='bind') return Response.json('bound')
+    assert.equal(b.actor_id,'guardian')
+    return Response.json({attempt:'a',customer:'cus',cents:3500})
+   }
+   assert.equal(opts.body.get('line_items[0][price_data][unit_amount]'),'3500')
+   return Response.json({livemode:false,id:'cs_test',url:'https://checkout.stripe.com/'})
+  }
+  assert.equal((await call('rk_test_fixture')).status,201)
+  assert.equal(seen.length,5)
+ }finally{globalThis.fetch=original;delete globalThis.Deno}
+})
