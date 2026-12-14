@@ -16,6 +16,11 @@ const rpc=async(op:string,actor_id:string|null,arg:unknown)=>{
  if(!r.ok){await r.body?.cancel();throw Error('bridge_denied')}
  return r.json()
 }
+const management=async(op:string,actor_id:string,session_id:string,arg:unknown)=>{
+ const r=await fetch(db+'/rest/v1/rpc/h2h_management',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({op,actor_id,session_id,arg}),signal:AbortSignal.timeout(10000)})
+ if(!r.ok){await r.body?.cancel();throw Error('management_denied')}
+ return r.json()
+}
 const staff=async(req:Request)=>{
  const auth=req.headers.get('authorization')??''
  if(!auth.startsWith('Bearer '))return null
@@ -26,8 +31,11 @@ const staff=async(req:Request)=>{
  if(live&&env('H2H_STAFF_REQUIRE_MFA')==='true'){
   try{const c=JSON.parse(atob(auth.slice(7).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(c.aal!=='aal2')return null}catch{return null}
  }
- const approved=await rpc('staff_check',u.id,{})
- return approved.authorized===true?u.id:null
+ let claims
+ try{const b64=auth.slice(7).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');claims=JSON.parse(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')))}catch{return null}
+ if(!uuid(claims.session_id)||claims.sub!==u.id)return null
+ const approved=await management('check',u.id,claims.session_id,{})
+ return approved.authorized===true?{id:u.id,session_id:claims.session_id}:null
 }
 const verifiedCustomer=async(customer:string)=>{
  if(!(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(stripeKey)||!/^cus_[A-Za-z0-9]+$/.test(customer))return false
@@ -42,6 +50,7 @@ const verifiedCustomer=async(customer:string)=>{
 const fields:Record<string,string[]>={
  provision:['application','reference','customer','family','evidence_sha256','verified_payer','allow_document_portal'],
  invite:['grant'],revoke_grant:['grant'],redeem:['invite'],open:['token','dob'],
+ management_overview:[],management_family:['family'],review_copay_source:['family','application','drive_file_id','drive_revision','evidence_sha256','weekly_copay_cents','effective_on','reviewed'],
  list:[],quote:['due','method'],accept:['quote','method','principal_cents','fee_cents','tax_cents','total_cents','policy_version','agree'],
  statement:['year'],logout:[]
 }
@@ -61,9 +70,19 @@ Deno.serve(async req=>{
  try{const raw=await req.text();if(new TextEncoder().encode(raw).length>8192)return reply(413,{error:'size'});b=JSON.parse(raw)}catch{return reply(400,{error:'fields'})}
  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!fields[action].includes(k)))return reply(400,{error:'fields'})
  try{
-  if(['provision','invite','revoke_grant'].includes(action)){
-   const actor=await staff(req)
-   if(!actor)return reply(403,{error:'access_denied'})
+  if(['provision','invite','revoke_grant','management_overview','management_family','review_copay_source'].includes(action)){
+   const staffSession=await staff(req)
+   if(!staffSession)return reply(403,{error:'access_denied'})
+   const actor=staffSession.id
+   if(action==='management_overview')return reply(200,await management('overview',actor,staffSession.session_id,{}))
+   if(action==='management_family'){
+    if(!uuid(b.family))return reply(400,{error:'fields'})
+    return reply(200,await management('family',actor,staffSession.session_id,b))
+   }
+   if(action==='review_copay_source'){
+    if(!uuid(b.family)||!uuid(b.application)||typeof b.drive_file_id!=='string'||! /^[A-Za-z0-9_-]{10,200}$/.test(b.drive_file_id)||typeof b.drive_revision!=='string'||b.drive_revision.length<1||b.drive_revision.length>200||!token(b.evidence_sha256)||!Number.isSafeInteger(b.weekly_copay_cents)||b.weekly_copay_cents<0||b.weekly_copay_cents>99999999||typeof b.effective_on!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.effective_on)||b.reviewed!==true)return reply(400,{error:'fields'})
+    return reply(200,await management(action,actor,staffSession.session_id,b))
+   }
    if(action==='provision'){
     if(!uuid(b.application)||(b.family!=null&&!uuid(b.family))||typeof b.reference!=='string'||b.reference.length<1||b.reference.length>100||!token(b.evidence_sha256)||b.verified_payer!==true||typeof b.customer!=='string'||(b.allow_document_portal!==undefined&&typeof b.allow_document_portal!=='boolean'))return reply(400,{error:'fields'})
     if(!await verifiedCustomer(b.customer))return reply(400,{error:'customer_not_verified'})
