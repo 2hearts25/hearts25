@@ -1,0 +1,33 @@
+begin;
+do $test$
+declare staff_id uuid:=gen_random_uuid(); app uuid:=gen_random_uuid(); app2 uuid:=gen_random_uuid(); f uuid; gr uuid; gr2 uuid; pl uuid; d uuid; r jsonb; q jsonb; ev text:=repeat('a',64); inv text:=repeat('b',64); sess text:=repeat('c',64); sess2 text:=repeat('d',64);
+begin
+ insert into h2h_billing.staff values(staff_id);
+ begin perform public.h2h_billing_bridge('provision',gen_random_uuid(),'{}');raise exception 'test failed';exception when others then if sqlerrm<>'billing staff required' then raise;end if;end;
+ r:=public.h2h_billing_bridge('provision',staff_id,jsonb_build_object('application',app,'reference','QA-1','customer','cus_bridgefixture','evidence_sha256',ev,'verified_payer',true,'allow_document_portal',false));
+ f:=(r->>'family')::uuid;gr:=(r->>'grant')::uuid;
+ begin perform public.h2h_billing_bridge('provision',staff_id,jsonb_build_object('application',app2,'reference','QA-2','customer','cus_bridgefixture','evidence_sha256',ev,'verified_payer',true,'allow_document_portal',false));raise exception 'test failed';exception when others then if sqlerrm<>'explicit existing family approval required' then raise;end if;end;
+ r:=public.h2h_billing_bridge('provision',staff_id,jsonb_build_object('application',app2,'reference','QA-2','customer','cus_bridgefixture','family',f,'evidence_sha256',ev,'verified_payer',true,'allow_document_portal',false));gr2:=(r->>'grant')::uuid;
+ if (r->>'family')::uuid<>f or (select count(*) from h2h_billing.enrollment_links where family=f)<>2 then raise exception 'sibling mapping';end if;
+ insert into h2h_billing.plans(family,kind,cents,cadence,anchor_date) values(f,'private',10000,'weekly','2027-05-03') returning id into pl;
+ insert into h2h_billing.dues(plan,family,due_on,cents) values(pl,f,'2027-05-03',10000) returning id into d;
+ perform public.h2h_billing_bridge('invite',staff_id,jsonb_build_object('grant',gr,'invite_hash',inv));
+ r:=public.h2h_billing_bridge('redeem',null,jsonb_build_object('invite_hash',inv,'session_hash',sess));
+ if (r->>'family')::uuid<>f then raise exception 'family binding';end if;
+ begin perform public.h2h_billing_bridge('redeem',null,jsonb_build_object('invite_hash',inv,'session_hash',sess2));raise exception 'test failed';exception when no_data_found then null;end;
+ r:=public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','list','body','{}'::jsonb));
+ if jsonb_array_length(r->'dues')<>1 then raise exception 'list';end if;
+ q:=public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','quote','body',jsonb_build_object('due',d,'method','credit')));
+ if (q->>'fee_cents')::int<>290 or (q->>'tax_cents')::int<>0 then raise exception 'quote';end if;
+ r:=public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','accept','body',jsonb_build_object('quote',q->'quote','method',q->'method','principal_cents',q->'principal_cents','fee_cents',q->'fee_cents','tax_cents',q->'tax_cents','total_cents',q->'total_cents','policy_version',q->'policy_version','agree',true)));
+ if r->>'accepted_at' is null then raise exception 'accept';end if;
+ begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','list','body',jsonb_build_object('family',gen_random_uuid())));raise exception 'test failed';exception when others then if sqlerrm<>'server scoped identity' then raise;end if;end;
+ begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','pay','body','{}'::jsonb));raise exception 'test failed';exception when others then if sqlerrm<>'unsupported portal action' then raise;end if;end;
+ perform public.h2h_billing_bridge('revoke_grant',staff_id,jsonb_build_object('grant',gr));
+ begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','list','body','{}'::jsonb));raise exception 'test failed';exception when no_data_found then null;end;
+ perform public.h2h_billing_bridge('invite',staff_id,jsonb_build_object('grant',gr2,'invite_hash',repeat('e',64)));
+ update h2h_billing.payer_invites set expires_at=now()-interval '1 second' where token_hash=repeat('e',64);
+ begin perform public.h2h_billing_bridge('redeem',null,jsonb_build_object('invite_hash',repeat('e',64),'session_hash',sess2));raise exception 'test failed';exception when no_data_found then null;end;
+ if has_function_privilege('authenticated','public.h2h_billing_bridge(text,uuid,jsonb)','EXECUTE') or has_table_privilege('anon','h2h_billing.payer_sessions','SELECT') then raise exception 'client access';end if;
+end $test$;
+rollback;
