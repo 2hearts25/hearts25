@@ -21,6 +21,11 @@ begin
  if (q->>'fee_cents')::int<>290 or (q->>'tax_cents')::int<>0 then raise exception 'quote';end if;
  r:=public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','accept','body',jsonb_build_object('quote',q->'quote','method',q->'method','principal_cents',q->'principal_cents','fee_cents',q->'fee_cents','tax_cents',q->'tax_cents','total_cents',q->'total_cents','policy_version',q->'policy_version','agree',true)));
  if r->>'accepted_at' is null then raise exception 'accept';end if;
+ if (select payer_grant_id from h2h_billing.payment_quotes where id=(q->>'quote')::uuid) is distinct from gr then raise exception 'payer audit';end if;
+ perform public.h2h_billing_bridge('invite',staff_id,jsonb_build_object('grant',gr2,'invite_hash',repeat('f',64)));
+ perform public.h2h_billing_bridge('redeem',null,jsonb_build_object('invite_hash',repeat('f',64),'session_hash',sess2));
+ begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess2,'action','accept','body',jsonb_build_object('quote',q->'quote','method',q->'method','principal_cents',q->'principal_cents','fee_cents',q->'fee_cents','tax_cents',q->'tax_cents','total_cents',q->'total_cents','policy_version',q->'policy_version','agree',true)));raise exception 'test failed';exception when others then if sqlerrm<>'quote not in family' then raise;end if;end;
+ if public.h2h_billing_bridge('staff_check',staff_id,'{}')->>'authorized'<>'true' then raise exception 'staff check';end if;
  begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','list','body',jsonb_build_object('family',gen_random_uuid())));raise exception 'test failed';exception when others then if sqlerrm<>'server scoped identity' then raise;end if;end;
  begin perform public.h2h_billing_bridge('dispatch',null,jsonb_build_object('session_hash',sess,'action','pay','body','{}'::jsonb));raise exception 'test failed';exception when others then if sqlerrm<>'unsupported portal action' then raise;end if;end;
  perform public.h2h_billing_bridge('revoke_grant',staff_id,jsonb_build_object('grant',gr));
