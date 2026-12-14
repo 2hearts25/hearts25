@@ -1,3 +1,5 @@
+> **Superseded for the revised sandbox frontend build by [H2H-WEB-PAYMENTS-03](./H2H-WEB-PAYMENTS-03.md).** This v1 document remains historical for currently deployed production until management separately authorizes v2 promotion.
+
 # H2H-WEB-PAYMENTS-02 — FINAL FRONTEND BUILD CONTRACT
 Version 1.0 | December 14, 2026 | Owner: payment backend agent
 
