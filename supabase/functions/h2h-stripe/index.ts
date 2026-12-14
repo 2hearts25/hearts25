@@ -1,6 +1,6 @@
 import {signed,checkout,reconcile,sandboxEnabled} from './core.mjs'
 const env=(name:string)=>Deno.env.get(name)??''
-const key=env('STRIPE_TEST_SECRET_KEY'), db=env('SUPABASE_URL'), service=env('SUPABASE_SERVICE_ROLE_KEY')
+const key=env('STRIPE_TEST_SECRET_KEY2'), db=env('SUPABASE_URL'), service=env('SUPABASE_SERVICE_ROLE_KEY')
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 async function read(url:string,init:RequestInit){
   const r=await fetch(url,init)

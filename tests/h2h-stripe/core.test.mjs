@@ -43,7 +43,7 @@ test('Edge handler rejects missing configuration and live keys, verifies guardia
  const original=globalThis.fetch
  globalThis.Deno={env:{get:k=>config[k]},serve:f=>{handler=f}}
  const call=async key=>{
-  config.STRIPE_TEST_SECRET_KEY=key
+  config.STRIPE_TEST_SECRET_KEY2=key
   await import('../../supabase/functions/h2h-stripe/index.ts?'+Math.random())
   return handler(new Request('https://fixture.invalid/pay',{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({family:'f',due:'d',cents:1})}))
  }
