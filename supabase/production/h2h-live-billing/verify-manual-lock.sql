@@ -1,0 +1,1 @@
+begin;do $$ begin if (public.h2h_manual_payment('capabilities','{}')->>'checkout_enabled')::boolean then raise exception 'live gate';end if;begin perform public.h2h_manual_payment('quote','{}');raise exception 'test failed';exception when others then if sqlerrm<>'manual_checkout_disabled' then raise;end if;end;end $$;rollback;

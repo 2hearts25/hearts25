@@ -1,0 +1,20 @@
+begin;do $$ declare q jsonb;j jsonb;t text:=repeat('a',64);r jsonb;ref uuid;ev jsonb;begin
+j:=jsonb_build_object('token_hash',t,'payer_name','Synthetic Parent','child_reference','QA family reference','designation','advance','payment_category','private','method','credit','principal_cents',25000);
+q:=public.h2h_manual_payment('quote',j);
+if (q->>'fee_cents')::int<>500 or (q->>'tax_cents')::int<>0 then raise exception 'fee math';end if;
+perform public.h2h_manual_payment('accept',q||jsonb_build_object('token_hash',t,'agree',true));
+begin perform public.h2h_manual_payment('reserve',q||jsonb_build_object('token_hash',t));raise exception 'test failed';exception when others then if sqlerrm<>'fee_checkout_not_enabled' then raise;end if;end;
+t:=repeat('b',64);q:=public.h2h_manual_payment('quote',j||jsonb_build_object('token_hash',t,'payment_category','pfcc','principal_cents',500000));ref:=(q->>'reference')::uuid;
+if (q->>'fee_cents')::int<>0 or (q->>'total_cents')::int<>500000 then raise exception 'PFCC advance';end if;
+begin perform public.h2h_manual_payment('reserve',q||jsonb_build_object('token_hash',t));raise exception 'test failed';exception when others then if sqlerrm<>'accepted_quote_required' then raise;end if;end;
+begin perform public.h2h_manual_payment('accept',q||jsonb_build_object('token_hash',t,'agree',true,'fee_cents',1));raise exception 'test failed';exception when others then if sqlerrm<>'exact_affirmative_acceptance_required' then raise;end if;end;
+perform public.h2h_manual_payment('accept',q||jsonb_build_object('token_hash',t,'agree',true));
+r:=public.h2h_manual_payment('reserve',q||jsonb_build_object('token_hash',t));
+if (r->>'total_cents')::int<>500000 then raise exception 'reserve';end if;
+perform public.h2h_manual_payment('bind',jsonb_build_object('reference',ref,'token_hash',t,'session_id','cs_test_manualfixture','checkout_url','https://checkout.stripe.com/c/pay/fixture'));
+ev:=jsonb_build_object('reference',ref,'event_id','evt_manualfixture','state','paid_unapplied','session_id','cs_test_manualfixture','intent_id','pi_manualfixture','charge_id','ch_manualfixture','livemode',false,'currency','usd','gross_cents',500000,'verified_success',true);
+if public.h2h_manual_payment('event',ev)->>'outcome'<>'paid_unapplied' then raise exception 'settlement';end if;
+if public.h2h_manual_payment('event',ev)->>'outcome'<>'duplicate' then raise exception 'duplicate';end if;
+begin perform public.h2h_manual_payment('status',jsonb_build_object('reference',ref,'token_hash',repeat('c',64)));raise exception 'test failed';exception when no_data_found then null;end;
+if has_function_privilege('authenticated','public.h2h_manual_payment(text,jsonb)','EXECUTE') then raise exception 'client execute';end if;
+end $$;rollback;
