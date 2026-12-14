@@ -1,3 +1,4 @@
+import {NATIVE_VERSION,cardFunding,inspectNative,validateBeforeConfirm,cardConfirmParams,achParams,safeManual} from './manual-native.mjs'
 // H2H public manual payment and new-enrollment setup API. Never stores full payment details.
 const env=(k:string)=>Deno.env.get(k)??''
 const db=env('SUPABASE_URL'),service=env('SUPABASE_SERVICE_ROLE_KEY')
@@ -12,24 +13,24 @@ const hex=(b:Uint8Array)=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('
 const digest=async(s:string)=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))))
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)))
 const fields:Record<string,string[]>={
- capabilities:[],manual_quote:['payer_name','child_reference','designation','payment_category','method','principal_cents'],
+ capabilities:[],manual_quote:['payer_name','child_reference','method','principal_cents'],manual_bind:['reference','payment_method_id'],
  manual_accept:['reference','method','principal_cents','fee_cents','tax_cents','total_cents','policy_version','agree'],
- manual_checkout:['reference'],manual_status:['reference'],
+ manual_checkout:['reference'],manual_confirm:['reference'],manual_resume:['reference'],manual_status:['reference'],
  registration_start:['registration','method','consent_version','agree'],registration_status:['registration']
 }
-const allowedErrors=new Set(['manual_checkout_disabled','registration_disabled','rate_limited','fee_checkout_not_enabled','quote_expired_or_changed','reservation_expired','accepted_quote_required','exact_affirmative_acceptance_required','registration_consent_required','registration_not_available','registration_expired','invalid_fields','amount_limit'])
+const allowedErrors=new Set(['payment_method_binding','native_validation_unavailable','reconfirmation_denied','manual_checkout_disabled','registration_disabled','rate_limited','fee_checkout_not_enabled','quote_expired_or_changed','reservation_expired','accepted_quote_required','exact_affirmative_acceptance_required','registration_consent_required','registration_not_available','registration_expired','invalid_fields','amount_limit'])
 async function rpc(name:string,op:string,arg:unknown){
  const r=await fetch(db+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({op,arg}),signal:AbortSignal.timeout(10000)})
  if(!r.ok){const j=await r.json().catch(()=>({}));throw Error(allowedErrors.has(j.message)?j.message:'access_denied_or_unavailable')}
  return r.json()
 }
-const manual=(op:string,arg:unknown)=>rpc('h2h_manual_payment',op,arg)
+const manual=(op:string,arg:unknown)=>rpc('h2h_manual_payment_v2',op,arg)
 const registration=(op:string,arg:unknown)=>rpc('h2h_enrollment_registration',op,arg)
-async function stripe(path:string,params?:Record<string,unknown>,idempotency?:string){
+async function stripe(path:string,params?:Record<string,unknown>,idempotency?:string,version='2026-09-30.preview'){
  const body=new URLSearchParams()
  for(const [k,v] of Object.entries(params??{}))for(const x of [v].flat())body.append(k,String(x))
  const r=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',body:params?body:undefined,
- headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-09-30.preview',...(idempotency?{'Idempotency-Key':idempotency}:{})},signal:AbortSignal.timeout(15000)})
+ headers:{Authorization:'Bearer '+key,'Stripe-Version':version,...(idempotency?{'Idempotency-Key':idempotency}:{})},signal:AbortSignal.timeout(15000)})
  if(!r.ok){await r.body?.cancel();throw Error('stripe_unavailable')}
  const j=await r.json()
  if(typeof j.livemode==='boolean'&&j.livemode!==live)throw Error('stripe_unavailable')
@@ -62,9 +63,9 @@ Deno.serve(async req=>{
  try{
   if(action==='capabilities')return reply(200,{manual:await manual('capabilities',{}),registration:await registration('capabilities',{})})
   if(action==='manual_quote'){
-   if(typeof b.payer_name!=='string'||typeof b.child_reference!=='string'||!['full','partial','advance'].includes(b.designation)||!['private','pfcc','unsure'].includes(b.payment_category)||!['credit','debit','ach'].includes(b.method)||!Number.isSafeInteger(b.principal_cents))return reply(400,{error:'fields'})
-   const t=random(),q=await manual('quote',{...b,token_hash:await digest(t)})
-   return reply(201,{...q,payment_token:t})
+   if(typeof b.payer_name!=='string'||typeof b.child_reference!=='string'||!['card','ach'].includes(b.method)||!Number.isSafeInteger(b.principal_cents))return reply(400,{error:'fields'})
+   const t=random(),q=await manual('start',{...b,token_hash:await digest(t)})
+   return reply(201,{...safeManual(q),payment_token:t})
   }
   const t=req.headers.get('x-h2h-payment-token')??''
   if(!token(t))return reply(401,{error:'access_denied'})
@@ -72,32 +73,73 @@ Deno.serve(async req=>{
   if(action.startsWith('manual_')){
    if(!uuid(b.reference))return reply(400,{error:'fields'})
    const access={reference:b.reference,token_hash}
-   if(action==='manual_status')return reply(200,await manual('status',access))
+   if(action==='manual_status')return reply(200,safeManual(await manual('status',access)))
    if(action==='manual_accept'){
-    if(b.agree!==true||!['credit','debit','ach'].includes(b.method)||!['principal_cents','fee_cents','tax_cents','total_cents'].every(k=>Number.isSafeInteger(b[k])))return reply(400,{error:'exact_affirmative_acceptance_required'})
-    return reply(200,await manual('accept',{...b,token_hash}))
+    if(b.agree!==true||!['credit','debit','prepaid','unknown','ach'].includes(b.method)||!['principal_cents','fee_cents','total_cents'].every(k=>Number.isSafeInteger(b[k]))||(b.tax_cents!==undefined&&b.tax_cents!==0))return reply(400,{error:'exact_affirmative_acceptance_required'})
+    return reply(200,safeManual(await manual('accept',{...b,token_hash})))
    }
-   const q=await manual('reserve',access)
-   // Fee-bearing checkout stays blocked at the database until verified eligibility is implemented.
-   if(q.fee_cents!==0)throw Error('fee_checkout_not_enabled')
-   if(q.session_id&&q.checkout_url)return reply(200,{reference:q.reference,checkout_url:q.checkout_url,status:'checkout_open'})
+   if(action==='manual_bind'){
+    let q=await manual('lookup',access)
+    if(q.status==='quoted'){
+     if(q.payment_method_id!== (b.payment_method_id??null))throw Error('payment_method_binding')
+     return reply(200,safeManual(q))
+    }
+    if(q.status!=='preparing')throw Error('quote_expired_or_changed')
+    if(q.method==='ach'){
+     if(b.payment_method_id!==undefined)throw Error('payment_method_binding')
+     return reply(200,safeManual(await manual('quote',access)))
+    }
+    if(typeof b.payment_method_id!=='string'||!/^pm_[A-Za-z0-9]+$/.test(b.payment_method_id))throw Error('payment_method_binding')
+    await verifyAccount()
+    const pm=await stripe('payment_methods/'+b.payment_method_id,undefined,undefined,NATIVE_VERSION)
+    const funding=cardFunding(pm,live,b.payment_method_id)
+    q=await manual('claim_method',{...access,payment_method_id:pm.id})
+    const pi=await stripe('payment_intents',{amount:q.principal_cents,currency:'usd',payment_method:pm.id,'payment_method_types[]':['card'],confirmation_method:'manual',confirm:false,
+     'amount_details[surcharge][enforce_validation]':'enabled','metadata[channel]':'h2h_manual_v2','metadata[manual_reference]':q.reference,
+     'metadata[family_payment_reference]':q.child_reference,'metadata[payer_name]':q.payer_name,description:'Child care payment — '+q.reference
+    },'h2h-card-prepare-v2-'+q.reference,NATIVE_VERSION)
+    const native=inspectNative(pi,q,live,{initial:true})
+    q=await manual('quote',{...access,payment_method_id:pm.id,intent_id:pi.id,funding,...native})
+    return reply(200,safeManual(q))
+   }
+   let q=await manual('reserve',access)
+   if(action==='manual_checkout'){
+    if(q.method!=='ach')throw Error('payment_method_binding')
+    if(q.session_id&&q.checkout_url)return reply(200,{reference:q.reference,checkout_url:q.checkout_url,status:q.status})
+    if(q.status!=='reserved')throw Error('accepted_quote_required')
+    await verifyAccount()
+    const s=await stripe('checkout/sessions',achParams(q),'h2h-manual-ach-v2-'+q.reference)
+    checkoutValid(s,'payment',q.reference)
+    if(s.amount_total!==q.total_cents||s.currency!=='usd'||s.automatic_tax?.enabled!==false||s.payment_method_types?.length!==1||s.payment_method_types[0]!=='us_bank_account')throw Error('stripe_unavailable')
+    q=await manual('bind',{...access,session_id:s.id,checkout_url:s.url})
+    return reply(201,{reference:q.reference,checkout_url:q.checkout_url,status:q.status})
+   }
+   if(q.method==='ach'||!q.intent_id||!q.payment_method_id)throw Error('payment_method_binding')
+   if(['paid_unapplied','processing'].includes(q.status))return reply(200,safeManual(q))
    await verifyAccount()
-   const params:Record<string,unknown>={mode:'payment','allowed_payment_method_types[]':q.method==='ach'?['us_bank_account']:['card'],customer_creation:'if_required',
-    client_reference_id:q.reference,'metadata[channel]':'h2h_manual_v1','metadata[manual_reference]':q.reference,
-    'payment_intent_data[metadata][channel]':'h2h_manual_v1','payment_intent_data[metadata][manual_reference]':q.reference,
-    'payment_intent_data[metadata][family_payment_reference]':q.child_reference,'payment_intent_data[metadata][payer_name]':q.payer_name,
-    'payment_intent_data[metadata][designation]':q.designation,
-    'payment_intent_data[description]':'Child care payment — '+q.reference,
-    'line_items[0][quantity]':1,'line_items[0][price_data][currency]':'usd','line_items[0][price_data][product_data][name]':'Child care payment',
-    'line_items[0][price_data][unit_amount]':q.principal_cents,'automatic_tax[enabled]':false,
-    success_url:'https://hearts25.com/pay/return/',cancel_url:'https://hearts25.com/pay/',expires_at:q.expires_at}
-   if(q.method==='credit')params['payment_method_options[card][restrictions][funding_types_blocked][]']=['debit','prepaid']
-   if(q.method==='debit')params['payment_method_options[card][restrictions][funding_types_blocked][]']=['credit']
-   // No setup_future_usage, saved payment method options, subscription or stored customer supplied.
-   const s=await stripe('checkout/sessions',params,'h2h-manual-v1-'+q.reference)
-   checkoutValid(s,'payment',q.reference)
-   if(s.amount_total!==q.total_cents||s.currency!=='usd'||s.automatic_tax?.enabled!==false)throw Error('stripe_unavailable')
-   return reply(201,await manual('bind',{...access,session_id:s.id,checkout_url:s.url}))
+   let pi=await stripe('payment_intents/'+q.intent_id,undefined,undefined,NATIVE_VERSION)
+   inspectNative(pi,q,live)
+   if(pi.status==='requires_confirmation'){
+    if(q.status==='requires_action'){
+     if(action!=='manual_resume')return reply(409,{error:'reconfirmation_denied'})
+     validateBeforeConfirm(pi,q,live)
+     q=await manual('reconfirm',{...access,sequence:q.confirm_sequence})
+    }
+    const pm=await stripe('payment_methods/'+q.payment_method_id,undefined,undefined,NATIVE_VERSION)
+    if(cardFunding(pm,live,q.payment_method_id)!==q.method)throw Error('quote_expired_or_changed')
+    validateBeforeConfirm(pi,q,live)
+    pi=await stripe('payment_intents/'+q.intent_id+'/confirm',cardConfirmParams(q),'h2h-card-confirm-v2-'+q.reference+'-'+q.confirm_sequence,NATIVE_VERSION)
+   }
+   inspectNative(pi,q,live)
+   if(['succeeded','processing','requires_action'].includes(pi.status)&&(pi.amount!==q.total_cents||(pi.amount_details?.surcharge?.amount??0)!==q.fee_cents))throw Error('payment_method_binding')
+   if(pi.status==='requires_action'){
+    if(typeof pi.client_secret!=='string'||!pi.client_secret.startsWith(q.intent_id+'_secret_'))throw Error('payment_method_binding')
+    q=await manual('action_required',{...access,sequence:q.confirm_sequence,intent_id:q.intent_id,payment_method_id:q.payment_method_id})
+    return reply(200,{...safeManual(q),status:'requires_action',client_secret:pi.client_secret})
+   }
+   if(pi.status==='succeeded'||pi.status==='processing')return reply(200,{...safeManual(q),status:'processing'})
+   if(['requires_payment_method','canceled'].includes(pi.status))return reply(200,{...safeManual(q),status:'failed'})
+   return reply(409,{error:'reconfirmation_denied'})
   }
   if(!uuid(b.registration))return reply(400,{error:'fields'})
   const access={registration:b.registration,token_hash}
