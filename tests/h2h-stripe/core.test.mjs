@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHmac} from 'node:crypto'
-import {signed,checkout,recovery,reconcile} from '../../supabase/functions/h2h-stripe/core.mjs'
+import {signed,checkout,recovery,reconcile,sandboxEnabled} from '../../supabase/functions/h2h-stripe/core.mjs'
 test('signature, tampering, expiry and secret rotation',async()=>{
  const h='t=1000,v1='+createHmac('sha256','fixture').update('1000.{}').digest('hex')
  assert(await signed('{}',h,'fixture',1000))
@@ -39,11 +39,11 @@ test('ACH processing, settlement and mismatches',()=>{
 })
 test('Edge handler rejects missing configuration and live keys, verifies guardian and uses server balance',async()=>{
  let handler
- const config={SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',H2H_SANDBOX:'enabled'}
+ const config={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'fixture',H2H_SANDBOX:'enabled',H2H_SANDBOX_PROJECT_REF:'abcdefghijklmnopqrst'}
  const original=globalThis.fetch
  globalThis.Deno={env:{get:k=>config[k]},serve:f=>{handler=f}}
  const call=async key=>{
-  config.H2H_STRIPE_TEST_KEY=key
+  config.STRIPE_TEST_SECRET_KEY=key
   await import('../../supabase/functions/h2h-stripe/index.ts?'+Math.random())
   return handler(new Request('https://fixture.invalid/pay',{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({family:'f',due:'d',cents:1})}))
  }
@@ -67,4 +67,10 @@ test('Edge handler rejects missing configuration and live keys, verifies guardia
   assert.equal((await call('rk_test_fixture')).status,201)
   assert.equal(seen.length,5)
  }finally{globalThis.fetch=original;delete globalThis.Deno}
+})
+
+test('sandbox guard rejects production, mismatched refs and live credentials',()=>{
+ const c={key:'rk_test_fixture',service:'fixture',enabled:'enabled',projectRef:'abcdefghijklmnopqrst',db:'https://abcdefghijklmnopqrst.supabase.co'}
+ assert.equal(sandboxEnabled(c),true)
+ for(const change of [{key:'sk_live_fixture'},{projectRef:''},{enabled:''},{service:''},{db:'https://zebeclcvrdmisnxkwode.supabase.co'},{projectRef:'zebeclcvrdmisnxkwode',db:'https://zebeclcvrdmisnxkwode.supabase.co'},{db:'https://abcdefghijklmnopqrst.supabase.co.attacker.invalid'}]) assert.equal(sandboxEnabled({...c,...change}),false)
 })

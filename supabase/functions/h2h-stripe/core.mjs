@@ -50,3 +50,10 @@ export function reconcile(event,session,intent) {
   return {...e,attempt,mode,state,customer:intent.customer,session:session?.id,intent:intent.id,
     method:intent.payment_method,cents:setup?0:intent.amount}
 }
+
+// Hosted sandbox-only guard. Never accept the existing production database, even if a flag is set.
+export function sandboxEnabled({key,db,service,enabled,projectRef}) {
+  if (enabled!=='enabled'||!service||! /^(sk|rk)_test_/.test(key)||! /^[a-z0-9]{20}$/.test(projectRef)) return false
+  if (projectRef==='zebeclcvrdmisnxkwode') return false
+  return db==='https://'+projectRef+'.supabase.co'
+}

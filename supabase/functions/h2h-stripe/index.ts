@@ -1,6 +1,6 @@
-import {signed,checkout,reconcile} from './core.mjs'
+import {signed,checkout,reconcile,sandboxEnabled} from './core.mjs'
 const env=(name:string)=>Deno.env.get(name)??''
-const key=env('H2H_STRIPE_TEST_KEY'), db=env('SUPABASE_URL'), service=env('SUPABASE_SERVICE_ROLE_KEY')
+const key=env('STRIPE_TEST_SECRET_KEY'), db=env('SUPABASE_URL'), service=env('SUPABASE_SERVICE_ROLE_KEY')
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 async function read(url:string,init:RequestInit){
   const r=await fetch(url,init)
@@ -22,7 +22,7 @@ function rpc(op:string,actor_id:string|null,arg:unknown){
 }
 async function webhook(req:Request){
   const raw=await req.text()
-  if(!await signed(raw,req.headers.get('stripe-signature'),env('H2H_TEST_WHSEC'))) return reply(400,'signature')
+  if(!await signed(raw,req.headers.get('stripe-signature'),env('STRIPE_TEST_WEBHOOK_SECRET'))) return reply(400,'signature')
   const event=JSON.parse(raw), obj=event.data.object
   if(event.livemode!==false || event.account || !/^[a-zA-Z0-9_]+$/.test(obj.id)) return reply(400,'scope')
   let session,intent
@@ -42,7 +42,7 @@ async function webhook(req:Request){
 }
 Deno.serve(async req=>{
   if(req.method!=='POST') return reply(405,'method')
-  if(!/^(sk|rk)_test_/.test(key)||!service||env('H2H_SANDBOX')!=='enabled') return reply(503,'disabled')
+  if(!sandboxEnabled({key,db,service,enabled:env('H2H_SANDBOX'),projectRef:env('H2H_SANDBOX_PROJECT_REF')})) return reply(503,'disabled')
   try{
     const action=new URL(req.url).pathname.split('/').pop()!
     if((await stripe('account')).id!=='acct_1UkBPyEW5Qqhgxg2') return reply(503,'account')
