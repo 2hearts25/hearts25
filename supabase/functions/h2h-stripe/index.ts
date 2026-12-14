@@ -1,4 +1,4 @@
-import {signed,checkout,reconcile,sandboxEnabled} from './core.mjs'
+import {checkout,sandboxEnabled} from './core.mjs'
 const env=(name:string)=>Deno.env.get(name)??''
 const key=env('STRIPE_TEST_SECRET_KEY2'), db=env('SUPABASE_URL'), service=env('SUPABASE_SERVICE_ROLE_KEY')
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
@@ -20,33 +20,13 @@ function rpc(op:string,actor_id:string|null,arg:unknown){
   return read(db+'/rest/v1/rpc/h2h_sandbox',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,
     'Content-Type':'application/json'},body:JSON.stringify({op,actor_id,arg})})
 }
-async function webhook(req:Request){
-  const raw=await req.text()
-  if(!await signed(raw,req.headers.get('stripe-signature'),env('STRIPE_TEST_WEBHOOK_SECRET'))) return reply(400,'signature')
-  const event=JSON.parse(raw), obj=event.data.object
-  if(event.livemode!==false || event.account || !/^[a-zA-Z0-9_]+$/.test(obj.id)) return reply(400,'scope')
-  let session,intent
-  if(event.type.startsWith('checkout.session.')){
-    session=await stripe('checkout/sessions/'+obj.id)
-    const pi=session.payment_intent,si=session.setup_intent
-    if(pi||si) intent=await stripe(pi?'payment_intents/'+pi:'setup_intents/'+si)
-  } else if(event.type.startsWith('payment_intent.')){
-    intent=await stripe('payment_intents/'+obj.id)
-    if(intent.metadata?.channel!=='auto'){
-      const matches=await stripe('checkout/sessions?payment_intent='+obj.id)
-      session=matches.data[0]
-      if(!session) intent=undefined
-    }
-  }
-  return reply(200,await rpc('event',null,reconcile(event,session,intent)))
-}
 Deno.serve(async req=>{
   if(req.method!=='POST') return reply(405,'method')
   if(!sandboxEnabled({key,db,service,enabled:env('H2H_SANDBOX'),projectRef:env('H2H_SANDBOX_PROJECT_REF')})) return reply(503,'disabled')
   try{
     const action=new URL(req.url).pathname.split('/').pop()!
     if((await stripe('account')).id!=='acct_1UkBPyEW5Qqhgxg2') return reply(503,'account')
-    if(action==='webhook') return await webhook(req)
+    if(action==='webhook') return reply(404,'separate_receiver')
     const auth=req.headers.get('authorization')??''
     let actor=null
     if(action==='auto'){

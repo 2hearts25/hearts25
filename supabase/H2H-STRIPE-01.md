@@ -54,3 +54,6 @@ Release gates: new sandbox project is active with baseline migration and RLS, no
 
 ## Sandbox credential rotation
 Management installed a dedicated replacement test secret as STRIPE_TEST_SECRET_KEY2. The hosted sandbox payment function now reads this exact name, with no fallback to older or live secrets. STRIPE_TEST_PUBLISHABLE_KEY is unchanged. Verify read-only account/customer access before payment tests. Production credentials remain untouched.
+
+## Sandbox webhook separation
+Parent h2h-stripe endpoint retains JWT verification. Dedicated h2h-stripe-webhook receiver accepts only signed sandbox events, validates the signature before contacting Stripe, verifies the expected Stripe account and project, re-reads Stripe objects, and calls the service-only ledger RPC. No production routing. SetupIntent-only, refunds and disputes are review events, not automated reversals. Webhook end-to-end acceptance requires STRIPE_TEST_WEBHOOK_SECRET in the sandbox and signed delivery/replay/settlement testing.
