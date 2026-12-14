@@ -42,6 +42,37 @@ Deno.serve(async req=>{
     }
     const result=reconcile(event,session,intent)
     if(result.attempt&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.attempt))return reply(400,'binding')
+    // Quoted payments must use the fee allocation RPC, never the legacy gross posting path.
+    // Verify the canonical Charge and optional BalanceTransaction before crediting principal.
+    if(result.mode==='pay'&&result.state==='succeeded'&&result.attempt&&intent&&session){
+      if(!validId(intent.latest_charge,'ch_'))return reply(503,'charge_pending')
+      const charge=await stripe('charges/'+intent.latest_charge)
+      if(charge.livemode!==false||charge.id!==intent.latest_charge||charge.payment_intent!==intent.id||
+        charge.customer!==intent.customer||charge.currency!=='usd'||charge.amount!==intent.amount||
+        charge.amount_captured!==intent.amount_received||charge.paid!==true||charge.captured!==true||
+        charge.status!=='succeeded'||charge.amount_refunded!==0||charge.refunded===true||charge.disputed===true||
+        session.amount_total!==intent.amount_received)return reply(503,'canonical_charge_mismatch')
+      const details=charge.payment_method_details
+      const funding=details?.type==='us_bank_account'?'ach':
+        details?.type==='card'&&['credit','debit','prepaid'].includes(details.card?.funding)?details.card.funding:'unknown'
+      let cost=null,net=null,txn=null
+      if(validId(charge.balance_transaction,'txn_')){
+        const bt=await stripe('balance_transactions/'+charge.balance_transaction)
+        if(bt.id!==charge.balance_transaction||bt.source!==charge.id||bt.currency!=='usd'||
+          bt.amount!==intent.amount_received||!Number.isSafeInteger(bt.fee)||!Number.isSafeInteger(bt.net)||
+          bt.fee<0||bt.fee+bt.net!==bt.amount)return reply(503,'balance_transaction_mismatch')
+        cost=bt.fee;net=bt.net;txn=bt.id
+      }
+      const settlement={...result,charge:charge.id,gross_cents:intent.amount_received,funding,
+        currency:intent.currency,livemode:false,verified_success:true,processor_cost_cents:cost,net_cents:net,balance_transaction:txn}
+      const sr=await fetch(db+'/rest/v1/rpc/h2h_settle_quote',{method:'POST',
+        headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
+        body:JSON.stringify({arg:settlement})})
+      if(!sr.ok)return reply(503,'settlement_retry')
+      const outcome=await sr.json()
+      if(['handled','duplicate','duplicate_payment','review'].includes(outcome))return reply(200,outcome)
+      if(outcome!=='not_linked')return reply(503,'settlement_retry')
+    }
     const r=await fetch(db+'/rest/v1/rpc/h2h_sandbox',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({op:'event',actor_id:null,arg:result})})
     if(!r.ok)return reply(503,'reconciliation_required')
     return reply(200,await r.json())
