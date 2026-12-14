@@ -20,7 +20,7 @@ test('no fees and no automatic tax',()=>{
 test('fee exclusions and caps in shadow only',()=>{
  const b={kind:'private',cents:20000,cost:3000,networkEligible:true,documented:true,alreadyAssessed:false,reason:'ach_nsf'}
  const p={credit:true,ach:true,returned:true,capCompatible:true}
- for(const [type,v] of Object.entries({credit:250,ach:100,returned:2500,decline:0,debit:0,prepaid:0})){
+ for(const [type,v] of Object.entries({credit:500,ach:100,returned:2500,decline:0,debit:0,prepaid:0})){
   assert.deepEqual(recovery({...b,type},p),{proposed:v,charged:0})
   for(const x of [{kind:'pfcc'},{hardship:true},{cents:0}]) assert.equal(recovery({...b,type,...x},p).proposed,0)
  }
@@ -85,7 +85,7 @@ test('sandbox guard rejects production, mismatched refs and live credentials',()
 test('sandbox gross fee fixtures, exclusions, rate caps and NSF idempotency inputs',()=>{
  const policy={credit:true,ach:true,returned:true,capCompatible:true};
  const b={kind:'private',cost:3000,networkEligible:true,documented:true,alreadyAssessed:false};
- for(const [type,cents,fee,extra] of [['credit',1000,29,{}],['credit',2500,72,{}],['credit',8621,250,{}],['ach',5000,40,{}],['ach',12500,100,{}],['debit',50000,0,{}],['prepaid',50000,0,{}],['unknown',50000,0,{}],['credit',50000,0,{kind:'pfcc'}],['credit',50000,0,{hardship:true}],['credit',50000,49,{cost:49}],['returned',5000,2500,{reason:'ach_nsf'}],['returned',5000,2500,{reason:'check_nsf'}],['returned',5000,0,{reason:'card_decline'}],['returned',5000,0,{reason:'ach_nsf',alreadyAssessed:true}]]) for(const channel of ['manual','automatic']) {
+ for(const [type,cents,fee,extra] of [['credit',1000,29,{}],['credit',2500,72,{}],['credit',8621,250,{}],['credit',10000,290,{}],['credit',17241,499,{}],['credit',17242,500,{}],['credit',25000,500,{}],['ach',5000,40,{}],['ach',12500,100,{}],['debit',50000,0,{}],['prepaid',50000,0,{}],['unknown',50000,0,{}],['credit',50000,0,{kind:'pfcc'}],['credit',50000,0,{hardship:true}],['credit',50000,49,{cost:49}],['returned',5000,2500,{reason:'ach_nsf'}],['returned',5000,2500,{reason:'check_nsf'}],['returned',5000,0,{reason:'card_decline'}],['returned',5000,0,{reason:'ach_nsf',alreadyAssessed:true}]]) for(const channel of ['manual','automatic']) {
   const data={...b,type,cents,channel,...extra}; assert.deepEqual(sandboxFeeFixture(data,policy),{principal:cents,fee,total:cents+fee,simulation:true});assert.equal(recovery(data,policy).charged,0);
  }
  assert.equal(sandboxFeeFixture({...b,type:'credit',cents:10000},{...policy,capCompatible:false}).fee,0);

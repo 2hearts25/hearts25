@@ -25,7 +25,7 @@ export function recovery(b,policy={}) {
   let proposed=0;
   if (b.kind==='private' && Number.isSafeInteger(b.cents) && b.cents>0 && !b.hardship && Number.isSafeInteger(b.cost) && b.cost>0) {
     if(b.type==='credit' && b.networkEligible===true && policy.credit===true && policy.capCompatible===true)
-      proposed=Math.min(b.cost,Math.floor(b.cents*29/1000),250);
+      proposed=Math.min(b.cost,Math.floor(b.cents*29/1000),500);
     if(b.type==='ach' && policy.ach===true)
       proposed=Math.min(b.cost,Math.floor(b.cents*8/1000),100);
     if(b.type==='returned' && policy.returned===true && b.documented===true && b.alreadyAssessed===false && ['ach_nsf','check_nsf'].includes(b.reason))

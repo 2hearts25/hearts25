@@ -1,13 +1,13 @@
 begin;
 do $test$
-declare g uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); f uuid; p uuid; d uuid; q jsonb; v jsonb; h uuid; d2 uuid;
+declare g uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); f uuid; p uuid; d uuid; q jsonb; v jsonb; h uuid; d2 uuid; d3 uuid; d4 uuid; d5 uuid;
 begin
  insert into h2h_billing.families(guardian,customer) values(g,'cus_disclosurefixture') returning id into f;
  insert into h2h_billing.staff values(s);
  insert into h2h_billing.plans(family,kind,cents,cadence,anchor_date) values(f,'private',10000,'weekly','2027-02-01') returning id into p;
  insert into h2h_billing.dues(plan,family,due_on,cents) values(p,f,'2027-02-01',10000) returning id into d;
  q:=public.h2h_payment_disclosure('quote',g,jsonb_build_object('family',f,'due',d,'method','credit'));
- if (q->>'fee_cents')::int<>250 or (q->>'total_cents')::int<>10250 or (q->>'tax_cents')::int<>0 then raise exception 'quote math';end if;
+ if (q->>'fee_cents')::int<>290 or (q->>'total_cents')::int<>10290 or (q->>'tax_cents')::int<>0 then raise exception 'quote math';end if;
  begin perform public.h2h_payment_disclosure('accept',g,q||'{"agree":false}');raise exception 'test failed';exception when others then if sqlerrm<>'exact affirmative consent required' then raise;end if;end;
  begin perform public.h2h_payment_disclosure('accept',g,q||'{"agree":true,"fee_cents":0}');raise exception 'test failed';exception when others then if sqlerrm<>'exact affirmative consent required' then raise;end if;end;
  begin perform public.h2h_payment_disclosure('accept',gen_random_uuid(),q||'{"agree":true}');raise exception 'test failed';exception when no_data_found then null;end;
@@ -26,6 +26,17 @@ begin
  if (q->>'fee_cents')::int<>80 then raise exception 'ach math';end if;
  perform public.h2h_sandbox('record',s,jsonb_build_object('family',f,'due',d2,'source','cash','cents',100,'reference',gen_random_uuid()));
  begin perform public.h2h_payment_disclosure('accept',g,q||'{"agree":true}');raise exception 'test failed';exception when others then if sqlerrm<>'quote expired or changed' then raise;end if;end;
+ insert into h2h_billing.dues(plan,family,due_on,cents) values(p,f,'2027-02-15',17241) returning id into d3;
+ q:=public.h2h_payment_disclosure('quote',g,jsonb_build_object('family',f,'due',d3,'method','credit'));
+ if (q->>'fee_cents')::int<>499 then raise exception 'below cap';end if;
+ insert into h2h_billing.dues(plan,family,due_on,cents) values(p,f,'2027-02-22',17242) returning id into d4;
+ q:=public.h2h_payment_disclosure('quote',g,jsonb_build_object('family',f,'due',d4,'method','credit'));
+ if (q->>'fee_cents')::int<>500 or q->>'policy_version'<>'sandbox-fee-draft-v2' then raise exception 'cap boundary';end if;
+ insert into h2h_billing.dues(plan,family,due_on,cents) values(p,f,'2027-03-01',25000) returning id into d5;
+ q:=public.h2h_payment_disclosure('quote',g,jsonb_build_object('family',f,'due',d5,'method','credit'));
+ if (q->>'fee_cents')::int<>500 then raise exception 'max cap';end if;
+ update h2h_billing.payment_quotes set policy_version='sandbox-fee-draft-v1' where id=(q->>'quote')::uuid;
+ begin perform public.h2h_payment_disclosure('accept',g,q||'{"agree":true,"policy_version":"sandbox-fee-draft-v1"}');raise exception 'test failed';exception when others then if sqlerrm<>'quote expired or changed' then raise;end if;end;
  if has_function_privilege('authenticated','public.h2h_payment_disclosure(text,uuid,jsonb)','EXECUTE') or has_table_privilege('anon','h2h_billing.payment_quotes','SELECT') then raise exception 'access';end if;
 end $test$;
 rollback;
