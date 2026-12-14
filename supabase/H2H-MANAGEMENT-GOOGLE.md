@@ -1,3 +1,5 @@
+> **Current website build:** [H2H-WEB-PAYMENTS-02 — Final frontend build contract](./H2H-WEB-PAYMENTS-02.md) supersedes conflicting prior instructions. New-applicant setup-only registration and public standalone manual payments are the current scope; Google OAuth, accounting integration, copay import and automatic billing are deferred.
+
 # Unified management login and Drive copay handoff
 
 Management decision: one management entry point on hearts25.com, using Google sign-in through the production Supabase Auth project. Sandbox uses an isolated project and separate sessions. Do not require Google login for parents; preserve enrollment link+DOB or payment invitation flow.

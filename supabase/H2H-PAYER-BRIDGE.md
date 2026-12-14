@@ -1,3 +1,5 @@
+> **Current website build:** [H2H-WEB-PAYMENTS-02 — Final frontend build contract](./H2H-WEB-PAYMENTS-02.md) supersedes conflicting prior instructions. New-applicant setup-only registration and public standalone manual payments are the current scope; Google OAuth, accounting integration, copay import and automatic billing are deferred.
+
 # Enrollment-to-billing identity bridge (H2H-STRIPE-03)
 Shared Edge Function: h2h-billing-portal, deployed to sandbox and live. It does not create Stripe charges or collect payment methods. A document-access link alone never confers billing authorization.
 ## Endpoints

@@ -1,3 +1,5 @@
+> **Current website build:** [H2H-WEB-PAYMENTS-02 — Final frontend build contract](./H2H-WEB-PAYMENTS-02.md) supersedes conflicting prior instructions. New-applicant setup-only registration and public standalone manual payments are the current scope; Google OAuth, accounting integration, copay import and automatic billing are deferred.
+
 # H2H-STRIPE-01 | Website integration handoff
 14 December 2026 · Sandbox contract draft · Integration blocked pending deployment and acceptance
 
