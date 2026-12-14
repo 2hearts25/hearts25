@@ -1,3 +1,4 @@
+import {reconcilePublic} from './reconcile.mjs'
 export async function signed(raw, header, secret, now=Math.floor(Date.now()/1000)) {
   if (!secret || !header) return false
   const parts=header.split(','), t=parts.find(x=>x.startsWith('t='))?.slice(2)
@@ -42,7 +43,18 @@ Deno.serve(async req=>{
    body:JSON.stringify({eid:e.id,kind_in:e.type,oid_in:o.id,created_in:e.created}),signal:AbortSignal.timeout(6000)})
   if(r.ok){
     const outcome=await r.json()
-    if(['recorded','duplicate'].includes(outcome))return reply(200,outcome)
+    if(['recorded','duplicate'].includes(outcome)){
+      const publicResult=await reconcilePublic(e,{live:true,read:async(path)=>{
+        const sr=await fetch('https://api.stripe.com/v1/'+path,{headers:{Authorization:'Bearer '+env('STRIPE_LIVE_SECRET_KEY'),'Stripe-Version':'2026-09-30.preview'},signal:AbortSignal.timeout(10000)})
+        if(!sr.ok)throw Error('public stripe retry')
+        return sr.json()
+      },rpc:async(name,arg)=>{
+        const rr=await fetch(db+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(arg),signal:AbortSignal.timeout(10000)})
+        if(!rr.ok)throw Error('public reconciliation retry')
+        return rr.json()
+      }})
+      return reply(200,publicResult??outcome)
+    }
   }
   return reply(503,'retry')
  }catch{return reply(503,'retry')}

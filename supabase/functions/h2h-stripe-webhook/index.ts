@@ -1,3 +1,4 @@
+import {reconcilePublic} from '../h2h-public-payments/reconcile.mjs'
 import {signed,reconcile,sandboxEnabled} from '../h2h-stripe/core.mjs'
 const env=(name:string)=>Deno.env.get(name)??''
 const db=env('SUPABASE_URL'), key=env('STRIPE_TEST_SECRET_KEY2'), service=env('SUPABASE_SERVICE_ROLE_KEY')
@@ -24,6 +25,12 @@ Deno.serve(async req=>{
     const event=JSON.parse(raw), obj=event?.data?.object
     if(event.livemode!==false||event.account||!validId(event.id,'evt_')||!types.has(event.type)||!obj||!validId(obj.id,''))return reply(400,'scope')
     if((await stripe('account')).id!=='acct_1UkBPyEW5Qqhgxg2')return reply(503,'account')
+    const publicResult=await reconcilePublic(event,{live:false,read:stripe,rpc:async(name,arg)=>{
+      const r=await fetch(db+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(arg)})
+      if(!r.ok)throw Error('public reconciliation retry')
+      return r.json()
+    }})
+    if(publicResult)return reply(200,publicResult)
     let session,intent
     if(event.type.startsWith('checkout.session.')&&validId(obj.id,'cs_test_')){
       session=await stripe('checkout/sessions/'+obj.id)
