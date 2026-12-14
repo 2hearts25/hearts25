@@ -21,7 +21,7 @@ export function validateBeforeConfirm(pi,q,live){
 }
 export function cardConfirmParams(q){
  if(q.fee_cents>0&&(q.method!=='credit'||q.native_status!=='available'||q.fee_cents>q.native_max_cents))throw Error('quote_expired_or_changed')
- return {amount_to_confirm:q.total_cents,'amount_details[surcharge][enforce_validation]':'enabled','amount_details[surcharge][amount]':q.fee_cents,return_url:'https://hearts25.com/pay/return/'}
+ return {amount_to_confirm:q.total_cents,'amount_details[surcharge][enforce_validation]':'enabled',...(q.fee_cents>0?{'amount_details[surcharge][amount]':q.fee_cents}:{}),return_url:'https://hearts25.com/pay/return/'}
 }
 export function achParams(q){
  const p={mode:'payment','allowed_payment_method_types[]':['us_bank_account'],customer_creation:'if_required',

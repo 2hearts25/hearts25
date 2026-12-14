@@ -102,10 +102,13 @@ Deno.serve(async req=>{
     q=await manual('quote',{...access,payment_method_id:pm.id,intent_id:pi.id,funding,...native})
     return reply(200,safeManual(q))
    }
+   const prior=await manual('lookup',access)
+   if((action==='manual_checkout')!==(prior.method==='ach'))throw Error('payment_method_binding')
+   if(['paid_unapplied','processing','failed','expired','review'].includes(prior.status))return reply(200,safeManual(prior))
    let q=await manual('reserve',access)
    if(action==='manual_checkout'){
     if(q.method!=='ach')throw Error('payment_method_binding')
-    if(q.session_id&&q.checkout_url)return reply(200,{reference:q.reference,checkout_url:q.checkout_url,status:q.status})
+    if(q.session_id&&q.checkout_url){if(q.checkout_expires_at<=Math.floor(Date.now()/1000))throw Error('reservation_expired');return reply(200,{reference:q.reference,checkout_url:q.checkout_url,status:q.status})}
     if(q.status!=='reserved')throw Error('accepted_quote_required')
     await verifyAccount()
     const s=await stripe('checkout/sessions',achParams(q),'h2h-manual-ach-v2-'+q.reference)
