@@ -1,0 +1,12 @@
+begin;
+alter table h2h_billing.families enable row level security;
+alter table h2h_billing.staff enable row level security;
+alter table h2h_billing.plans enable row level security;
+alter table h2h_billing.dues enable row level security;
+alter table h2h_billing.attempts enable row level security;
+alter table h2h_billing.mandates enable row level security;
+alter table h2h_billing.events enable row level security;
+alter table h2h_billing.ledger enable row level security;
+alter view h2h_billing.balances set (security_invoker=true);
+revoke all on all functions in schema h2h_billing from public,anon,authenticated;
+commit;

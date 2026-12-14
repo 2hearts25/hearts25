@@ -22,16 +22,22 @@ export function checkout(mode,a,base) {
     'automatic_tax[enabled]':false}
 }
 export function recovery(b,policy={}) {
-  // Shadow calculation only. No approval switch in this build.
-  let proposed=0
-  if(b.kind==='private' && b.cents>0 && !b.hardship && Number.isSafeInteger(b.cost) && b.cost>0) {
-    if(b.type==='credit' && b.networkEligible && policy.credit)
-      proposed=Math.min(b.cost,Math.floor(b.cents*0.029),policy.capCompatible?250:Infinity)
-    if(b.type==='ach' && policy.ach) proposed=Math.min(b.cost,100)
-    if(b.type==='returned' && policy.returned && b.documented && !b.alreadyAssessed)
-      proposed=Math.min(b.cost,2500)
+  let proposed=0;
+  if (b.kind==='private' && Number.isSafeInteger(b.cents) && b.cents>0 && !b.hardship && Number.isSafeInteger(b.cost) && b.cost>0) {
+    if(b.type==='credit' && b.networkEligible===true && policy.credit===true && policy.capCompatible===true)
+      proposed=Math.min(b.cost,Math.floor(b.cents*29/1000),250);
+    if(b.type==='ach' && policy.ach===true)
+      proposed=Math.min(b.cost,Math.floor(b.cents*8/1000),100);
+    if(b.type==='returned' && policy.returned===true && b.documented===true && b.alreadyAssessed===false && ['ach_nsf','check_nsf'].includes(b.reason))
+      proposed=Math.min(b.cost,2500);
   }
-  return {proposed,charged:0}
+  return {proposed,charged:0};
+}
+// Test-only gross amount projection; never posts a payment or enables production fees.
+export function sandboxFeeFixture(b,policy={}) {
+  if(!Number.isSafeInteger(b.cents)||b.cents<0) throw Error('invalid fixture amount');
+  const fee=recovery(b,policy).proposed;
+  return {principal:b.cents,fee,total:b.cents+fee,simulation:true};
 }
 export function reconcile(event,session,intent) {
   const e={event:event.id,kind:event.type,external:event.data.object.id}
