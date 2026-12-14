@@ -1,3 +1,4 @@
+import {reconcileManualV2} from '../h2h-public-payments/manual-reconcile-v2.mjs'
 import {reconcilePublic} from '../h2h-public-payments/reconcile.mjs'
 import {signed,reconcile,sandboxEnabled} from '../h2h-stripe/core.mjs'
 const env=(name:string)=>Deno.env.get(name)??''
@@ -5,8 +6,8 @@ const db=env('SUPABASE_URL'), key=env('STRIPE_TEST_SECRET_KEY2'), service=env('S
 const secret=env('STRIPE_TEST_WEBHOOK_SECRET')
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 const types=new Set(['checkout.session.completed','checkout.session.expired','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','payment_intent.processing','payment_intent.succeeded','payment_intent.payment_failed','payment_intent.canceled','setup_intent.succeeded','setup_intent.setup_failed','charge.refunded','charge.dispute.created'])
-const stripe=async(path:string)=>{
-  const r=await fetch('https://api.stripe.com/v1/'+path,{headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-09-30.preview'}})
+const stripe=async(path:string,version='2026-09-30.preview')=>{
+  const r=await fetch('https://api.stripe.com/v1/'+path,{headers:{Authorization:'Bearer '+key,'Stripe-Version':version}})
   if(!r.ok)throw Error('stripe')
   const data=await r.json()
   if(data.livemode===true)throw Error('mode')
@@ -25,11 +26,12 @@ Deno.serve(async req=>{
     const event=JSON.parse(raw), obj=event?.data?.object
     if(event.livemode!==false||event.account||!validId(event.id,'evt_')||!types.has(event.type)||!obj||!validId(obj.id,''))return reply(400,'scope')
     if((await stripe('account')).id!=='acct_1UkBPyEW5Qqhgxg2')return reply(503,'account')
-    const publicResult=await reconcilePublic(event,{live:false,read:stripe,rpc:async(name,arg)=>{
+    const publicOptions={live:false,read:stripe,rpc:async(name:string,arg:unknown)=>{
       const r=await fetch(db+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(arg)})
       if(!r.ok)throw Error('public reconciliation retry')
       return r.json()
-    }})
+    }}
+    const publicResult=await reconcileManualV2(event,publicOptions)??await reconcilePublic(event,publicOptions)
     if(publicResult)return reply(200,publicResult)
     let session,intent
     if(event.type.startsWith('checkout.session.')&&validId(obj.id,'cs_test_')){
