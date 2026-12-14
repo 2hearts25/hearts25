@@ -13,7 +13,7 @@ export async function signed(raw, header, secret, now=Math.floor(Date.now()/1000
 }
 export function checkout(mode,a,base) {
   const data={customer:a.customer,mode:mode==='setup'?'setup':'payment',
-    'allowed_payment_method_types[]':['card','us_bank_account'],
+    'allowed_payment_method_types[]':a.payment_method_type?[a.payment_method_type]:['card','us_bank_account'],
     'metadata[attempt]':a.attempt,success_url:base,cancel_url:base}
   if(mode==='setup') return {...data,currency:'usd','setup_intent_data[metadata][attempt]':a.attempt}
   return {...data,'line_items[0][quantity]':1,'line_items[0][price_data][currency]':'usd',

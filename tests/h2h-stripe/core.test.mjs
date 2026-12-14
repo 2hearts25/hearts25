@@ -37,15 +37,15 @@ test('ACH processing, settlement and mismatches',()=>{
  assert.equal(reconcile(e,s,i).state,'succeeded')
  for(const x of [{customer:'other'},{currency:'eur'},{livemode:true},{id:'pi_other'}]) assert.equal(reconcile(e,s,{...i,...x}).state,undefined)
 })
-test('Edge handler rejects missing configuration and live keys, verifies guardian and uses server balance',async()=>{
+test('Edge handler rejects missing or live keys and requires accepted quote for sandbox checkout',async()=>{
  let handler
  const config={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'fixture',H2H_SANDBOX:'enabled',H2H_SANDBOX_PROJECT_REF:'abcdefghijklmnopqrst'}
  const original=globalThis.fetch
  globalThis.Deno={env:{get:k=>config[k]},serve:f=>{handler=f}}
- const call=async key=>{
+ const call=async(key,action='pay',body={quote:'q'})=>{
   config.STRIPE_TEST_SECRET_KEY2=key
   await import('../../supabase/functions/h2h-stripe/index.ts?'+Math.random())
-  return handler(new Request('https://fixture.invalid/pay',{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({family:'f',due:'d',cents:1})}))
+  return handler(new Request('https://fixture.invalid/'+action,{method:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify(body)}))
  }
  try{
   assert.equal((await call('')).status,503)
@@ -55,17 +55,24 @@ test('Edge handler rejects missing configuration and live keys, verifies guardia
    seen.push(url)
    if(url.endsWith('/account')) return Response.json({id:'acct_1UkBPyEW5Qqhgxg2'})
    if(url.endsWith('/user')) return Response.json({id:'guardian'})
-   if(url.endsWith('/h2h_sandbox')){
-    const b=JSON.parse(opts.body)
-    if(b.op==='bind') return Response.json('bound')
-    assert.equal(b.actor_id,'guardian')
-    return Response.json({attempt:'a',customer:'cus',cents:3500})
+   if(url.endsWith('/h2h_payment_disclosure')){
+    const b=JSON.parse(opts.body);assert.equal(b.op,'reserve');assert.equal(b.actor_id,'guardian');assert.deepEqual(b.arg,{quote:'q'})
+    return Response.json({attempt:'a',customer:'cus',cents:3500,payment_method_type:'card'})
    }
+   if(url.endsWith('/h2h_sandbox')){assert.equal(JSON.parse(opts.body).op,'bind');return Response.json('bound')}
    assert.equal(opts.body.get('line_items[0][price_data][unit_amount]'),'3500')
+   assert.equal(opts.body.get('allowed_payment_method_types[]'),'card')
    return Response.json({livemode:false,id:'cs_test',url:'https://checkout.stripe.com/'})
   }
+  assert.equal((await call('rk_test_fixture','pay',{family:'f',due:'d',cents:1})).status,400)
+  seen.length=0
   assert.equal((await call('rk_test_fixture')).status,201)
   assert.equal(seen.length,5)
+  config.SUPABASE_URL='https://zebeclcvrdmisnxkwode.supabase.co'
+  config.STRIPE_LIVE_SECRET_KEY='sk_live_fixture'
+  seen.length=0
+  assert.equal((await call('rk_test_fixture')).status,503)
+  assert.equal(seen.length,1)
  }finally{globalThis.fetch=original;delete globalThis.Deno}
 })
 
