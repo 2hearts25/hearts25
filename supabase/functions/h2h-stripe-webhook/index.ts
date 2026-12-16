@@ -14,6 +14,7 @@ const stripe=async(path:string,version='2026-09-30.preview')=>{
   return data
 }
 const validId=(v:unknown,prefix:string)=>typeof v==='string'&&v.startsWith(prefix)&&/^[A-Za-z0-9_]+$/.test(v)
+const validChargeId=(v:unknown)=>validId(v,'ch_')||validId(v,'py_')
 Deno.serve(async req=>{
   if(req.method!=='POST')return reply(405,'method')
   const sig=req.headers.get('stripe-signature')
@@ -54,7 +55,7 @@ Deno.serve(async req=>{
     // Quoted payments must use the fee allocation RPC, never the legacy gross posting path.
     // Verify the canonical Charge and optional BalanceTransaction before crediting principal.
     if(result.mode==='pay'&&result.state==='succeeded'&&result.attempt&&intent&&session){
-      if(!validId(intent.latest_charge,'ch_'))return reply(503,'charge_pending')
+      if(!validChargeId(intent.latest_charge))return reply(503,'charge_pending')
       const charge=await stripe('charges/'+intent.latest_charge)
       if(charge.livemode!==false||charge.id!==intent.latest_charge||charge.payment_intent!==intent.id||
         charge.customer!==intent.customer||charge.currency!=='usd'||charge.amount!==intent.amount||

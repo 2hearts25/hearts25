@@ -1,5 +1,6 @@
 // Caller verifies raw signature and Stripe account before invoking. No Stripe mutations.
 const valid=(x,p)=>typeof x==='string'&&x.startsWith(p)&&/^[A-Za-z0-9_]+$/.test(x)
+const validCharge=x=>valid(x,'ch_')||valid(x,'py_')
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x)
 const native='2026-03-25.preview'
 const route=o=>o?.metadata?.channel==='h2h_manual_v2'?o.metadata.manual_reference:null
@@ -9,10 +10,10 @@ export async function reconcileManualV2(event,{read,rpc,live}){
  let ref=route(hint),charge,intent,session
  if(refund||dispute){
   const ch=refund?hint.id:hint.charge
-  if(!valid(ch,'ch_'))return null
-  charge=await read('charges/'+ch)
+  if(!validCharge(ch))return null
+  charge=await read('charges/'+ch,native)
   if(charge.id!==ch||charge.livemode!==live||!valid(charge.payment_intent,'pi_'))throw Error('manual charge binding')
-  intent=await read('payment_intents/'+charge.payment_intent, native)
+  intent=await read('payment_intents/'+charge.payment_intent,native)
   ref=route(intent)
  }
  if(!ref)return null
@@ -35,7 +36,7 @@ export async function reconcileManualV2(event,{read,rpc,live}){
    if(session.status==='open')return {outcome:'manual_open'}
    throw Error('ACH intent pending')
   }
-  if(!intent)intent=await read('payment_intents/'+session.payment_intent)
+  if(!intent)intent=await read('payment_intents/'+session.payment_intent,native)
   if(intent.id!==session.payment_intent)throw Error('ACH intent mismatch')
  }else{
   if(!valid(b.intent_id,'pi_')||!valid(b.payment_method_id,'pm_'))throw Error('card binding pending')
@@ -54,8 +55,8 @@ export async function reconcileManualV2(event,{read,rpc,live}){
   if(['requires_payment_method','canceled'].includes(intent.status))return post({state:'failed'})
   return {outcome:'manual_pending'}
  }
- if(!valid(intent.latest_charge,'ch_')||intent.amount!==b.total_cents||intent.amount_received!==b.total_cents)throw Error('manual gross mismatch')
- if(!charge)charge=await read('charges/'+intent.latest_charge)
+ if(!validCharge(intent.latest_charge)||intent.amount!==b.total_cents||intent.amount_received!==b.total_cents)throw Error('manual gross mismatch')
+ if(!charge)charge=await read('charges/'+intent.latest_charge,native)
  if(charge.id!==intent.latest_charge||charge.livemode!==live||charge.payment_intent!==intent.id||charge.currency!=='usd'||charge.amount!==b.total_cents||charge.amount_captured!==b.total_cents||charge.paid!==true||charge.captured!==true||charge.status!=='succeeded')throw Error('manual charge mismatch')
  if(charge.payment_method!==intent.payment_method)throw Error('charge method mismatch')
  const pd=charge.payment_method_details
@@ -65,7 +66,13 @@ export async function reconcileManualV2(event,{read,rpc,live}){
   const s=intent.amount_details?.surcharge
   if(s?.enforce_validation!=='enabled'||(s?.amount??0)!==b.fee_cents||(b.fee_cents>0&&(s?.status!=='available'||!Number.isSafeInteger(s.maximum_amount)||s.maximum_amount<b.fee_cents)))return post({state:'review'})
  }else if((intent.amount_details?.surcharge?.amount??0)!==0)return post({state:'review'})
- const verified={verified_success:true,currency:'usd',gross_cents:intent.amount_received,fee_cents:b.fee_cents,funding,charge_id:charge.id}
+ let btFields={}
+ if(valid(charge.balance_transaction,'txn_')){
+  const bt=await read('balance_transactions/'+charge.balance_transaction,native)
+  if(bt.id!==charge.balance_transaction||bt.source!==charge.id||bt.currency!=='usd'||bt.amount!==b.total_cents||!Number.isSafeInteger(bt.fee)||!Number.isSafeInteger(bt.net)||bt.fee<0||bt.fee+bt.net!==bt.amount)throw Error('manual balance transaction mismatch')
+  btFields={balance_transaction_id:bt.id,processor_cost_cents:bt.fee,net_cents:bt.net}
+ }
+ const verified={verified_success:true,currency:'usd',gross_cents:intent.amount_received,fee_cents:b.fee_cents,funding,charge_id:charge.id,...btFields}
  if(!Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded<0||charge.amount_refunded>b.total_cents)throw Error('refund amount mismatch')
  if(charge.amount_refunded>0)return post({...verified,state:'refund',refund_gross_cents:charge.amount_refunded})
  if(refund)throw Error('refund pending')

@@ -1,6 +1,7 @@
 // Public Checkout webhook routing. Caller MUST verify the raw Stripe signature and account first.
 // No payment initiation or client-supplied identity. Canonical Stripe objects only.
 const valid=(x,p)=>typeof x==='string'&&x.startsWith(p)&&/^[A-Za-z0-9_]+$/.test(x)
+const validCharge=x=>valid(x,'ch_')||valid(x,'py_')
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x)
 const tag=o=>o?.metadata?.channel==='h2h_manual_v1'?{flow:'manual',ref:o.metadata.manual_reference}:o?.metadata?.channel==='h2h_registration_v1'?{flow:'registration',ref:o.metadata.registration}:null
 const same=(o,flow,ref,live)=>o?.livemode===live&&tag(o)?.flow===flow&&tag(o)?.ref===ref
@@ -9,7 +10,7 @@ export async function reconcilePublic(event,{read,rpc,live}){
  // Refunds and disputes often omit the originating PaymentIntent metadata.
  if(!route&&['charge.refunded','charge.dispute.created'].includes(event.type)){
   const ch=event.type==='charge.refunded'?hint.id:hint.charge
-  if(!valid(ch,'ch_'))return null
+  if(!validCharge(ch))return null
   charge=await read('charges/'+ch)
   if(charge.livemode!==live||!valid(charge.payment_intent,'pi_'))return null
   intent=await read('payment_intents/'+charge.payment_intent)
@@ -65,7 +66,7 @@ export async function reconcilePublic(event,{read,rpc,live}){
  if(!same(intent,flow,ref,live)||intent.id!==session.payment_intent||intent.currency!=='usd'||intent.amount!==binding.total_cents||
   (event.type.startsWith('payment_intent.')&&hint.id!==intent.id))throw Error('manual intent mismatch')
  if(intent.status==='succeeded'){
-  if(!valid(intent.latest_charge,'ch_'))throw Error('charge pending')
+  if(!validCharge(intent.latest_charge))throw Error('charge pending')
   charge=await read('charges/'+intent.latest_charge)
   if(charge.livemode!==live||charge.id!==intent.latest_charge||charge.payment_intent!==intent.id||charge.currency!=='usd'||
    charge.amount!==binding.total_cents||charge.amount_captured!==binding.total_cents||intent.amount_received!==binding.total_cents||
